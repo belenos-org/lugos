@@ -41,13 +41,27 @@ export declare function requestOf(record: ApprovalRecord): ApprovalRequest;
  */
 export declare function isoTime(ms: number): string;
 // index.d.ts
-export type { LugosApprovals, LugosOptions } from './runtime/plugin.ts';
 export { lugos } from './runtime/plugin.ts';
+export type { LugosApprovals, LugosOptions } from './runtime/router.ts';
+// router.d.ts
+export type { LugosApprovals, LugosOptions } from './runtime/router.ts';
+export { aguiRouter } from './runtime/router.ts';
 // runtime/plugin.d.ts
+import { Elysia } from 'elysia';
+import { type LugosOptions } from './router.ts';
+/**
+ * Returns an Elysia plugin serving each agent at `POST <prefix>/agents/<name>/runs` over AG-UI
+ * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
+ * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
+ * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
+ * for a missing approvals hook, an `onRefusal` that is not a function or two agents with the
+ * same name.
+ */
+export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;
+// runtime/router.d.ts
 import { type AguiHandlerOptions, type Awaitable, type InterruptEvent } from '@lugos/ag-ui';
 import { type Agent, type ApprovalAnswer, type ApprovalRecord, type ConversationStore } from '@lugos/core';
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
-import { Elysia } from 'elysia';
 /**
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
  * - `actor` resolves the caller from the request, or returns a `Response` (for example 401)
@@ -86,9 +100,10 @@ export type LugosApprovals = {
     }) => Awaitable<void>;
 };
 /**
- * The plugin's options: the agents served by name, each with a distinct `defineAgent` name, the
- * `start` hook of `aguiHandler`, the optional approvals, the optional `activities` function, the
- * optional conversation store passed to every handler and an optional route prefix.
+ * The options of the plugin and of the router: the agents served by name, each with a distinct
+ * `defineAgent` name, the `start` hook of `aguiHandler`, the optional approvals, the optional
+ * `activities` function, the optional conversation store passed to every handler and an optional
+ * route prefix.
  */
 export type LugosOptions<Context = unknown> = {
     readonly agents: {
@@ -100,12 +115,23 @@ export type LugosOptions<Context = unknown> = {
     readonly conversations?: ConversationStore;
     readonly prefix?: string;
 };
+/** The routes both servers share: a run of the agent served as `name`, and the approval queue. */
+export type Routes = {
+    readonly run: (name: string | undefined, request: Request) => Awaitable<Response>;
+    readonly queue?: (request: Request) => Promise<Response>;
+};
 /**
- * Returns an Elysia plugin serving each agent at `POST <prefix>/agents/<name>/runs` over AG-UI
- * (a new run, or a resume when the body has `resume` entries; 404 for an unknown name) and, with
- * `approvals`, the actor's queue at `GET <prefix>/approvals`. It keeps no state of its own and
- * makes no network call: the approval store is the caller's adapter. Throws `LugosConfigError`
- * for a missing approvals hook, an `onRefusal` that is not a function or two agents with the
- * same name.
+ * Builds the routes of `options`. Throws `LugosConfigError` for a missing approvals hook, an
+ * `onRefusal` that is not a function or two agents with the same name.
  */
-export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;
+export declare function routesOf<Context>(options: LugosOptions<Context>): Routes;
+/**
+ * Serves the Elysia plugin's routes from any server that takes a fetch handler, without Elysia:
+ * `POST <prefix>/agents/<name>/runs` (a new run, or a resume when the body has `resume` entries;
+ * 404 `Unknown agent.` for an unknown name) and, with `approvals`, the actor's queue at
+ * `GET <prefix>/approvals`. Any other path or method gets 404 `Not found.`. Paths match exactly,
+ * and `name` is percent-decoded once. It keeps no state of its own and makes no network call.
+ * Throws `LugosConfigError` for a missing approvals hook, an `onRefusal` that is not a function
+ * or two agents with the same name.
+ */
+export declare function aguiRouter<Context = unknown>(options: LugosOptions<Context>): (request: Request) => Promise<Response>;

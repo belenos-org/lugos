@@ -280,6 +280,7 @@ const contradiction = {
 console.log((await post('/agents/writer/runs', contradiction, 'editor')).status) // 409: already answered otherwise
 ```
 
+- **415**: the `content-type` is not `application/json`. Nothing is read and no hook runs.
 - **400**: the body is not an AG-UI `RunAgentInput`, `start` gave no input, or a resume entry is malformed. Nothing is written.
 - **401** (or any `Response` from `actor`): the caller is unknown; it is checked before any lookup.
 - **403**: `canAnswer` did not return exactly `true`, or someone other than its asker answers an elicitation.

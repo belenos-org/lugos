@@ -23,6 +23,8 @@ Version 0.9.0 is on npm; install it with its peer, Elysia 1.4 (`>=1.4.32 <2`):
 bun add @lugos/elysia elysia
 ```
 
+The peer is optional from the next version: [`@lugos/elysia/router`](#without-elysia) works without it.
+
 ## Minimal example
 
 A scripted agent mounted under `/ai`, with approvals, served to in-process requests, offline:
@@ -107,6 +109,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 | Status | When |
 |---|---|
 | 200 | An event stream, or the queue as a JSON array of approval records |
+| 415 | The `content-type` is not `application/json`, with or without parameters; the body is not read and no hook runs |
 | 400 | The body is not a `RunAgentInput`; a new run's `start` gives no input; resume entries without `approvals`, naming requests of two runs or one request twice, or with an invalid `resolved` payload (see below), including an `input` on an unknown-outcome request, before anything is written; an answer the desk refuses as `invalid` when it is written |
 | 401 (or any `Response`) | The `actor` hook's `Response`, sent as is, before any lookup |
 | 403 | An elicitation answered by anyone but its asker, before `canAnswer` is asked; or `canAnswer` did not return `true` for every entry and its answer; an answer the desk refuses as `forbidden` when it is written |
@@ -117,7 +120,7 @@ Before a run starts, a refusal is an HTTP status with no event stream; once it s
 
 **Resume entries.** Each entry names a stored request by `interruptId`. For a tool approval, `status: 'resolved'` carries the payload `{ answer: 'approved', input? }`, where `input` replaces the tool call's input, or `{ answer: 'denied', reason? }`, where `reason` goes back to the model; `status: 'cancelled'` answers denied with the reason `cancelled`. For an elicitation (an interrupt with `reason: 'elicitation'`, raised by `askTool()` from `@lugos/hitl`), the payload is MCP's `ElicitResult`, as the interrupt's `responseSchema` describes: `{ action: 'accept', content }`, whose `content` must pass `checkElicitation` against the form, or `{ action: 'decline' }` or `{ action: 'cancel' }`; `status: 'cancelled'` is the action `cancel`. A bare `content` object, an `{ answer }` payload on an elicitation and an `ElicitResult` on an approval get 400. An unknown-outcome request (an interrupt with `reason: 'outcome_unknown'`, raised when a durable run's `write` or `external` tool call may have run) takes the tool approval payloads without `input`: approved, the call runs again, once, under the same idempotency key; denied, the model receives the tool error `tool_outcome_unknown` with the reason; an `input` gets 400. A request past its time to live resumes as denied with the reason `expired`. When some requests of the run are still pending, the stream lists them in an `interrupt` outcome and nothing runs. An editor answering days later sends a raw `RunAgentInput` (any `threadId`, a new `runId`, `messages: []`, `resume`) or uses a client restored with the pending interrupts of the queue.
 
-**The resume order.** 1) the body check; 2) the actor, before any lookup; 3) the lookups of the named requests and of the agent that recorded their run, the payload checks (400), then the asker check of each elicitation (403); 4) `canAnswer` for every entry; 5) `start` with `resuming: true`; 6) the answers are written, and a desk outcome other than `ok` or `expired` stops the resume with its status (an expired request resumes as denied); 7) the run is claimed and resumed, with a durable desk under a new lease and with the save port the desk gives; when the run's interrupts were saved but never recorded, they are recorded now through `actor` and `assign`, as after a run that interrupts, and streamed as the outcome, and nothing runs. Steps 1 to 5 write nothing, so a refusal at any of them leaves the store unchanged. A resumed run is detached from the client: a disconnect never aborts it, so an approved tool is never left half done.
+**The resume order.** 1) the content type (415) and the body check; 2) the actor, before any lookup; 3) the lookups of the named requests and of the agent that recorded their run, the payload checks (400), then the asker check of each elicitation (403); 4) `canAnswer` for every entry; 5) `start` with `resuming: true`; 6) the answers are written, and a desk outcome other than `ok` or `expired` stops the resume with its status (an expired request resumes as denied); 7) the run is claimed and resumed, with a durable desk under a new lease and with the save port the desk gives; when the run's interrupts were saved but never recorded, they are recorded now through `actor` and `assign`, as after a run that interrupts, and streamed as the outcome, and nothing runs. Steps 1 to 5 write nothing, so a refusal at any of them leaves the store unchanged. A resumed run is detached from the client: a disconnect never aborts it, so an approved tool is never left half done.
 
 ## Options
 
@@ -184,7 +187,7 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 - **What reaches the browser.** Tool results reach the client as they reach the model, including error messages, deny reasons and guide feedback: write tools and policies with that in mind. Run state, instructions, decision reasons and `run.error` messages never leave the server. The `carry` of an ask returned with `toolElicitation` reaches no frame, no `GET /approvals` body and no resume response, but it is stored with the run state: the run and approval stores are sensitive, and the interrupt events that `assign` receives hold that whole state, so never send them to a client.
 - **Proxies and heartbeats.** A proxy in front of the app must not buffer `text/event-stream` responses. The plugin sends no keep-alive comment; configure idle timeouts accordingly.
 - **Body size.** The request body size limit is the server's configuration (for example Elysia's or the reverse proxy's), not the plugin's.
-- **Cross-site requests.** The run route parses the body as JSON whatever its `content-type` and reads no `Origin` header, so a page on another site can make a browser POST a run or a resume as `text/plain`, without a CORS preflight, with the cookies the browser holds for your site. When `actor` or `start` identify the caller from a cookie, or from other credentials the browser attaches on its own, check `Origin` there: `request.headers.get('origin') === 'https://app.example'`, else a 403 `Response`. A header such as `authorization`, which a cross-site page cannot set without a preflight, needs no such check.
+- **Cross-site requests.** A run or a resume whose `content-type` is not `application/json` gets 415 before its body is read or a hook runs, so a page on another site cannot make a browser post one, with the cookies it holds for your site, unless a CORS preflight allows that site: do not let your CORS policy accept any origin with credentials. The routes read no `Origin` header. As a second barrier, when `actor` or `start` identify the caller from a cookie, or from other credentials the browser attaches on its own, check `Origin` there: `request.headers.get('origin') === 'https://app.example'`, else a 403 `Response`.
 
 ## API surface
 
@@ -194,9 +197,23 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 | `LugosOptions<Context>` | Its options |
 | `LugosApprovals` | The `approvals` option: `desk`, `actor`, `canAnswer`, `assign(interrupts, { request, actor })`, and the optional `onRefusal(refusal)` |
 
-### Without Elysia's server
+### Without Elysia
 
-`lugos(options)` returns an Elysia instance, and its `handle(request)` is a Web-standard `(Request) => Promise<Response>` serving the plugin's routes, the resume order and the approval queue included. Mount it in any server or framework that takes a fetch handler, at the root, or below a mount point with `prefix` set to that mount point's path when the host passes the full request path (a host that strips it needs no `prefix`); nothing needs Elysia's `listen`, though Elysia stays a dependency. The usage tests drive the plugin only through `handle`, on Bun and, against the packed archives, on Node 22, 24 and 26. (The Python port ships the same routes without a framework, as `agui_router`.)
+Version 0.9.0 does not have it yet: `@lugos/elysia/router` serves the same routes from any server or framework that takes a fetch handler, and never loads Elysia, which need not be installed:
+
+| Export | What it does |
+|---|---|
+| `aguiRouter(options)` | Takes the plugin's options and returns `(request: Request) => Promise<Response>` |
+| `LugosOptions<Context>`, `LugosApprovals` | The same types as above |
+
+```ts runnable
+import { aguiRouter, type LugosOptions } from '@lugos/elysia/router'
+
+const options: LugosOptions = { agents: {}, start: () => ({ input: 'Hi' }), prefix: '/ai' }
+export const fetch = aguiRouter(options) // Bun.serve({ fetch, idleTimeout: 255 }), Deno.serve(fetch)…
+```
+
+The plugin and the router share one implementation: the same refusals, resume order and queue. The router matches the request's path exactly, below `prefix`, and decodes the agent name once; an unknown name gets 404 `Unknown agent.` and any other path or method 404 `Not found.`. Behind a mount point, set `prefix` to its path when the host passes the full request path; a host that strips it needs none. The [usage test](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/test/usage/serve-agents-without-elysia.test.ts) is a complete program. (The Python port has the same router, `agui_router`.)
 
 ## Non-goals
 

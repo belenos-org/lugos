@@ -425,5 +425,19 @@
     "find": "              ...extras(resumed),",
     "replace": "              ...extras(resumed),\n              ...(resumed.model === undefined ? { signal: request.signal } : {}),",
     "guarantee": "A resumed run is detached from the client whatever the resume hook returns: neither signal stops it (README, Requests and responses; guide, The steps, 6)"
+  },
+  {
+    "id": "content-type-not-checked",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "    if (!isJson(request)) return refusal(415, 'The content type must be application/json.')\n",
+    "replace": "",
+    "guarantee": "A run or a resume not posted as application/json gets 415 before its body is read (README, Deployment notes; ADR 0006, amendment 2026-12-12)"
+  },
+  {
+    "id": "content-type-parameters-refused",
+    "file": "packages/ag-ui/src/runtime/handler.ts",
+    "find": "?.split(';', 1)[0]?.trim()",
+    "replace": "?.trim()",
+    "guarantee": "application/json is accepted with parameters such as charset (ADR 0006, amendment 2026-12-12)"
   }
 ]

@@ -16,6 +16,7 @@ The entry point `@lugos/elysia` exports `lugos`, `LugosOptions` and `LugosApprov
 | Keep conversations on the server, keyed by user and thread | `lugos` | README, Security notes (no guide section runs it over HTTP) | `keep-conversations-on-the-server.test.ts` |
 | Serve durable runs and recover one whose process died | `lugos` | README, [Durable runs](../../../typescript/packages/elysia/README.md#durable-runs) | `recover-a-durable-run.test.ts` |
 | Give the plugin a desk of your own and know what each desk refusal becomes | `lugos` | README, Routes and status codes | `wrap-the-approval-desk.test.ts` |
+| Serve agents without Elysia (added 12 Dec, `lugos-e8m`; entry point `@lugos/elysia/router`) | `aguiRouter`, `LugosOptions`, `LugosApprovals` | README, [Without Elysia](../../../typescript/packages/elysia/README.md#without-elysia) | `serve-agents-without-elysia.test.ts` |
 
 ## Pre-existing tests and their decisions
 

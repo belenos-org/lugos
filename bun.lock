@@ -90,6 +90,9 @@
       "peerDependencies": {
         "elysia": ">=1.4.32 <2",
       },
+      "optionalPeers": [
+        "elysia",
+      ],
     },
     "typescript/packages/evals": {
       "name": "@lugos/evals",

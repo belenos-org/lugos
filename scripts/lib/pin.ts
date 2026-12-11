@@ -54,7 +54,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * accepts the pre-release the tree carries between releases (11 Dec, "Maintainer: lugos-9tm.12
  * version window and lugos-9tm.18 Rust testing tripwire", `lugos-9tm.12`), and the wave-2 parity
  * test, whose usage counts rise with the ports of the window's reference tests at its pin move
- * (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm.19`).
+ * (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm.19`), and the JSON-only runs of
+ * the AG-UI handler with the router without Elysia (12 Dec, "Maintainer: lugos-38i, the three
+ * service proposals and their reference window", `lugos-966`, `lugos-e8m`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -65,8 +67,6 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire',
   'scripts/test/readme-rust.test.ts':
     'Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0',
-  'api/ag-ui.d.ts': 'Maintainer: AG-UI release option A',
-  'packages/ag-ui/src/runtime/handler.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/src/runtime/options.ts': 'Maintainer: AG-UI release option A',
   'packages/ag-ui/test/acceptance/claim-release.test.ts': 'Maintainer: AG-UI release option A',
   'packages/context/test/acceptance/redaction-first-call.test.ts':
@@ -137,6 +137,25 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/size-languages.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/m20-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/parity-wave2.test.ts': 'Maintainer: lugos-9tm reference window',
+  'api/ag-ui.d.ts': 'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'api/elysia.d.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/ag-ui/src/runtime/handler.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/ag-ui/test/acceptance/content-type.test.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/src/index.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/src/router.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/src/runtime/plugin.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/src/runtime/router.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/test/acceptance/router.test.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/elysia/test/usage/serve-agents-without-elysia.test.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

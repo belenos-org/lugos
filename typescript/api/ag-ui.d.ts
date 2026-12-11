@@ -117,8 +117,9 @@ export type { AguiHandlerOptions, AguiPending, AguiRequestContext, AguiResume, A
 import type { AguiHandlerOptions } from './options.ts';
 /**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
- * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
- * gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
+ * `Response`. A content type other than `application/json` gets 415, an invalid body gets 400, a
+ * hook's `Response` is sent as is, a hook that throws gets 500 with a generic body; otherwise
+ * the response streams the run's AG-UI events.
  * - A new run stops when the request's signal aborts or the reader cancels the body.
  * - A resumed run is detached: it runs to its end whatever the client does, since an approved
  *   tool must not be left half done once its run was claimed.

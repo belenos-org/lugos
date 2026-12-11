@@ -329,6 +329,7 @@ const stream = await (await post(input, 'v-17')).text()
 console.log(stream.includes('"code":"interrupt_not_recorded"')) // true
 ```
 
+- **415**: a `content-type` other than `application/json`; nothing is read and no hook runs.
 - **400**: a body that is not JSON or not a `RunAgentInput` (empty `threadId` or `runId`, `messages` not an array, malformed `resume` entries), a new run for which `start` gives no `input`, or `resume` entries without a `resume` hook.
 - **Your own statuses**: any `Response` a hook returns is sent as is: 401 without a session, 403 for an answer from someone who was not asked, 409 when `resumeOptions` reports the run `claimed` (a double click) or still pending.
 - **500**: a hook that throws, or an `agent.run` that refuses its options; the body is generic. When `agent.run` throws on a resume, the handler first calls your `release`, so the same answers can be sent again. It also calls `release` after a resume's `RUN_ERROR` when no work can have happened: the run failed right after it started (an audit sink that refused it, a save that failed), and the resume is durable or approves no tool call. A non-durable resume that approved a tool call keeps its claim, since the tool may have run: release it yourself after checking.
