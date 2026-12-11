@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/governance/test/acceptance/media-encrypted.test.ts
 //!
 //! Sealed stores with media (ADR 0025 §4, §5 and §7): `encrypted` seals a conversation input of
 //! parts and a journal entry's tool content whole, and opens them to the same parts; a text
 //! exchange is sealed as before. Ports `packages/governance/test/acceptance/media-encrypted.test.ts`
-//! (M20), under `Ports: none` until the pin moves (ADR 0026 §7).
+//! (M20).
 
 mod support;
 

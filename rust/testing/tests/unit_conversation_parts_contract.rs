@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port `packages/testing/test/contracts/conversation-parts.test.ts` at M21's pin move
-//! (ADR 0026 §7).
+//! Ports: packages/testing/test/contracts/conversation-parts.test.ts
 //!
 //! A conversation store keeps an exchange whose input is a list of parts, media included, whole
 //! (ADR 0025 §5, ADR 0026 §5): the contract passes on the memory store, and a planted store that

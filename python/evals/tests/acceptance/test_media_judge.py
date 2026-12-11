@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/evals/test/acceptance/media-judge.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/evals/test/acceptance/media-judge.test.ts
 """Judges and passages with media (M20, ADR 0025 §5 and §7).
 
 A judge's model sees each media part as a placeholder, never its payload or URL, and a content

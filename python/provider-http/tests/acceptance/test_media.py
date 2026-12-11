@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/provider-http/test/acceptance/media.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/provider-http/test/acceptance/media.test.ts
 """FR-MED5 to FR-MED8 and FR-MED17: image and file parts in the three wire formats.
 
 Over a recording transport. The expected bodies are the reference test's, hand-built from each

@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/context/test/unit/media-redaction.test.ts
 //!
 //! Redaction of media messages (ADR 0025 §7): the caller's function reaches every text of a user
 //! message and of tool content, and a media part, which it cannot scrub, passes unchanged. Ports
-//! `packages/context/test/unit/media-redaction.test.ts` (M20), under `Ports: none` until the pin
-//! moves (ADR 0026 §7).
+//! `packages/context/test/unit/media-redaction.test.ts` (M20).
 
 use lugos_context::{RedactWhere, redact_messages};
 use lugos_core::Message;

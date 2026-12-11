@@ -1,7 +1,7 @@
 {
   "fixture": "media-budget",
   "version": 1,
-  "pin": "311895a3",
+  "pin": "010221ab",
   "source": "packages/core/test/unit/media-input.test.ts",
   "mediaTokens": 2000,
   "payloads": {

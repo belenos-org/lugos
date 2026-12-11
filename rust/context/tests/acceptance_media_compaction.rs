@@ -1,12 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/context/test/acceptance/media-compaction.test.ts
 //!
 //! Compaction of media messages (ADR 0025 §7 and §9): the trigger's `request_bytes` counts a
 //! media part as the core's input bound does, `media_tokens` instead of its base64 `data`, and
 //! the summarizer receives the head with its media parts. Ports
-//! `packages/context/test/acceptance/media-compaction.test.ts` (M20), under `Ports: none` until
-//! the pin moves (ADR 0026 §7).
+//! `packages/context/test/acceptance/media-compaction.test.ts` (M20).
 
 mod support;
 

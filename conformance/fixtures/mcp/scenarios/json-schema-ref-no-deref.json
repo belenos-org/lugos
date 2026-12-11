@@ -1,5 +1,5 @@
 {
-  "pin": "311895a3",
+  "pin": "010221ab",
   "version": 1,
   "source": "packages/mcp/test/conformance/json-schema-ref.test.ts",
   "title": "FR-CF5: given the json-schema-ref-no-deref scenario, a tool whose inputSchema holds a $ref to a URL, when connectMcp lists it and a run’s model receives and calls it, then the model’s tool definition holds the $ref unchanged and no request is made to its URL, as the recorded requests and denyNetwork show",

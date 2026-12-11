@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/otel/test/acceptance/media.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/otel/test/acceptance/media.test.ts
 """Media in traces (M20, ADR 0025 §7): OpenTelemetry never records media.
 
 A run whose input holds an inline image, a signed image URL and a PDF, and whose tool returns

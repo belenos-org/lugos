@@ -5,24 +5,27 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | Reference file | Ported | Gaps |
 |---|---|---|
 | `packages/context/test/acceptance/compaction.test.ts` | 3 / 3 | — |
+| `packages/context/test/acceptance/media-compaction.test.ts` | 1 / 1 | — |
 | `packages/context/test/acceptance/redaction-first-call.test.ts` | 1 / 1 | — |
 | `packages/context/test/acceptance/redaction.test.ts` | 2 / 2 | — |
 | `packages/context/test/acceptance/tool-selection.test.ts` | 1 / 1 | — |
+| `packages/context/test/unit/media-redaction.test.ts` | 1 / 1 | — |
+| `packages/context/test/usage/compact-a-run-that-holds-images.test.ts` | 1 / 1 | — |
 | `packages/context/test/usage/keep-a-long-run-inside-the-context-window.test.ts` | 2 / 2 | — |
 | `packages/context/test/usage/offer-only-the-tools-a-step-needs.test.ts` | 1 / 1 | — |
 | `packages/context/test/usage/redact-what-a-model-call-sends.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/abort-hooks.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/answer-channel.test.ts` | 7 / 7 | — |
-| `packages/core/test/acceptance/answers-and-tool-errors.test.ts` | 3 / 3 | — |
+| `packages/core/test/acceptance/answers-and-tool-errors.test.ts` | 4 / 4 | — |
 | `packages/core/test/acceptance/budgets.test.ts` | 8 / 8 | — |
 | `packages/core/test/acceptance/cancellation.test.ts` | 4 / 4 | — |
 | `packages/core/test/acceptance/configuration.test.ts` | 2 / 2 | — |
-| `packages/core/test/acceptance/conversation.test.ts` | 4 / 4 | — |
+| `packages/core/test/acceptance/conversation.test.ts` | 5 / 5 | — |
 | `packages/core/test/acceptance/durable-runs.test.ts` | 5 / 5 | — |
 | `packages/core/test/acceptance/elicitation.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/held-text.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/incomplete-replies.test.ts` | 3 / 3 | — |
-| `packages/core/test/acceptance/interrupt-resume.test.ts` | 3 / 3 | — |
+| `packages/core/test/acceptance/interrupt-resume.test.ts` | 4 / 4 | — |
 | `packages/core/test/acceptance/long-run.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/middleware.test.ts` | 4 / 4 | — |
 | `packages/core/test/acceptance/per-run-model.test.ts` | 1 / 1 | — |
@@ -32,13 +35,14 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/acceptance/returned-ask.test.ts` | 4 / 5 | "ends the call tool_failed without an interrupt when its carry or its form is not JSON (Regression: M6 judge finding, c973b5c)": divergence D-10 |
 | `packages/core/test/acceptance/run-handle.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/structured-output.test.ts` | 1 / 1 | — |
-| `packages/core/test/acceptance/text-run.test.ts` | 1 / 1 | — |
+| `packages/core/test/acceptance/text-run.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/tool-loop.test.ts` | 5 / 5 | — |
 | `packages/core/test/acceptance/tool-not-offered.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/tool-usage.test.ts` | 3 / 3 | — |
 | `packages/core/test/acceptance/usage-details.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/failed-save-usage.test.ts` | 1 / 1 | — |
 | `packages/core/test/unit/interrupt-order.test.ts` | 3 / 3 | — |
+| `packages/core/test/unit/media-input.test.ts` | 5 / 5 | — |
 | `packages/core/test/unit/prepare-model.test.ts` | 2 / 2 | — |
 | `packages/core/test/unit/transition.test.ts` | 1 / 1 | — |
 | `packages/core/test/unit/unsaved-usage.test.ts` | 2 / 2 | — |
@@ -54,10 +58,12 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/usage/limit-the-tokens-of-a-run.test.ts` | 6 / 6 | — |
 | `packages/core/test/usage/make-a-run-durable.test.ts` | 6 / 6 | — |
 | `packages/core/test/usage/read-the-cache-and-reasoning-tokens-of-a-run.test.ts` | 1 / 1 | — |
+| `packages/core/test/usage/return-an-image-from-a-tool.test.ts` | 2 / 2 | — |
 | `packages/core/test/usage/return-structured-output.test.ts` | 3 / 4 | "given an output whose JSON Schema is not an object, or a JSON Schema without a validator, when the agent is defined, then it is refused": ts-only: an OutputSchema's schema is a JSON object map and its check is required, so neither case compiles |
 | `packages/core/test/usage/rewrite-a-model-request-before-it-is-sent.test.ts` | 2 / 2 | — |
 | `packages/core/test/usage/run-with-the-users-own-model.test.ts` | 1 / 1 | — |
 | `packages/core/test/usage/search-documents-through-a-vector-port.test.ts` | 2 / 2 | — |
+| `packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts` | 2 / 2 | — |
 | `packages/core/test/usage/stream-a-run-to-a-client.test.ts` | 4 / 4 | — |
 | `packages/core/test/usage/transcribe-a-voice-message.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/cases-from-runs.test.ts` | 5 / 5 | — |
@@ -66,9 +72,11 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/evals/test/acceptance/feedback.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/heuristics.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/judges.test.ts` | 5 / 5 | — |
+| `packages/evals/test/acceptance/media-judge.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/online.test.ts` | 5 / 5 | — |
 | `packages/evals/test/acceptance/trajectory.test.ts` | 2 / 2 | — |
 | `packages/evals/test/acceptance/trials.test.ts` | 4 / 4 | — |
+| `packages/evals/test/unit/media-cases.test.ts` | 1 / 1 | — |
 | `packages/evals/test/usage/check-that-citations-were-retrieved.test.ts` | 4 / 4 | — |
 | `packages/evals/test/usage/compare-a-new-version-with-the-last-report.test.ts` | 1 / 1 | — |
 | `packages/evals/test/usage/compare-two-versions-with-a-pairwise-judge.test.ts` | 2 / 2 | — |
@@ -90,6 +98,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/governance/test/acceptance/audit.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
+| `packages/governance/test/acceptance/media-encrypted.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/sealed-not-json.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
@@ -136,6 +145,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/otel/test/acceptance/disabled.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/evaluation-event.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/evaluation-redact.test.ts` | 2 / 2 | — |
+| `packages/otel/test/acceptance/media.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/metrics.test.ts` | 3 / 3 | — |
 | `packages/otel/test/acceptance/prompt-and-usage.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/redact.test.ts` | 1 / 1 | — |
@@ -157,6 +167,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/acceptance/embedding.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/endpoint.test.ts` | 4 / 4 | — |
 | `packages/provider-http/test/acceptance/error-codes.test.ts` | 6 / 6 | — |
+| `packages/provider-http/test/acceptance/media.test.ts` | 5 / 5 | — |
 | `packages/provider-http/test/acceptance/messages.test.ts` | 13 / 13 | — |
 | `packages/provider-http/test/acceptance/responses-cache-writes.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/acceptance/responses-schema.test.ts` | 1 / 1 | — |
@@ -166,6 +177,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/conformance/responses-live-replay.test.ts` | 5 / 5 | — |
 | `packages/provider-http/test/endpoints/caller-identity.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/endpoints/credentials.test.ts` | 1 / 1 | — |
+| `packages/provider-http/test/endpoints/redirects.test.ts` | 1 / 2 | "FR-PMD20: given the provider’s %s model in a browser, whose fetch answers an opaque redirect under redirect: manual, with maxRetries 1, when it is called, then one request is sent and the call fails with a ProviderError provider_error of status 0, not retryable": divergence D-53 |
 | `packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts` | 5 / 5 | — |
 | `packages/provider-http/test/usage/branch-on-why-a-model-call-failed.test.ts` | 2 / 2 | — |
 | `packages/provider-http/test/usage/cancel-a-model-call.test.ts` | 1 / 1 | — |
@@ -178,6 +190,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/usage/read-a-streamed-chat-reply.test.ts` | 7 / 7 | — |
 | `packages/provider-http/test/usage/run-with-a-key-per-user.test.ts` | 3 / 3 | — |
 | `packages/provider-http/test/usage/send-a-conversation-to-a-chat-endpoint.test.ts` | 4 / 4 | — |
+| `packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts` | 7 / 8 | "given credentials of the wrong type, when the provider or a model is built, then it throws LugosConfigError before any request": ts-only: `api_key` is a `Resolvable<String>` and `headers` a `Supplied<Vec<(String, String)>>`, so the type checker refuses credentials of another type |
 | `packages/provider-http/test/usage/transcribe-audio.test.ts` | 4 / 4 | — |
 | `packages/provider-http/test/usage/use-a-provider-prompt-cache.test.ts` | 2 / 2 | — |
@@ -188,6 +201,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/rag/test/usage/index-documents.test.ts` | 5 / 6 | "given a signal that the application aborts, when documents are indexed, then the embedder receives that signal and indexing rejects with its reason": divergence D-3 |
 | `packages/rag/test/usage/restrict-retrieval-with-a-mandatory-filter.test.ts` | 3 / 3 | — |
 | `packages/rag/test/usage/retrieve-passages.test.ts` | 4 / 5 | "given a signal that the application aborts, when the retriever runs, then the embedder receives that signal and the retrieval rejects with its reason": divergence D-3 |
+| `packages/testing/test/contracts/conversation-parts.test.ts` wave 2 | 1 / 1 | — |
 | `packages/testing/test/contracts/lifecycle-cases.test.ts` wave 2 | 5 / 6 | "given a managed memory conversation store whose clock gives negative times or times that String writes in exponent form, when every conversation is listed one per page, then each page accepts the cursor the store issued and every conversation is listed once": divergence D-10 |
 | `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 4 / 4 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 6 / 9 | "passes the abort case for a port that rejects with the reason before any part": divergence D-3<br>"passes the abort case for a port that yields a provider-data part before the reason": divergence D-3<br>"fails the abort case for a port that %s": divergence D-3 |
@@ -213,6 +227,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/tools/test/acceptance/agent-tool.test.ts` | 5 / 5 | — |
 | `packages/tools/test/acceptance/retrying.test.ts` | 7 / 8 | "FR-RES22: given maxRetries of -1, 1.5 and NaN, when retrying is called, then it throws LugosConfigError": divergence D-10 |
 | `packages/tools/test/acceptance/todo-tool.test.ts` | 1 / 1 | — |
+| `packages/tools/test/unit/tool-content.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/ask-approval-before-a-tool-call.test.ts` | 1 / 1 | — |
 | `packages/tools/test/usage/bound-a-tool-call-in-time.test.ts` | 4 / 5 | "given timeoutMs without timeoutSignal, when the work never settles, then the default timer ends the tool call with tool_timeout after timeoutMs milliseconds": ts-only: the default timer is the JavaScript runtime's `AbortSignal.timeout`; Rust has no timer without an async runtime (divergence D-7) |
 | `packages/tools/test/usage/bring-your-own-json-schema.test.ts` | 1 / 2 | "FR-TL5: given a Standard Schema validator with no JSON Schema form, when it is passed alone as input, then defineTool throws LugosConfigError and the type checker refuses it too": ts-only: a Rust `ToolInputSchema` always holds its JSON Schema, so a check alone does not compile |
@@ -227,6 +242,6 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/tools/test/usage/validate-what-a-tool-returns.test.ts` | 3 / 3 | — |
 | `packages/a2a` | 0 / 28 | "*": out-of-scope |
 | `packages/a2ui` | 0 / 14 | "*": out-of-scope |
-| `packages/ag-ui` | 0 / 41 | "*": out-of-scope |
+| `packages/ag-ui` | 0 / 42 | "*": out-of-scope |
 | `packages/elysia` | 0 / 31 | "*": out-of-scope |
 | `packages/mcp` | 0 / 27 | "*": out-of-scope |

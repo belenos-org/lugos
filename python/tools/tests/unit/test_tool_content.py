@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/tools/test/unit/tool-content.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/tools/test/unit/tool-content.test.ts
 """Tool content from `define_tool` (M20, ADR 0025 §4).
 
 `define_tool` recognises tool content and validates its `output` only, so a valid output passes

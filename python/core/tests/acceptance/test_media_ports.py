@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# The M20 entries of packages/core/test/acceptance/text-run.test.ts, answers-and-tool-errors,
-# conversation and interrupt-resume, ported once the pin moves (ADR 0026 §7).
+# Ports: packages/core/test/acceptance/text-run.test.ts
+# Ports: packages/core/test/acceptance/answers-and-tool-errors.test.ts
+# Ports: packages/core/test/acceptance/conversation.test.ts
+# Ports: packages/core/test/acceptance/interrupt-resume.test.ts
 """Runs with images and files: input, tool content, conversations and resume (M20)."""
 
 import json

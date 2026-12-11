@@ -1,7 +1,7 @@
 {
   "fixture": "media-sealed",
   "version": 1,
-  "pin": "311895a3",
+  "pin": "010221ab",
   "source": "packages/governance/test/acceptance/media-encrypted.test.ts",
   "key": {
     "kid": "media-2026",

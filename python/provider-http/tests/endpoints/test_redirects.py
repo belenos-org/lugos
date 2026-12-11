@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/provider-http/test/endpoints/redirects.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/provider-http/test/endpoints/redirects.test.ts
 """FR-PMD20: the provider follows no redirect, and a refused redirect fails as in the reference.
 
 A 3xx cannot carry a model call's body and its Authorization header to another origin: one

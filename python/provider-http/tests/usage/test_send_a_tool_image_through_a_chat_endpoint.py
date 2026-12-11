@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts once
-# the pin moves (ADR 0026 §7).
+# Ports: packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts
 """Send a tool image through a chat endpoint.
 
 User task: use a tool that returns an image (tool content) with a chat-completions endpoint. A

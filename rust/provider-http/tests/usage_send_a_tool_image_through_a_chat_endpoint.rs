@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts
-//! at M21's pin move (ADR 0026 §7).
+//! Ports: packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts
 //!
 //! User task: use a tool that returns an image (tool content) with a chat-completions endpoint. A
 //! chat `tool` message holds text only, so the adapter refuses the model call that would carry the

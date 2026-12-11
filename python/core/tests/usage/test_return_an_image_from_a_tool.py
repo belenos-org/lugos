@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/core/test/usage/return-an-image-from-a-tool.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/core/test/usage/return-an-image-from-a-tool.test.ts
 """Return an image from a tool.
 
 Task: let a tool give the model an image besides its JSON answer. The tool returns

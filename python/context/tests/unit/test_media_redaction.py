@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/context/test/unit/media-redaction.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/context/test/unit/media-redaction.test.ts
 """Redaction of media messages (M20, ADR 0025 §7): text is redacted, media parts are kept."""
 
 from lugos.context import RedactWhere, redact_messages

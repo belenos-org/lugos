@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts
 """Send an image or a PDF to a model.
 
 Task: ask a model about an image and a PDF: the run input is a list of parts, text, image parts

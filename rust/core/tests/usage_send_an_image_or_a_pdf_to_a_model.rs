@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts at M21's pin
-//! move (ADR 0026 §7).
+//! Ports: packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts
 //!
 //! Task: ask a model about an image and a PDF: the run input is a list of parts, text, image parts
 //! and file parts, inline as base64 or by an https URL that the provider fetches (lugos never

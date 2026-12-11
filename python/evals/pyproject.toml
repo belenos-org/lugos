@@ -34,7 +34,7 @@ Homepage = "https://github.com/belenos-org/lugos"
 Documentation = "https://github.com/belenos-org/lugos/tree/main/python/evals#readme"
 Repository = "https://github.com/belenos-org/lugos"
 Issues = "https://github.com/belenos-org/lugos/issues"
-Conformance = "https://github.com/belenos-org/lugos/tree/311895a3/conformance"
+Conformance = "https://github.com/belenos-org/lugos/tree/010221ab/conformance"
 
 [tool.uv.build-backend]
 module-name = "lugos.evals"

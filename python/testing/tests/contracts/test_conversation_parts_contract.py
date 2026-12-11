@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/testing/test/contracts/conversation-parts.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/testing/test/contracts/conversation-parts.test.ts
 """Conversation stores with media inputs (M20, ADR 0025 §5).
 
 The contract's case of whole exchanges passes on the memory store and fails on a planted store

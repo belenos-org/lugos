@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port the entry M20 added to packages/core/test/acceptance/text-run.test.ts at M21's
-//! pin move (ADR 0026 §7).
+//! Ports: packages/core/test/acceptance/text-run.test.ts
 //!
 //! A run input of parts (M20, ADR 0025 §5): images and files in the user message.
 

@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port `packages/tools/test/unit/tool-content.test.ts` at M21's pin move (ADR 0026 §7).
+//! Ports: packages/tools/test/unit/tool-content.test.ts
 //!
 //! Tool content from `define_tool` (ADR 0025 §4, ADR 0026 §1): the output schema validates its
 //! `output` only, and its parts go as they are.

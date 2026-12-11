@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/evals/test/acceptance/media-judge.test.ts
 //!
 //! Judges and passages with media (ADR 0025 §5 and §7): a judge sees a text rendering of a case
 //! input with media parts, never bytes or a URL; tool content yields no passages, which are read
-//! from `value` results only. Ports `packages/evals/test/acceptance/media-judge.test.ts` (M20),
-//! under `Ports: none` until the pin moves (ADR 0026 §7).
+//! from `value` results only. Ports `packages/evals/test/acceptance/media-judge.test.ts` (M20).
 
 mod support;
 

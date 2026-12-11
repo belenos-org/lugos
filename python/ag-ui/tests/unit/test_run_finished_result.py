@@ -1,15 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/ag-ui/test/unit/run-finished-result.test.ts
 """RUN_FINISHED's `result` (ADR 0026, section 8; `lugos-7hl`).
 
 AG-UI's schema (`conformance/ag-ui/schema.json`) forbids `null` as `RunFinishedEvent.result`, so
 a run whose output is JSON `null` finishes without `result`, as one with no output does. Python
 has no JSON-schema validator: the test reads the properties the schema declares never `null` and
 checks the written event against them, and the `interop` stage validates Python's streams against
-`conformance/ag-ui/schema.json` (FR-PRO8). Its reference counterpart,
-`packages/ag-ui/test/unit/run-finished-result.test.ts`, is not at the pin yet; its title is
-carried verbatim.
+`conformance/ag-ui/schema.json` (FR-PRO8).
 """
 
 from lugos.ag_ui import RunFinishedEvent, agui_event_to_json, agui_events

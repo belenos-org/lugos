@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port packages/core/test/usage/return-an-image-from-a-tool.test.ts at M21's pin move
-//! (ADR 0026 §7).
+//! Ports: packages/core/test/usage/return-an-image-from-a-tool.test.ts
 //!
 //! Task: let a tool give the model an image besides its JSON answer. The tool returns
 //! `tool_content(parts, output)`: the result is of kind `ToolResultKind::Content`, with `output`

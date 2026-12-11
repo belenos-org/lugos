@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/governance/test/acceptance/media-encrypted.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/governance/test/acceptance/media-encrypted.test.ts
 """Encrypted stores with media (M20, ADR 0025 §4, §5 and §7).
 
 `encrypted` seals a conversation input of parts and a journal entry's tool content whole, and

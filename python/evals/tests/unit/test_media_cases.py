@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/evals/test/unit/media-cases.test.ts once the pin moves (ADR 0026 §7).
+# Ports: packages/evals/test/unit/media-cases.test.ts
 """Cases from runs with media (M20, ADR 0025 §5).
 
 `case_from_run` gives a text-only input as the same string as before, and any other its parts.

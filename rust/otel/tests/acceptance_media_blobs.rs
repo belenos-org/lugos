@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port `packages/otel/test/acceptance/media.test.ts` at M21's pin move (ADR 0026 §7).
+//! Ports: packages/otel/test/acceptance/media.test.ts
 //!
 //! OpenTelemetry never records media (ADR 0025 §7, ADR 0026 §5). With content `Span`, a media
 //! part of the run's input is recorded as `{ type: 'blob', modality, mime_type }` without its

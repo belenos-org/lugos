@@ -1,5 +1,5 @@
 {
-  "pin": "311895a3",
+  "pin": "010221ab",
   "counts": {
     "a2a": {
       "files": 17,
@@ -28,8 +28,8 @@
       }
     },
     "ag-ui": {
-      "files": 17,
-      "plain": 41,
+      "files": 18,
+      "plain": 42,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -41,8 +41,8 @@
       }
     },
     "context": {
-      "files": 7,
-      "plain": 12,
+      "files": 10,
+      "plain": 15,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -54,8 +54,8 @@
       }
     },
     "core": {
-      "files": 49,
-      "plain": 169,
+      "files": 52,
+      "plain": 182,
       "each": 0,
       "template": 3,
       "dynamic": 0,
@@ -80,8 +80,8 @@
       }
     },
     "evals": {
-      "files": 27,
-      "plain": 65,
+      "files": 29,
+      "plain": 67,
       "each": 0,
       "template": 1,
       "dynamic": 0,
@@ -93,8 +93,8 @@
       }
     },
     "governance": {
-      "files": 12,
-      "plain": 30,
+      "files": 13,
+      "plain": 31,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -145,8 +145,8 @@
       }
     },
     "otel": {
-      "files": 19,
-      "plain": 34,
+      "files": 20,
+      "plain": 35,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -158,14 +158,14 @@
       }
     },
     "provider-http": {
-      "files": 31,
-      "plain": 128,
-      "each": 0,
+      "files": 34,
+      "plain": 134,
+      "each": 2,
       "template": 3,
       "dynamic": 0,
       "contract": 0,
       "plainText": {
-        "each": 0,
+        "each": 2,
         "template": 3,
         "dynamic": 0
       }
@@ -184,8 +184,8 @@
       }
     },
     "testing": {
-      "files": 22,
-      "plain": 75,
+      "files": 23,
+      "plain": 76,
       "each": 8,
       "template": 0,
       "dynamic": 7,
@@ -197,8 +197,8 @@
       }
     },
     "tools": {
-      "files": 15,
-      "plain": 40,
+      "files": 16,
+      "plain": 41,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -612,6 +612,16 @@
       ]
     },
     {
+      "path": "packages/ag-ui/test/unit/run-finished-result.test.ts",
+      "sha256": "ff52dda08f5262e3d06cf28580a05a2477a261e8e1bc210c6a0ce579b82473b1",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-PMD19: given runs ending with output null, with no output and with output \"Done.\", when aguiEvents maps each, then every RUN_FINISHED passes the AG-UI schema, null and absent give no result, and the value gives result \"Done.\""
+        }
+      ]
+    },
+    {
       "path": "packages/ag-ui/test/usage/ask-the-user-to-fill-a-form.test.ts",
       "sha256": "e1e06dfc5988e0b38ba5a31162a3dcc5fdf97e3f66f00e3e8437e8ea0322dfdc",
       "entries": [
@@ -623,7 +633,7 @@
     },
     {
       "path": "packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts",
-      "sha256": "c135b5d3bbc556a2bafbc766480deab2c9f07cc99d90f9c6af14db36daf2fb3d",
+      "sha256": "626a57660349fece944da9cb972e3cf545efbc6a2f3fc6b72e0a25ce7443b64b",
       "entries": [
         {
           "kind": "plain",
@@ -802,6 +812,16 @@
       ]
     },
     {
+      "path": "packages/context/test/acceptance/media-compaction.test.ts",
+      "sha256": "a7fed01d0c8b160a3be5a2ef3db38ec9f5f3b3b37edefb594de0d77842be7c3d",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED12: given a compaction whose head holds an image and a PDF by URL, with the default mediaTokens and then 500, when a run is compacted, then summarize receives the head with its media parts, and the trigger's requestBytes counts each media part as mediaTokens (default MEDIA_TOKENS) plus the JSON bytes without its data, a URL part's own bytes counting, never the base64 length"
+        }
+      ]
+    },
+    {
       "path": "packages/context/test/acceptance/redaction-first-call.test.ts",
       "sha256": "46552eb7c33fe951bf6d7b0d3e71ab4cfd06596deeef27994b23092991c6c4cb",
       "entries": [
@@ -832,6 +852,26 @@
         {
           "kind": "plain",
           "title": "FR-CTX15: given toolSelection with a select returning ['c', 'x'] for tools a, b, c, d, always: ['a'] and endOn: 'b', and a model that calls d, then answers through b, when a run is made, then the request's tools are a, b, c in the agent's order, the call to d is refused with tool_not_offered and d never runs, and select receives the hook context and the planned tools"
+        }
+      ]
+    },
+    {
+      "path": "packages/context/test/unit/media-redaction.test.ts",
+      "sha256": "73679591d04a9c39c7be72dcf57330ddc1f1034b19cb8cf0ea7ccc2142743f4b",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED12: given messages with text and media parts, a user message with an inline image and a PDF by URL and a tool message with tool content holding a text part and an image, when redactMessages runs, then each text is redacted, the tool content text as a tool result, and each media part equals the input"
+        }
+      ]
+    },
+    {
+      "path": "packages/context/test/usage/compact-a-run-that-holds-images.test.ts",
+      "sha256": "088bffb0ec1765896d732899ebbf9b4560927b4bf450c8fc3a11eea6a1da1117",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a run whose input holds a large image, a budget whose mediaTokens is 1,000 and a compaction given the same mediaTokens, when the run is made, then the trigger's requestBytes counts the image as 1,000, far below its base64 size, and the summarizer receives the head with the image"
         }
       ]
     },
@@ -923,7 +963,7 @@
     },
     {
       "path": "packages/core/test/acceptance/answers-and-tool-errors.test.ts",
-      "sha256": "a106fe3b1da083b0b829eef5a5110093f98c532057280e2f2eacd836df6fb40e",
+      "sha256": "a8735e57ff3a4b7fdb3634a4a895a6324553bef92c0b106f3048c6e343b036d6",
       "entries": [
         {
           "kind": "plain",
@@ -936,6 +976,10 @@
         {
           "kind": "plain",
           "title": "FR-I6: given a tool that throws, a tool that returns toolError(tool_timeout, …), an unknown tool name and a denied call, when their results go back to the model, then each output is { code, message } with tool_failed, tool_timeout, unknown_tool and denied respectively"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED9: given a tool returning toolContent([png], {ok: true}), one returning a part with a url, one with a faulty part, and the end tool returning tool content, when a durable run calls them, then the first result is kind content with output and content, seen by afterTool and journaled as outcome attached, and the url part, the faulty part and the end tool each give tool_failed naming the rule"
         }
       ]
     },
@@ -1015,7 +1059,7 @@
     },
     {
       "path": "packages/core/test/acceptance/conversation.test.ts",
-      "sha256": "54319e27019afc41b3d97bffee01c92b373672d999ce929c2b7e0cab97f73723",
+      "sha256": "11f1c7166121fa5ff50a885ad63f5ab30bd4fefbe113802a840e59da9bf34e04",
       "entries": [
         {
           "kind": "plain",
@@ -1032,6 +1076,10 @@
         {
           "kind": "plain",
           "title": "FR-CV4: given a store holding 25 exchanges for c1, runs with last: 3 and without last, a store whose load rejects and one whose append rejects, when runs with id c1 start, then load receives last 3 then 10, the first request holds exactly the returned exchanges as alternating user and assistant messages after the system message, and a rejection ends the run with run.error conversation_failed, with no model call after a failed load and no run.finished after a failed append"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED10: given a conversation whose first run input holds an image, when the second run starts, then its request holds the first input’s parts before its own input, the store keeps them, and a text exchange is unchanged"
         }
       ]
     },
@@ -1109,7 +1157,7 @@
     },
     {
       "path": "packages/core/test/acceptance/interrupt-resume.test.ts",
-      "sha256": "c1addd8da5342002a7c9c430c54d1182cfc9dd8a1df62de84d493ada92e1618b",
+      "sha256": "f5bd4501e9564606fbe8b62677471a7fb32e37f5c7fa8ae731e23801a4c058f9",
       "entries": [
         {
           "kind": "plain",
@@ -1122,6 +1170,10 @@
         {
           "kind": "plain",
           "title": "FR-I3: given the same resume with denied, when the run resumes, then a denied result goes back to the model"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED14: given a durable run with an inline image in its input and tool content, interrupted for approval, when its state is serialized, round-tripped through JSON and resumed, then the state is version 1 and the resumed request holds both byte-equal"
         }
       ]
     },
@@ -1313,11 +1365,15 @@
     },
     {
       "path": "packages/core/test/acceptance/text-run.test.ts",
-      "sha256": "d630f0e8d5042a00a1ed13bd1d86c53c6c35bf8abbe57121f10200ae6edefa32",
+      "sha256": "5c74bb486dd61339038910de806fb5b07f7c2c38da4b8fa8289b7147f382ab9e",
       "entries": [
         {
           "kind": "plain",
           "title": "FR-C1: given an agent whose model streams text, when run is iterated, then events arrive as run.started, step.started, text.delta…, usage, run.finished { end } and result.output is the concatenated text"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED1: given one string, then the parts [text, image png data, image webp url, file pdf data with filename, file pdf url], when agent.run(input) runs with a scripted model, then the string gives the same user message as before M20, the parts reach the model request unchanged and in order, and the run ends end"
         }
       ]
     },
@@ -1414,6 +1470,32 @@
         {
           "kind": "plain",
           "title": "FR-FU3: given a batch with a beforeTool interrupt on call 2 and a needsApproval on call 0, and a batch with one request, when each interrupts in every completion order, then the beforeTool request comes first with the id drawn at its consult and the single request keeps its id, as before"
+        }
+      ]
+    },
+    {
+      "path": "packages/core/test/unit/media-input.test.ts",
+      "sha256": "e399e3a337ffc59a4bb60d0bbfd011ee820f464c3c60d6be8b9a15bb42482af3",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED2: given the four image types as image and application/pdf as file, then image/svg+xml, image/bmp, application/pdf as image, image/png as file, text/plain as file and an empty media type, when agent.run(parts) is called, then the allowed parts run, and each refused one throws LugosConfigError naming the part index and the rule, with no event and no model call"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED3: given data iVBORw0KGgo= and AAAA, then an empty string, a newline inside, a data:image/png;base64, prefix, the URL-safe -_ and AAA without padding, when agent.run(parts) is called, then the first two run and each other one throws LugosConfigError naming the part index and the rule, with no event and no model call"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED4: given https://example.test/a.png?sig=x, then http:, data:, file: and relative URLs, a URL with userinfo, both data and url, neither, an empty list and an empty filename, when agent.run(parts) is called, then the first runs and each other one throws LugosConfigError naming the part index and the rule, with no event and no model call"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED18: given maxInputTokens 5,000, one inline 1 MB PNG and the default mediaTokens, then the same with mediaTokens 6,000, when agent.run runs two steps, then the first makes both model calls, its bound counting the image as mediaTokens plus its text bytes each step, and the second stops with budget before the first model call"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED18: given maxInputTokens 5,000, mediaTokens 300 and a tool returning tool content with an inline 1 MB PNG, when agent.run runs two steps, then the second model call is made, the core counting the image as mediaTokens, not its base64 bytes, so its bound is requestByteLength(request, { mediaTokens: 300 }): exactly the tokens left passes, one fewer stops"
         }
       ]
     },
@@ -1764,6 +1846,20 @@
       ]
     },
     {
+      "path": "packages/core/test/usage/return-an-image-from-a-tool.test.ts",
+      "sha256": "f588a05520138eb373d6b1a2bf1c4ead677e0d8fb8f74affc33b7a42b46506c1",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a chart tool returning toolContent with a PNG and a JSON value, and one returning an image by URL, when the agent runs, then the model reads a content result with both, and the URL gives tool_failed"
+        },
+        {
+          "kind": "plain",
+          "title": "given a durable run whose write tool returns toolContent, when it runs, then the journal settles the call with the outcome attached, holding the output and the parts"
+        }
+      ]
+    },
+    {
       "path": "packages/core/test/usage/return-structured-output.test.ts",
       "sha256": "4515b5f3d84307530d90860c953bc6e3dfd7b4ae72cfbfba41fce02208dfff99",
       "entries": [
@@ -1820,6 +1916,20 @@
         {
           "kind": "plain",
           "title": "given metadata and filters, when matchesFilter checks them, then every clause must hold, each key needs an own, strictly equal value, a missing key never matches, and an empty filter holds"
+        }
+      ]
+    },
+    {
+      "path": "packages/core/test/usage/send-an-image-or-a-pdf-to-a-model.test.ts",
+      "sha256": "f2e240ff48854f1e38602bb56a9ae43ac19631202e1c7f51c4d463e0aea53fc8",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a run input of a text part, an inline PNG and a PDF by URL, when the agent runs, then the model request holds the parts in order and the run ends; a faulty part throws LugosConfigError naming its index and rule, before any model call"
+        },
+        {
+          "kind": "plain",
+          "title": "given maxInputTokens 5,000 and an inline image, when the bound is counted, then the image counts MEDIA_TOKENS (2,000) or the budget’s mediaTokens, not the length of its base64, and a run whose estimate passes the limit stops with budget before any model call"
         }
       ]
     },
@@ -2077,7 +2187,7 @@
     },
     {
       "path": "packages/evals/test/acceptance/cases-from-runs.test.ts",
-      "sha256": "0864c4b2645d767b400cda8ca28fb3124603f8de946babd56d1b27ebb0008ec3",
+      "sha256": "57a320905ca95270b4865e1d56dd0632792c0578e3625bff35aaee6cbbedbfc5",
       "entries": [
         {
           "kind": "plain",
@@ -2143,7 +2253,7 @@
     },
     {
       "path": "packages/evals/test/acceptance/judges.test.ts",
-      "sha256": "cfa4ababa868fbfcfdaef4fda4f2fd4cdc4d8edcb53c0e54d35f163ebe6e78e5",
+      "sha256": "299df6813b630861762c508af7b1b025796c84bd396b9862beca673fb67a0e3a",
       "entries": [
         {
           "kind": "plain",
@@ -2164,6 +2274,16 @@
         {
           "kind": "plain",
           "title": "given fixture replies, when the JSON Schema sent to the model and the judge validator read them, then both accept exactly the same ones"
+        }
+      ]
+    },
+    {
+      "path": "packages/evals/test/acceptance/media-judge.test.ts",
+      "sha256": "3c322a12f01ddce5f221fb08c43776193e8d61d5e1d5dc7de68dae3869e61b84",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED13: given a case whose input holds an image, a PDF and an image URL, judged by judgeScorer and pairwiseJudge, and a run whose retrieval tool returns citations as tool content, when they are scored, then each judge model sees [image image/png] and [file application/pdf report.pdf] and no base64 or URL, and the content result yields no passages"
         }
       ]
     },
@@ -2226,6 +2346,16 @@
         {
           "kind": "plain",
           "title": "FR-EVL23: given a summary scorer, then one named like a scorer, when runGoldenSet, formatReport and checkThresholds run, then its value is in report.summaries, the Markdown and the threshold check, and a shared name throws LugosConfigError when the run starts"
+        }
+      ]
+    },
+    {
+      "path": "packages/evals/test/unit/media-cases.test.ts",
+      "sha256": "b4f053f65d587af67bac7296cc5e712bf953077a7de638748408c701e169925a",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED13: given records with a text-only input and with an input holding an image and a PDF, in a user message and as a conversation input, when caseFromRun reads them, then the first gives the same string as before M20 and the others their parts"
         }
       ]
     },
@@ -2525,7 +2655,7 @@
     },
     {
       "path": "packages/governance/test/acceptance/encrypted.test.ts",
-      "sha256": "8f263d593050b836cabc8a39766c9c4ded09ac71996c5465fe3e11ff28ef6fc4",
+      "sha256": "cb72bd3c1b8219f3e9c003e77239897806cfd38fccbbfe46eef252fb659386ba",
       "entries": [
         {
           "kind": "plain",
@@ -2552,6 +2682,16 @@
         {
           "kind": "plain",
           "title": "given one sealed store whose ring rotates from k1 to k2, when k1 leaves the ring and then comes back, then the record sealed under k1 rejects store_key_unavailable while k1 is gone and opens again once it is back, and the record sealed under k2 opens throughout"
+        }
+      ]
+    },
+    {
+      "path": "packages/governance/test/acceptance/media-encrypted.test.ts",
+      "sha256": "55dbaf32396fb9f5bbc2f01309dbd88ae9100a50efbd4f76ec78a190fd7417af",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED10: given encrypted stores and a durable run, audited, whose input holds an image URL and a PDF and whose tool returns tool content, when the run ends and the stores are read, then the sealed conversation and journal hold no payload in clear and open to the same parts, and a text exchange is sealed and opened as before"
         }
       ]
     },
@@ -3872,6 +4012,16 @@
       ]
     },
     {
+      "path": "packages/otel/test/acceptance/media.test.ts",
+      "sha256": "5016d56177cd50fb2b4c9771204206126f84da98df95e0ee6d413f4b49fa9199",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED11: given tracedAgent with content 'span' and a redact, inputs with an inline image, a signed image URL and a PDF, and a tool returning tool content, when the run is traced, then gen_ai.input.messages holds each media part as { type: 'blob', modality, mime_type } without content, modality image or document, no exported attribute or event holds a payload or the URL, redact receives text only, and with content 'none' nothing changes"
+        }
+      ]
+    },
+    {
       "path": "packages/otel/test/acceptance/metrics.test.ts",
       "sha256": "01798f42980bdcbf7472b0a97a03710af00813fee099d29aa4992be447ca57b2",
       "entries": [
@@ -4210,6 +4360,32 @@
       ]
     },
     {
+      "path": "packages/provider-http/test/acceptance/media.test.ts",
+      "sha256": "667b70a3a809419dd622f7e3ec94579aba412d98b660f21f8ce5394650b13737",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED5: given user messages with one text part, text and an inline PNG, a PNG by URL and an inline PDF with its filename, when httpProvider({fetch}).chat(…) sends them over a recording fetch, then the bodies equal the hand-built fixtures (image_url.url a data URL or the URL, file.file_data a data URL with filename), one text part stays a string, and each payload is recorded as its byte size and SHA-256"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED6: given Chat Completions with a tool returning tool content, and a PDF by URL, and the same runs on Responses and Messages, when the runs go, then on Chat the tool ran once, the next model call yields an error part ProviderError mapping_unsupported of status 0, not retryable, requestSent false, with no request seen for it, and the run ends run.error with that code and no usage charged for it; with a prepareModel middleware replacing tool content by its output Chat sends; the other two formats send"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED7: given the FR-MED5 inputs and tool content with an image and a PDF, when httpProvider(…).responses(…) sends them, then the parts are input_text, input_image.image_url and input_file (file_data a data URL, file_url, filename), tool content gives an output array whose text comes first, a value result stays a string, and every body validates against the vendored CreateResponseBody"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED8: given the FR-MED7 inputs, when httpProvider(…).messages(…) sends them, then images and PDFs are image and document blocks with a base64 source and a separate media_type, or a url source, title from filename, and tool_result.content is a text block then one block per part"
+        },
+        {
+          "kind": "plain",
+          "title": "FR-MED17: given runs with URL parts through the three formats, under denyNetwork(), when the model calls are made, then the only request is the recording fetch’s, the URL appears verbatim in its body and nothing else is fetched"
+        }
+      ]
+    },
+    {
       "path": "packages/provider-http/test/acceptance/messages.test.ts",
       "sha256": "52cc49b264d983b837c709c82754b7c90b55a15076779542d0d962c2df50f593",
       "entries": [
@@ -4432,6 +4608,22 @@
         {
           "kind": "plain",
           "title": "FR-EP2: given a recording fetch and providers with headers { 'api-key': 'k' } and no apiKey, with an apiKey callback giving t1 then t2 across a 503 and a retry, with no credential, and with a signing fetch, when each makes one model call, then the first request has api-key and no authorization, the retry carries Bearer t2, the third has no authorization, and the signing fetch sees the body that is sent, provider data and body fields included"
+        }
+      ]
+    },
+    {
+      "path": "packages/provider-http/test/endpoints/redirects.test.ts",
+      "sha256": "2518252d6b4bc5e1f5e767b43eadb46ba0f5249a888b5d79b0dc61f114543f31",
+      "entries": [
+        {
+          "kind": "each",
+          "title": "FR-PMD20: given the provider’s $kind model, whose endpoint answers $status with $label (x-should-retry: true where it has one) and a Location on another origin, with maxRetries 1, when it is called, then one request is sent with redirect: manual, none reaches that origin, and the call fails with a ProviderError provider_error of that status, not retryable",
+          "cases": null
+        },
+        {
+          "kind": "each",
+          "title": "FR-PMD20: given the provider’s %s model in a browser, whose fetch answers an opaque redirect under redirect: manual, with maxRetries 1, when it is called, then one request is sent and the call fails with a ProviderError provider_error of status 0, not retryable",
+          "cases": null
         }
       ]
     },
@@ -4700,6 +4892,16 @@
       ]
     },
     {
+      "path": "packages/provider-http/test/usage/send-a-tool-image-through-a-chat-endpoint.test.ts",
+      "sha256": "51bcca93326f73fd4fabf7fc4483d398b08b1f6a432f959c1e4a562597b19870",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a tool that returns an image and a chat endpoint, when the agent runs, then the second model call is refused before it is sent with mapping_unsupported; with a middleware that sends the tool output alone, the run answers"
+        }
+      ]
+    },
+    {
       "path": "packages/provider-http/test/usage/supply-credentials-at-each-request.test.ts",
       "sha256": "d19dae5ad0a9ec81b80fbc388e9ae5ed1f358e8f1ba1162461eae36213339a04",
       "entries": [
@@ -4932,6 +5134,16 @@
         {
           "kind": "plain",
           "title": "given sourceKeys naming a key some passages lack and an inherited key, and a store that also returns hits outside the mandatory filter, when the retriever runs, then those hits are dropped and each source holds only the listed keys the passage itself has"
+        }
+      ]
+    },
+    {
+      "path": "packages/testing/test/contracts/conversation-parts.test.ts",
+      "sha256": "c0c816d0f9c2533f19aca8bf0cc0bec2b5966a490c8b74c0a14cd614bc2c9ed9",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED10: given conversationStoreContract, when it runs against memoryConversationStore and against a planted store that keeps a text input only, then the memory store passes every case, and the planted store fails the case of whole exchanges alone"
         }
       ]
     },
@@ -5781,6 +5993,16 @@
         {
           "kind": "plain",
           "title": "FR-CTX19: given todoTool() in an agent with its middleware, when the model calls it with a list of three items, then two, then twice in one reply, then with a status done, then the first two results are exactly the lists sent, both parallel calls are denied and neither runs, the invalid status gives input_invalid, the tool's effect is read and it is idempotent, and no system message changes during the run"
+        }
+      ]
+    },
+    {
+      "path": "packages/tools/test/unit/tool-content.test.ts",
+      "sha256": "da6c9bbed6088c960a9af4aea469e70c0e72927939e99d81c30f999461b4e517",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-MED9: given a defineTool with an output schema whose execute returns tool content, with a valid output and then an invalid one, when the tool runs, then the schema validates the output only: the valid one gives a content result with the validated output and the parts, the invalid one output_invalid"
         }
       ]
     },

@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port the entry M20 added to
-//! packages/core/test/acceptance/answers-and-tool-errors.test.ts at M21's pin move (ADR 0026 §7).
+//! Ports: packages/core/test/acceptance/answers-and-tool-errors.test.ts
 //!
 //! Tool content (M20, ADR 0025 §4): inline parts and a JSON value, a result of kind content.
 

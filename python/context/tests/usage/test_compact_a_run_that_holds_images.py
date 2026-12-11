@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/context/test/usage/compact-a-run-that-holds-images.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/context/test/usage/compact-a-run-that-holds-images.test.ts
 """Task: compact a run whose input holds an image.
 
 The trigger's `request_bytes` counts each image or file part as `media_tokens`, as the run's budget

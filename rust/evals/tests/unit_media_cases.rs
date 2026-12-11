@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/evals/test/unit/media-cases.test.ts
 //!
 //! Cases from runs with media (ADR 0025 §5): `case_from_run` keeps a text-only input as its
 //! text, as before M20, and otherwise the parts of the run's input, URLs included. Ports
-//! `packages/evals/test/unit/media-cases.test.ts` (M20), under `Ports: none` until the pin moves
-//! (ADR 0026 §7).
+//! `packages/evals/test/unit/media-cases.test.ts` (M20).
 
 use lugos_core::{AgentEvent, RunInput, RunRecord, UserPart};
 use lugos_evals::{RunSource, case_from_run};

@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port the entry M20 added to packages/core/test/acceptance/interrupt-resume.test.ts at
-//! M21's pin move (ADR 0026 §7).
+//! Ports: packages/core/test/acceptance/interrupt-resume.test.ts
 //!
 //! Resuming a run whose input and tool content hold media parts (M20, ADR 0025 §8).
 

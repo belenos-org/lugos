@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
-# It ports packages/context/test/acceptance/media-compaction.test.ts once the pin moves
-# (ADR 0026 §7).
+# Ports: packages/context/test/acceptance/media-compaction.test.ts
 """Compaction of media messages (M20, ADR 0025 §9).
 
 The trigger's request bytes count each media part as `media_tokens` plus its JSON bytes without

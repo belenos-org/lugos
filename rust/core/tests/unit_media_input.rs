@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
-//!
-//! It will port packages/core/test/unit/media-input.test.ts at M21's pin move (ADR 0026 §7).
+//! Ports: packages/core/test/unit/media-input.test.ts
 //!
 //! The syntax rules of a run input's parts and the input-token bound with media (M20, ADR 0025 §6
 //! and §9). Each rule has an allowed and a refused example; a refused input fails before any
