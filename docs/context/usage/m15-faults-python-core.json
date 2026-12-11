@@ -91,11 +91,21 @@
       "guarantee": "User input travels in a UserMessage, never in the SystemMessage; instructions are the system message.",
       "outcome": "caught",
       "failures": [
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_conversation_of_parts",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_resume_with_media",
+        "tests.conformance.test_media_parts.MediaPartsTest.test_verdicts",
+        "tests.unit.test_media_budget.MediaBudgetTest.test_lengths_and_runs",
+        "tests.unit.test_media_input.MediaInputTest.test_media_tokens_in_input",
+        "tests.usage.test_send_an_image_or_a_pdf_to_a_model.SendAnImageOrAPdfToAModelTest.test_media_tokens",
+        "tests.usage.test_send_an_image_or_a_pdf_to_a_model.SendAnImageOrAPdfToAModelTest.test_parts_in_order",
         "tests.acceptance.test_budgets.BudgetsTest.test_generated_budgets",
         "tests.acceptance.test_budgets.BudgetsTest.test_input_bound",
         "tests.acceptance.test_conversation.ConversationTest.test_history",
         "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
         "tests.acceptance.test_durable_runs.SavePointsTest.test_save_points",
+        "tests.acceptance.test_history_budget.HistoryBudgetTest.test_history_counts_toward_the_input_bound",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_run_from_parts",
+        "tests.acceptance.test_media_run.MediaRunTest.test_parts_reach_the_model",
         "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
         "tests.acceptance.test_prepare_model.PrepareModelTest.test_budget_on_prepared_request",
         "tests.acceptance.test_prepare_model.PrepareModelTest.test_generated_system_checks",
@@ -103,6 +113,9 @@
         "tests.acceptance.test_prepare_model.PrepareModelTest.test_recovery_charges_prepared_bound",
         "tests.acceptance.test_text_run.TextRunTest.test_events_and_result",
         "tests.acceptance.test_tool_loop.ToolLoopTest.test_untrusted_content_stays_out_of_system",
+        "tests.unit.test_media_input.MediaInputTest.test_base64",
+        "tests.unit.test_media_input.MediaInputTest.test_media_types",
+        "tests.unit.test_media_input.MediaInputTest.test_urls_and_shapes",
         "tests.unit.test_runtime.RunHandleTest.test_result_alone_runs_the_run",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
         "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store",
@@ -196,7 +209,9 @@
       "translates": "output-request-format-text",
       "guarantee": "With output=, every request carries response_format JsonFormat(schema) and the answer is parsed and validated.",
       "outcome": "caught",
-      "failures": ["(timeout after 180 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "conversation-last-zero-accepted",
@@ -240,7 +255,9 @@
       "translates": "ch-caller-signal-ignored",
       "guarantee": "Aborting the caller's signal= of Agent.run ends the run with stop reason aborted.",
       "outcome": "caught",
-      "failures": ["(timeout after 180 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "ch-system-after-user",
@@ -250,6 +267,9 @@
       "failures": [
         "tests.acceptance.test_conversation.ConversationTest.test_history",
         "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_conversation_of_parts",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_run_from_parts",
+        "tests.acceptance.test_media_run.MediaRunTest.test_parts_reach_the_model",
         "tests.acceptance.test_prepare_model.PrepareModelTest.test_generated_system_checks",
         "tests.acceptance.test_prepare_model.PrepareModelTest.test_pipeline",
         "tests.acceptance.test_text_run.TextRunTest.test_events_and_result",
@@ -340,14 +360,7 @@
       "guarantee": "A tool whose needs_approval predicate holds for the input interrupts the run instead of executing.",
       "outcome": "caught",
       "failures": [
-        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
-        "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
-        "tests.unit.test_loop.ToolsTest.test_approval_predicate",
-        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
-        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_new_instance_resumes",
-        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_mistake_throws",
-        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_an_edited_input",
-        "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits"
+        "(timeout after 180 s)"
       ]
     },
     {
@@ -428,6 +441,8 @@
       "outcome": "caught",
       "failures": [
         "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
+        "tests.unit.test_failed_save_usage.FailedSaveUsageTest.test_generated_runs",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_settle_save",
         "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save"
       ]
     },
@@ -436,7 +451,9 @@
       "translates": "write-tool-not-journaled",
       "guarantee": "A durable run saves begin and settle around each write or external tool call.",
       "outcome": "caught",
-      "failures": ["(timeout after 180 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "external-not-journaled",
@@ -444,7 +461,9 @@
       "guarantee": "A durable run saves begin and settle around each external tool call too.",
       "outcome": "caught",
       "failures": [
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_tool_content",
         "tests.acceptance.test_recovery.JournalTest.test_external_call",
+        "tests.acceptance.test_tool_content.ToolContentTest.test_tool_content",
         "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_save_points"
       ]
     },
@@ -464,7 +483,9 @@
       "translates": "model-stream-not-closed",
       "guarantee": "Aborting a run, or leaving the events before result, closes the model stream (aclose).",
       "outcome": "caught",
-      "failures": ["tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"]
+      "failures": [
+        "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_early"
+      ]
     },
     {
       "id": "undefined-result-not-null",
@@ -480,7 +501,9 @@
       "translates": "hook-not-abortable",
       "guarantee": "On abort the run ends at once without waiting for a middleware hook or the output validator.",
       "outcome": "caught",
-      "failures": ["(timeout after 180 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "ch-tool-step-zero",
@@ -558,6 +581,7 @@
         "tests.acceptance.test_conversation.ConversationTest.test_appends_only_on_end",
         "tests.acceptance.test_durable_runs.SavePointsTest.test_ends_and_failed_saves",
         "tests.acceptance.test_long_run.LongRunTest.test_long_run",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_tool_content",
         "tests.acceptance.test_middleware.MiddlewareTest.test_after_model_guide",
         "tests.acceptance.test_tool_loop.ToolLoopTest.test_max_steps",
         "tests.unit.test_transition_properties.TransitionPropertiesTest.test_generated_runs",
@@ -655,9 +679,15 @@
         "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
         "tests.acceptance.test_usage_details.UsageDetailsTest.test_details_summed",
         "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.unit.test_failed_save_usage.FailedSaveUsageTest.test_generated_runs",
         "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
+        "tests.unit.test_media_budget.MediaBudgetTest.test_lengths_and_runs",
+        "tests.unit.test_media_input.MediaInputTest.test_media_tokens_in_input",
+        "tests.unit.test_media_input.MediaInputTest.test_media_tokens_in_tool_content",
         "tests.unit.test_prepare_model.PrepareModelTest.test_no_preparing_middleware",
         "tests.unit.test_transition.TransitionTest.test_failed_model_call",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_created_save_of_a_recovery",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_settle_save",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
         "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_resume_keeps_the_budget",
         "tests.usage.test_cancel_a_run.CancelARunTest.test_a_consumer_that_breaks_at_the_end",
@@ -786,10 +816,14 @@
       "outcome": "caught",
       "failures": [
         "tests.acceptance.test_answers_and_tool_errors.CodedToolErrorsTest.test_coded_errors",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_tool_content",
         "tests.acceptance.test_returned_ask.UncarriedAskTest.test_not_json",
+        "tests.acceptance.test_tool_content.ToolContentTest.test_tool_content",
         "tests.acceptance.test_tool_loop.ToolLoopTest.test_tool_errors",
+        "tests.conformance.test_media_parts.MediaPartsTest.test_verdicts",
         "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
-        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model"
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_mistakes_go_back_to_the_model",
+        "tests.usage.test_return_an_image_from_a_tool.ReturnAnImageFromAToolTest.test_content_result"
       ]
     },
     {
@@ -800,6 +834,7 @@
       "failures": [
         "tests.acceptance.test_recovery.JournalTest.test_begin_and_settle",
         "tests.acceptance.test_durable_runs.IdempotencyKeysTest.test_keys",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_tool_content",
         "tests.acceptance.test_recovery.JournalTest.test_external_call",
         "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
         "tests.acceptance.test_recovery.JournalTest.test_retry_dies",
@@ -807,6 +842,8 @@
         "tests.acceptance.test_recovery.LostLeaseDuringToolsTest.test_lost_begin",
         "tests.acceptance.test_returned_ask.ReturnedAskTest.test_durable_rounds",
         "tests.acceptance.test_returned_ask.ReturnedAskTest.test_lost_process",
+        "tests.acceptance.test_tool_content.ToolContentTest.test_tool_content",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_created_save_of_a_recovery",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
         "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_question_from_execute",
         "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_idempotent_tool_runs_again",
@@ -894,7 +931,9 @@
       "translates": "after-tool-interrupt-allowed",
       "guarantee": "An Interrupt from after_tool ends the run with RunFailed {name: LugosConfigError, code: config_invalid}.",
       "outcome": "caught",
-      "failures": ["(timeout after 180 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "before-tool-deny-asks-approval",
@@ -929,6 +968,7 @@
       "failures": [
         "tests.acceptance.test_elicitation.ElicitationTest.test_interrupts",
         "tests.acceptance.test_returned_ask.ReturnedAskTest.test_ask_and_resume",
+        "tests.unit.test_interrupt_order.InterruptOrderTest.test_before_tool_request_first",
         "tests.unit.test_loop.ToolsTest.test_approval_predicate",
         "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_the_transfer_waits",
         "tests.usage.test_ask_the_user_a_question.AskTheUserAQuestionTest.test_a_declared_question",
@@ -1013,7 +1053,6 @@
       "guarantee": "With several end tool calls in one reply, the last kept one in reply order gives the output.",
       "outcome": "caught",
       "failures": [
-        "tests.acceptance.test_answer_channel.AnswerChannelTest.test_end_tool",
         "tests.acceptance.test_answer_channel.AnswerChannelTest.test_reply_order_across_a_resume",
         "tests.usage.test_end_a_run_with_an_answer_tool.EndARunWithAnAnswerToolTest.test_later_answer_gives_the_output"
       ]
@@ -1080,8 +1119,20 @@
       "failures": [
         "tests.acceptance.test_conversation.ConversationTest.test_history",
         "tests.acceptance.test_conversation.ConversationTest.test_last_and_failures",
+        "tests.acceptance.test_history_budget.HistoryBudgetTest.test_history_counts_toward_the_input_bound",
+        "tests.acceptance.test_media_ports.MediaRunsTest.test_conversation_of_parts",
+        "tests.acceptance.test_media_run.MediaRunTest.test_parts_reach_the_model",
         "tests.unit.test_json_text.HistoryTextTest.test_array_index_keys",
         "tests.usage.test_continue_a_conversation.ContinueAConversationTest.test_a_chat_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-not-counted-in-input-budget",
+      "translates": "history-not-counted-in-input-budget",
+      "guarantee": "The input bound is request_byte_length of the request, loaded conversation history included; a run whose history makes it exceed max_input_tokens ends with budget and no model call.",
+      "outcome": "caught",
+      "failures": [
+        "tests.acceptance.test_history_budget.HistoryBudgetTest.test_history_counts_toward_the_input_bound"
       ]
     },
     {
@@ -1103,6 +1154,9 @@
       "failures": [
         "tests.acceptance.test_durable_runs.LostLeasesTest.test_lost_lease",
         "tests.acceptance.test_recovery.LostLeaseDuringToolsTest.test_lost_begin",
+        "tests.unit.test_failed_save_usage.FailedSaveUsageTest.test_generated_runs",
+        "tests.unit.test_transition_properties.TransitionPropertiesTest.test_generated_runs",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_settle_save",
         "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_lost_or_failed_save"
       ]
     },
@@ -1114,6 +1168,7 @@
       "failures": [
         "tests.acceptance.test_recovery.JournalTest.test_journaled_outcome",
         "tests.acceptance.test_tool_usage.ToolUsageTest.test_charged_once_across_recovery",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_created_save_of_a_recovery",
         "tests.usage.test_make_a_run_durable.MakeARunDurableTest.test_saved_outcome_is_not_run_again"
       ]
     },
@@ -1244,6 +1299,10 @@
       "outcome": "caught",
       "failures": [
         "tests.acceptance.test_budgets.BudgetsTest.test_input_bound",
+        "tests.acceptance.test_history_budget.HistoryBudgetTest.test_history_counts_toward_the_input_bound",
+        "tests.unit.test_media_budget.MediaBudgetTest.test_lengths_and_runs",
+        "tests.unit.test_media_input.MediaInputTest.test_media_tokens_in_input",
+        "tests.unit.test_media_input.MediaInputTest.test_media_tokens_in_tool_content",
         "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_max_input_tokens_at_the_bound"
       ]
     },
@@ -1278,8 +1337,10 @@
         "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
         "tests.acceptance.test_usage_details.UsageDetailsTest.test_details_summed",
         "tests.acceptance.test_usage_details.UsageDetailsTest.test_invalid_details_dropped",
+        "tests.unit.test_failed_save_usage.FailedSaveUsageTest.test_generated_runs",
         "tests.unit.test_loop.ToolsTest.test_returns_and_reports",
         "tests.unit.test_runtime.RunResultTest.test_fold",
+        "tests.unit.test_unsaved_usage.UnsavedUsageTest.test_failed_settle_save",
         "tests.usage.test_answer_with_a_tool.AnswerWithAToolTest.test_streams_the_tool_call_and_sums_the_usage",
         "tests.usage.test_guard_steps_with_middleware.GuardStepsWithMiddlewareTest.test_after_model_guides",
         "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_caller_quota_in_before_model",
@@ -1310,6 +1371,8 @@
         "tests.acceptance.test_provider_data.ProviderDataTest.test_resume_keeps_provider_data",
         "tests.acceptance.test_tool_usage.ToolUsageTest.test_reported_usage",
         "tests.unit.test_events.EventDataTest.test_result_folds_errors_and_interrupts",
+        "tests.unit.test_interrupt_order.InterruptOrderTest.test_before_tool_request_first",
+        "tests.unit.test_interrupt_order.InterruptOrderTest.test_tool_phase_requests_in_call_order",
         "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_before_model_hook_interrupts",
         "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_before_tool_hook_interrupts",
         "tests.usage.test_approve_a_tool_call_and_resume.ApproveAToolCallAndResumeTest.test_a_denied_answer",
@@ -1351,6 +1414,7 @@
       "guarantee": "request_byte_length equals the UTF-8 byte length of the request's JSON text, separators between messages included.",
       "outcome": "caught",
       "failures": [
+        "tests.unit.test_media_budget.MediaBudgetTest.test_lengths_and_runs",
         "tests.usage.test_limit_the_tokens_of_a_run.LimitTheTokensOfARunTest.test_request_byte_length"
       ]
     },
@@ -1369,8 +1433,10 @@
       "guarantee": "LugosConfigError has the stable code config_invalid.",
       "outcome": "caught",
       "failures": [
+        "tests.conformance.test_media_parts.MediaPartsTest.test_verdicts",
         "tests.unit.test_wire.WireTest.test_error_parts_hold_exceptions",
-        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work"
+        "tests.usage.test_handle_a_run_that_stops_early.HandleARunThatStopsEarlyTest.test_configuration_that_can_never_work",
+        "tests.usage.test_send_an_image_or_a_pdf_to_a_model.SendAnImageOrAPdfToAModelTest.test_parts_in_order"
       ]
     },
     {

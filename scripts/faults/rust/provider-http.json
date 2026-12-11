@@ -271,8 +271,8 @@
     "id": "messages-tool-error-flag-dropped",
     "translates": "messages-tool-error-flag-dropped",
     "file": "rust/provider-http/src/mapping/messages_request.rs",
-    "find": "block[\"is_error\"] = json!(true);",
-    "replace": "block[\"is_error\"] = json!(false);",
+    "find": "sent[\"is_error\"] = json!(true);",
+    "replace": "sent[\"is_error\"] = json!(false);",
     "guarantee": "Messages: a tool error goes as a tool_result block with is_error: true."
   },
   {
@@ -383,8 +383,8 @@
     "id": "ch-chat-tool-result-string-quoted",
     "translates": "ch-chat-tool-result-string-quoted",
     "file": "rust/provider-http/src/mapping/request.rs",
-    "find": "json!(output.as_str().map_or_else(|| output.to_string(), str::to_owned))",
-    "replace": "json!(output.to_string())",
+    "find": "json!(output.as_str().map_or_else(|| json_text(output), str::to_owned))",
+    "replace": "json!(json_text(output))",
     "guarantee": "A string tool result is sent as is, not as a JSON-quoted string (output_text)."
   },
   {

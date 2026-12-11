@@ -63,8 +63,8 @@
     "id": "user-input-sent-as-system",
     "translates": "user-input-sent-as-system",
     "file": "rust/core/src/runtime/agent.rs",
-    "find": "messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });",
-    "replace": "messages.push(Message::System { content: input.clone() });",
+    "find": "messages.push(Message::User { content: input.parts() });",
+    "replace": "messages.push(Message::System {\n            content: match &input {\n                RunInput::Text(text) => text.clone(),\n                RunInput::Parts(_) => String::new(),\n            },\n        });",
     "guarantee": "User input travels in a user message, never in the system message; instructions are the system message."
   },
   {
@@ -563,7 +563,7 @@
     "id": "history-json-output-not-stringified",
     "translates": "history-json-output-not-stringified",
     "file": "rust/core/src/domain/transition.rs",
-    "find": "exchange.output.as_str().map_or_else(|| exchange.output.to_string(), str::to_owned)",
+    "find": "exchange.output.as_str().map_or_else(|| json_text(&exchange.output), str::to_owned)",
     "replace": "exchange.output.as_str().map_or_else(|| format!(\"{:?}\", exchange.output), str::to_owned)",
     "guarantee": "A non-string exchange output is sent back as its JSON text."
   },
@@ -587,8 +587,8 @@
     "id": "lease-lost-wrong-code",
     "translates": "lease-lost-wrong-code",
     "file": "rust/core/src/domain/transition.rs",
-    "find": "return unsaved(state, lugos(\"lease_lost\", message));",
-    "replace": "return unsaved(state, lugos(\"run_store_failed\", message));",
+    "find": "return unsaved(state, lugos(\"lease_lost\", message), false);",
+    "replace": "return unsaved(state, lugos(\"run_store_failed\", message), false);",
     "guarantee": "A save answered Written::Lost ends the run with run.error code lease_lost."
   },
   {
@@ -719,8 +719,8 @@
     "id": "json-bytes-count-utf16-units",
     "translates": "json-bytes-count-utf16-units",
     "file": "rust/core/src/domain/model_call.rs",
-    "find": "serde_json::to_vec(value).map_or(0, |bytes| bytes.len() as u64)",
-    "replace": "serde_json::to_string(value).map_or(0, |text| text.encode_utf16().count() as u64)",
+    "find": "json_text(&value).len() as u64 + media * media_tokens",
+    "replace": "json_text(&value).encode_utf16().count() as u64 + media * media_tokens",
     "guarantee": "request_byte_length counts UTF-8 bytes, not UTF-16 code units (non-ASCII text)."
   },
   {
@@ -824,7 +824,7 @@
     "translates": "hook-messages-empty",
     "file": "rust/core/src/runtime/run_loop.rs",
     "find": "StepContext::new(run_id.clone(), step, messages.clone(), *usage, context)",
-    "replace": "StepContext::new(run_id.clone(), step, messages[..0].to_vec(), *usage, context)",
+    "replace": "StepContext::new(run_id.clone(), step, messages[..0].to_vec().into(), *usage, context)",
     "guarantee": "Hooks see the run's messages so far in StepContext::messages."
   },
   {
@@ -851,8 +851,8 @@
     "id": "ch-system-after-user",
     "translates": "ch-system-after-user",
     "file": "rust/core/src/runtime/agent.rs",
-    "find": "        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }\n        messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });",
-    "replace": "        messages.push(Message::User { content: vec![UserPart::Text { text: input.clone() }] });\n        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }",
+    "find": "        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }\n        messages.push(Message::User { content: input.parts() });",
+    "replace": "        messages.push(Message::User { content: input.parts() });\n        if let Some(instructions) = &definition.instructions {\n            messages.push(Message::System { content: instructions.clone() });\n        }",
     "guarantee": "The instructions are the first message, the system message, before the user's input."
   },
   {

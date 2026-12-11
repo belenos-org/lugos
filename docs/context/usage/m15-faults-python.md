@@ -4,14 +4,14 @@ Each catalogue `scripts/faults/python/<name>.json` translates the reference cata
 
 | Package | Planted | Caught | Survived | Reference faults with a reason |
 |---|---|---|---|---|
-| `lugos-core` | 111 | 111 | 0 | 5 |
+| `lugos-core` | 112 | 112 | 0 | 5 |
 | `lugos-testing` | 48 | 48 | 0 | 16 |
 | `lugos-provider-http` | 75 | 75 | 0 | 0 |
 | `lugos-tools` | 43 | 43 | 0 | 3 |
 
 ## `lugos-core`
 
-Every planted fault is caught (111).
+Every planted fault is caught (112).
 
 | Reference fault | Why it has no Python counterpart |
 |---|---|

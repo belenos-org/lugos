@@ -4,14 +4,14 @@ Each catalogue `scripts/faults/rust/<name>.json` translates the reference catalo
 
 | Crate | Planted | Caught | Survived | Build errors | Reference faults with a reason |
 |---|---|---|---|---|---|
-| `lugos-core` | 105 | 105 | 0 | 0 | 12 |
+| `lugos-core` | 106 | 106 | 0 | 0 | 12 |
 | `lugos-testing` | 40 | 40 | 0 | 0 | 24 |
 | `lugos-provider-http` | 71 | 71 | 0 | 0 | 4 |
 | `lugos-tools` | 37 | 37 | 0 | 0 | 6 |
 
 ## `lugos-core`
 
-Every planted fault is caught (105).
+Every planted fault is caught (106).
 
 | Reference fault | Why it has no Rust counterpart |
 |---|---|

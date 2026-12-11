@@ -72,6 +72,8 @@
       "guarantee": "A max_result_bytes of exactly 64 (MINIMUM_RESULT_BYTES) is accepted; below it LugosConfigError is raised (FR-TL5).",
       "outcome": "caught",
       "failures": [
+        "tests.acceptance.test_json_text.JsonTextTest.test_array_index_keys",
+        "tests.acceptance.test_json_text.JsonTextTest.test_numbers",
         "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_bytes_not_characters",
         "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_fits",
         "tests.usage.test_cap_the_size_of_a_tool_result.CapTheSizeOfAToolResultTest.test_longest_prefix",
@@ -112,7 +114,9 @@
       "translates": "timeout-waits-for-execute",
       "guarantee": "When the timeout fires, the tool call returns tool_timeout at once, even if execute ignores its signal (FR-TL3).",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "timeout-does-not-abort-tool-signal",
@@ -128,7 +132,9 @@
       "translates": "run-abort-not-forwarded-to-timed-tool",
       "guarantee": "For a tool with timeout_ms, the tool's signal still follows the run's signal: a run abort aborts execute's signal and the run ends aborted (FR-TL3).",
       "outcome": "caught",
-      "failures": ["(timeout after 600 s)"]
+      "failures": [
+        "(timeout after 180 s)"
+      ]
     },
     {
       "id": "timeout-wrong-error-code",
@@ -165,6 +171,8 @@
       "guarantee": "A value the output validator refuses becomes a ToolError with code output_invalid (FR-TL2).",
       "outcome": "caught",
       "failures": [
+        "tests.acceptance.test_tool_content.ToolContentTest.test_tool_content",
+        "tests.unit.test_tool_content.ToolContentFromDefineToolTest.test_tool_content_from_define_tool",
         "tests.usage.test_report_a_tool_failure_to_the_model.ReportAToolFailureToTheModelTest.test_coded_and_plain",
         "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_nothing_returned",
         "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_refused_value",
@@ -177,6 +185,8 @@
       "guarantee": "A value the output validator accepts is replaced by the validated value (transforms and defaults applied).",
       "outcome": "caught",
       "failures": [
+        "tests.acceptance.test_tool_content.ToolContentTest.test_tool_content",
+        "tests.unit.test_tool_content.ToolContentFromDefineToolTest.test_tool_content_from_define_tool",
         "tests.usage.test_validate_what_a_tool_returns.ValidateWhatAToolReturnsTest.test_transforming_validators"
       ]
     },
@@ -401,7 +411,9 @@
       "translates": "none",
       "guarantee": "define_tool raises LugosConfigError for a max_result_bytes that is a bool (True is an int in Python), as the reference refuses a non-number.",
       "outcome": "caught",
-      "failures": ["tests.acceptance.test_retrying.NeverRetriedTest.test_refused_policies"]
+      "failures": [
+        "tests.acceptance.test_retrying.NeverRetriedTest.test_refused_policies"
+      ]
     },
     {
       "id": "py-non-json-schema-accepted",
