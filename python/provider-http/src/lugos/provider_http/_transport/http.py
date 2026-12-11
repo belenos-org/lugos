@@ -12,8 +12,10 @@ import itertools
 import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from typing import Final, TypeVar
 
 from lugos.core import (
+    AbortController,
     AbortSignal,
     HttpRequest,
     HttpResponse,
@@ -25,6 +27,8 @@ from lugos.core import (
 from .._mapping.errors import ProviderError, error_from_response
 from .._mapping.retry import retry_delay
 from .credentials import BodyOption, Credentials, ModelBody, body_for, headers_for
+
+_T = TypeVar("_T")
 
 
 async def abortable_sleep(ms: float, signal: AbortSignal) -> None:
@@ -59,6 +63,65 @@ class Transport:
     """The caller's body fields of model calls: the provider's, then a model's."""
     own: Mapping[str, str] = field(default_factory=dict[str, str])
     """Headers of the adapter's own, set after the caller's: a wire format's version."""
+    timeout_ms: float | None = None
+    """The longest wait for the response headers of an attempt, in ms; none when None."""
+    idle_timeout_ms: float | None = None
+    """The longest gap between two chunks of a streamed body, in ms; none when None."""
+
+
+class TimedOut:
+    """The outcome of a wait that ended before its work: see `within`."""
+
+
+TIMED_OUT: Final = TimedOut()
+
+
+def _consume(task: "asyncio.Future[_T]") -> None:
+    """Retrieve a finished task's outcome, so that its exception is never reported as lost."""
+    if not task.cancelled():
+        task.exception()
+
+
+async def within(
+    transport: Transport,
+    ms: float | None,
+    signal: AbortSignal,
+    work: Callable[[AbortSignal], Awaitable[_T]],
+) -> _T | TimedOut:
+    """Run `work`, bounded by `ms` measured with the transport's `sleep`; no bound when None.
+
+    Return `TIMED_OUT` once the wait ends first, after firing the signal `work` received, which
+    also follows `signal`, and cancelling it. The wait is ended as soon as `work` finishes.
+    """
+    if ms is None:
+        return await work(signal)
+    timer = AbortController()
+    deadline = AbortController()
+    bounded = AbortSignal.any((signal, deadline.signal))
+    working = asyncio.ensure_future(work(bounded))
+    expiry = asyncio.ensure_future(transport.sleep(ms, timer.signal))
+    try:
+        await asyncio.wait({working, expiry}, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        timer.abort()
+        for task in (working, expiry):
+            if not task.done():
+                task.cancel()
+            task.add_done_callback(_consume)
+    if working.done() and not working.cancelled():
+        return working.result()
+    deadline.abort(TimeoutError(f"Timed out after {ms_text(ms)} ms"))
+    return TIMED_OUT
+
+
+def ms_text(value: float) -> str:
+    """Write a number of milliseconds as ECMAScript does for a whole number: `500`, not `500.0`."""
+    return str(int(value)) if float(value).is_integer() else str(value)
+
+
+def timed_out(message: str) -> ProviderError:
+    """Return a ProviderError of status 0 for a time limit: retryable, as a network error is."""
+    return ProviderError(status=0, message=f"Timed out: {message}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -72,8 +135,15 @@ class Failure:
 async def _attempt(
     transport: Transport, request: HttpRequest, signal: AbortSignal
 ) -> HttpResponse | tuple[ProviderError, str | None]:
+    ms = transport.timeout_ms
     try:
-        response = await transport.http.send(request, signal)
+        sent = await within(
+            transport, ms, signal, lambda bounded: transport.http.send(request, bounded)
+        )
+        if isinstance(sent, TimedOut):
+            # Only a limit times out, so `ms` is set here.
+            return timed_out(f"no response within {ms_text(ms or 0)} ms"), None
+        response = sent
     except Exception as cause:
         signal.throw_if_aborted()
         error = ProviderError(status=0, message=str(cause))

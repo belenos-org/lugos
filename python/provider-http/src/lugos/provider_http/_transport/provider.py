@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: CECILL-C
 """The provider factory: it checks the configuration and performs no I/O until a model is called."""
 
+import math
 import random as _random
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import replace
@@ -84,6 +85,13 @@ def _boolean(value: object) -> bool:
 
 def _whole(value: object, least: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= least
+
+
+def _positive(value: object) -> bool:
+    """Whether `value` is a positive, finite number (a bool is not one)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    return 0 < value < math.inf
 
 
 def _base_url_of(base_url: str) -> tuple[str, str]:
@@ -254,12 +262,18 @@ def http_provider(
     sleep: Callable[[float, AbortSignal], Awaitable[None]] = abortable_sleep,
     random: Callable[[], float] = _random.random,
     max_tokens_field: MaxTokensField = "max_tokens",
+    timeout_ms: float | None = None,
+    idle_timeout_ms: float | None = None,
 ) -> HttpProvider:
     """Return an adapter for HTTP inference endpoints in three wire formats.
 
     `base_url` is the API root, for example `https://inference.example.com/v1`; its query, if any,
     is kept after each path, and a fragment is refused. `transport` sends the requests, by default
-    `stdlib_transport()`. Raises `LugosConfigError` for an invalid configuration.
+    `stdlib_transport()`. `timeout_ms` bounds the wait for the response headers of each attempt,
+    and `idle_timeout_ms` the gap between two chunks of a model call's streamed reply; either ends
+    the attempt as a retryable `ProviderError` of status 0, and `sleep` measures both. Neither is
+    set by default: a request then waits until its signal fires. Raises `LugosConfigError` for an
+    invalid configuration.
     """
     if not _whole(max_retries, 0):
         raise LugosConfigError("httpProvider: maxRetries must be a non-negative integer")
@@ -269,6 +283,11 @@ def http_provider(
         raise LugosConfigError(
             "httpProvider: maxTokensField must be 'max_tokens' or 'max_completion_tokens'"
         )
+    for option, value in (("timeoutMs", timeout_ms), ("idleTimeoutMs", idle_timeout_ms)):
+        if value is not None and not _positive(value):
+            raise LugosConfigError(
+                f"httpProvider: {option} must be a positive number of milliseconds"
+            )
     url, query = _base_url_of(base_url)
     resolved = Transport(
         base_url=url,
@@ -278,5 +297,7 @@ def http_provider(
         sleep=sleep,
         random=random,
         credentials=(_credentials_of(api_key, headers),),
+        timeout_ms=timeout_ms,
+        idle_timeout_ms=idle_timeout_ms,
     )
     return HttpProvider(resolved, name, max_tokens_field, body)

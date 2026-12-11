@@ -125,7 +125,7 @@ asyncio.run(main())
 
 Everything public is listed in `lugos.a2a.__all__`; the snapshot is [python/api/a2a.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/a2a.pyi).
 
-- `connect_a2a(*, url, transport, headers=None, name=None, origins=(), effect="external", needs_approval=None, max_rounds=10)` reads the card once and returns an `A2aConnection`. It raises `LugosError` with the code `a2a_unavailable` when the card cannot be read or is not usable, and `LugosConfigError` for invalid options, an invalid tool name, a reserved header or an endpoint on an origin not allowed.
+- `connect_a2a(*, url, transport, headers=None, name=None, origins=(), effect="external", needs_approval=None, max_rounds=10, signal=None)` reads the card once and returns an `A2aConnection`. It raises `LugosError` with the code `a2a_unavailable` when the card cannot be read or is not usable, and `LugosConfigError` for invalid options, an invalid tool name, a reserved header or an endpoint on an origin not allowed.
   - `url`: the agent's base URL; the card is read at `<url>/.well-known/agent-card.json`, whatever the path's last segment.
   - `transport`: the caller's `HttpTransport`, the only way out to the network.
   - `headers`: `() -> Mapping[str, str]`, read at each request, the card's included (credentials). `A2A-Version` and `Content-Type`, in any case, are refused: lugos sets them.
@@ -133,6 +133,7 @@ Everything public is listed in `lugos.a2a.__all__`; the snapshot is [python/api/
   - `origins`: other origins (`scheme://host:port`, no path) the card's endpoint may be on.
   - `effect`, `needs_approval`: the tool's; lugos sets no approval policy.
   - `max_rounds`: how many times one tool call may ask for input, a positive integer.
+  - `signal`: ends the card's request; once it fires, `connect_a2a` raises its reason, unwrapped. lugos sets no request timeout ([D-57](https://github.com/belenos-org/lugos/blob/main/conformance/divergences.md)): give a deadline with `timeout_signal(ms)` from `lugos.core`. A tool call waits until the run's signal fires, so bound the run the same way.
 - `A2aConnection`: `tool`, one core `Tool` ready for `define_agent`, and `card`. There is no `close()`: A2A over HTTP has no session.
 - `A2aCardInfo`: what lugos read from the card: `name`, `description`, `version`, `endpoint` (an `A2aEndpoint`: `url`, `protocol_version`, `tenant`, the selected interface) and `skills` (`A2aSkill`s: `name`, `description`).
 

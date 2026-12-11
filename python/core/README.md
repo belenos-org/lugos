@@ -91,6 +91,50 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Bound a run in time
+
+lugos sets no time limit: no timer runs unless you start one. Give a run a deadline through its signal. `timeout_signal(ms)`, the counterpart of the platform's `AbortSignal.timeout`, fires after `ms` milliseconds with a `TimeoutError`; the model call and the tools see it, and the run ends with stop reason `aborted`, its usage counted. Call it from a coroutine: its timer runs on the event loop.
+
+```python runnable
+import asyncio
+from collections.abc import AsyncIterator
+
+from lugos.core import (
+    AbortSignal,
+    Budget,
+    ModelRequest,
+    ModelStreamPart,
+    define_agent,
+    timeout_signal,
+)
+
+
+class Silent:
+    """A model that never answers: it waits for its signal, as a silent endpoint would."""
+
+    id = "example:silent"
+
+    async def stream(
+        self, request: ModelRequest, signal: AbortSignal
+    ) -> AsyncIterator[ModelStreamPart]:
+        await signal.wait()
+        signal.throw_if_aborted()
+        for part in ():
+            yield part
+
+
+async def main() -> None:
+    agent = define_agent(name="waiter", model=Silent(), budget=Budget(max_steps=4))
+    result = await agent.run("Hi", signal=timeout_signal(50)).result
+    assert result.stop_reason == "aborted"
+    print(result.stop_reason)
+
+
+asyncio.run(main())
+```
+
+The deadline bounds the whole run. Prefer it to `asyncio.timeout` around `run.result`, which cancels the run's result task, so that its `RunResult` and usage are lost.
+
 ## Images and files
 
 A run input is a string or a sequence of parts: `TextPart`, **image parts** (`ImagePart`: PNG, JPEG, GIF or WebP) and **file parts** (`FilePart`: PDF only), each inline as base64 `data` or by an `https:` `url`. A tool gives the model an image or a PDF by returning `tool_content(parts, output)`. The provider adapter maps the parts to its wire format, or refuses what that format cannot carry:
@@ -222,7 +266,7 @@ Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api
 - **Usage:** `Usage`, `ReportedUsage`, `PartialUsage`, `add_usage`.
 - **Durable runs:** `SavePort`, `Save`, `SaveState`, `SaveEntry`, `SaveEnd`, `CheckpointPoint`, `JournalEntry`, `JournaledOutcome`, `Returned`, `Attached`, `Coded`, `Threw`, `RunEnd`, `StopEnd`, `ErrorEnd`, `SerializedRunState`, `run_state_to_json`, `run_state_from_json`.
 - **Store ports** (implemented by adapters; `lugos-hitl` and `lugos-testing` bring memory stores): `RunStore`, `RunRecord`, `RunStatus`, `RunWrite`, `Lease`, `ConversationStore`, `ConversationExchange`, `ConversationRef`, `ApprovalStore`, `ApprovalRecord`, `ApprovalStatus`, `ApprovalAction`, `ApprovalUpdate`, `ApprovalWrite`, `RunClaim`, `StoredRun`.
-- **Other ports:** `Clock`, `IdGen`, `random_ids`, `AbortController`, `AbortSignal`, `AbortError`, `HttpTransport`, `HttpRequest`, `HttpResponse`, `EmbeddingPort`, `EmbeddingRequest`, `EmbeddingResponse`, `TranscriptionPort`, `TranscriptionRequest`, `TranscriptionResponse`, `TranscriptionSegment`.
+- **Other ports:** `Clock`, `IdGen`, `random_ids`, `AbortController`, `AbortSignal`, `AbortError`, `timeout_signal` (a signal that fires after a delay, the platform's `AbortSignal.timeout`), `HttpTransport`, `HttpRequest`, `HttpResponse`, `EmbeddingPort`, `EmbeddingRequest`, `EmbeddingResponse`, `TranscriptionPort`, `TranscriptionRequest`, `TranscriptionResponse`, `TranscriptionSegment`.
 - **The vector port:** `VectorPort`, `VectorRecord`, `VectorHit`, `Filter`, `FilterClause`, and `matches_filter`, the rule every adapter's `query` follows (a boolean is never equal to a number, a missing key never matches).
 - **The pure state machine's tool outcomes:** `ToolOutcome`, `InvalidInput`, `ApprovalNeeded`, `UnknownOutcome`.
 - **Errors:** `LugosError` (with a `code`), `LugosConfigError`, `SerializableError`, `to_serializable_error`.

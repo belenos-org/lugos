@@ -357,9 +357,22 @@ export type Transport = {
     readonly maxRetries: number;
     readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
     readonly random: () => number;
+    /** The longest wait for the response headers of an attempt, in ms; none when undefined. */
+    readonly timeoutMs?: number;
+    /** The longest gap between two chunks of a streamed body, in ms; none when undefined. */
+    readonly idleTimeoutMs?: number;
 };
 /** Waits `ms` milliseconds, or rejects with `signal.reason` as soon as the signal aborts. */
 export declare function abortableSleep(ms: number, signal: AbortSignal): Promise<void>;
+export declare const TIMED_OUT: unique symbol;
+/**
+ * Runs `work`, bounded by `ms` measured with the transport's `sleep`; no bound when `ms` is
+ * undefined. Resolves to `TIMED_OUT` once the wait ends first, after aborting the signal `work`
+ * received, which also follows `signal`. The wait is ended as soon as `work` settles.
+ */
+export declare function within<T>(transport: Transport, ms: number | undefined, signal: AbortSignal, work: (signal: AbortSignal) => Promise<T>): Promise<T | typeof TIMED_OUT>;
+/** A ProviderError of status 0 for a time limit: retryable, as a network error is. */
+export declare function timedOut(message: string): ProviderError;
 /** A failed post, and whether any request of it was sent (the core charges only those). */
 export type Failure = {
     readonly failure: ProviderError | LugosConfigError;
@@ -421,8 +434,23 @@ export type HttpProviderConfig = ModelOptions & {
     readonly fetch?: Fetch;
     /** Retries after a network error, 408, 409, 429 or 5xx, unless the error is not `retryable`. Default 2. */
     readonly maxRetries?: number;
-    /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
+    /**
+     * Waits before a retry, and measures `timeoutMs` and `idleTimeoutMs`; it rejects with
+     * `signal.reason` on abort. Default: a timer.
+     */
     readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+    /**
+     * The longest wait, in ms, for the response headers of each attempt; then the attempt fails as
+     * a retryable ProviderError of status 0, and is retried like a network error. Default: none,
+     * a request waits until its signal aborts.
+     */
+    readonly timeoutMs?: number;
+    /**
+     * The longest gap, in ms, between two chunks of a model call's streamed reply; then the model
+     * call ends with a retryable ProviderError of status 0, after the parts already read. Default:
+     * none.
+     */
+    readonly idleTimeoutMs?: number;
     /** A number in [0, 1) for retry jitter. Default `Math.random`. */
     readonly random?: () => number;
     /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */

@@ -17,7 +17,7 @@ from lugos.core import AbortSignal, ErrorPart, ModelStreamPart
 
 from .._mapping.errors import ProviderError
 from .credentials import ModelBody
-from .http import Failure, Transport, post
+from .http import Failure, TimedOut, Transport, ms_text, post, timed_out, within
 
 _LINE_END = re.compile(r"\r\n|\r|\n")
 
@@ -82,10 +82,22 @@ class SseParser:
         return None
 
 
-async def _events(body: AsyncIterator[bytes]) -> AsyncGenerator[str, None]:
-    """Return the `data` field of each server-sent event of `body`, in order."""
+async def _events(
+    body: AsyncIterator[bytes], transport: Transport, signal: AbortSignal
+) -> AsyncGenerator[str, None]:
+    """Return the `data` field of each server-sent event of `body`, in order.
+
+    With `idle_timeout_ms`, a read that waits longer raises a retryable ProviderError of status 0.
+    """
     parser = SseParser()
-    async for chunk in body:
+    idle = transport.idle_timeout_ms
+    while True:
+        try:
+            chunk = await within(transport, idle, signal, lambda _: anext(body))
+        except StopAsyncIteration:
+            return
+        if isinstance(chunk, TimedOut):
+            raise timed_out(f"no data for {ms_text(idle or 0)} ms")
         for event in parser.feed(chunk):
             yield event.data
 
@@ -131,7 +143,7 @@ async def stream_parts(
     if isinstance(response, Failure):
         yield ErrorPart(error=response.failure, request_sent=response.request_sent)
         return
-    events = _events(response.body)
+    events = _events(response.body, transport, signal)
     try:
         async for data in events:
             for part in fold.read(data, response.status):
@@ -143,6 +155,9 @@ async def stream_parts(
                 break
     except Exception as cause:
         signal.throw_if_aborted()
+        if isinstance(cause, ProviderError):
+            yield ErrorPart(error=cause)
+            return
         error = ProviderError(status=0, message=str(cause))
         error.__cause__ = cause
         yield ErrorPart(error=error)

@@ -1528,6 +1528,16 @@ def stream_part_to_json(part: ModelStreamPart) -> JsonObject:
     """Return the reference's JSON form of a stream part; an exception is written as its error."""
     ...
 
+# timeout_signal (lugos.core._ports.abort)
+def timeout_signal(ms: float) -> AbortSignal:
+    """Return a signal that fires after `ms` milliseconds with a `TimeoutError`.
+
+    The counterpart of the platform's `AbortSignal.timeout(ms)`: a deadline for a run, a model
+    call or any wait that takes a signal. Its timer runs on the running event loop, so call it from
+    a coroutine; nothing in lugos starts one on its own.
+    """
+    ...
+
 # to_serializable_error (lugos.core._domain.serializable_error)
 def to_serializable_error(error: object) -> SerializableError:
     """Turn anything an adapter raised into a `SerializableError`."""

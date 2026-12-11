@@ -141,7 +141,7 @@ from ._domain.usage import (
     usage_from_json,
     usage_to_json,
 )
-from ._ports.abort import AbortController, AbortError, AbortSignal
+from ._ports.abort import AbortController, AbortError, AbortSignal, timeout_signal
 from ._ports.approval_store import (
     ApprovalAction,
     ApprovalRecord,
@@ -363,6 +363,7 @@ __all__ = [
     "serializable_error_to_json",
     "stream_part_from_json",
     "stream_part_to_json",
+    "timeout_signal",
     "to_serializable_error",
     "tool_call_from_json",
     "tool_call_to_json",

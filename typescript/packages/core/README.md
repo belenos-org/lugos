@@ -96,6 +96,27 @@ const resumed = await editor.run(undefined, { resume: paused.state, approvals })
 console.log(resumed.stopReason, resumed.output, resumed.usage) // 'end' 'Summary s1 is published.' { inputTokens: 50, outputTokens: 6 }
 ```
 
+### Bound a run in time
+
+lugos sets no time limit: no timer runs unless you start one. A run ends at its budget, its end condition or its signal, so give it a deadline through its signal. When the signal fires, the model call and the tools see it, and the run ends with stop reason `aborted`, its usage counted:
+
+```ts runnable
+import { defineAgent, type ModelPort } from '@lugos/core'
+
+// A model that never answers: it waits for its signal, as a silent endpoint would.
+const silent: ModelPort = {
+  id: 'example:silent',
+  async *stream(request) {
+    await new Promise((_, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)))
+  },
+}
+const agent = defineAgent({ name: 'waiter', model: silent, budget: { maxSteps: 4 } })
+const { stopReason } = await agent.run('Hi', { signal: AbortSignal.timeout(50) }).result
+console.log(stopReason) // 'aborted'
+```
+
+A deadline bounds the whole run. To bound each model call instead, and retry the one that went silent, set `timeoutMs` and `idleTimeoutMs` on `httpProvider` (`@lugos/provider-http`, "Time limits").
+
 ## Images and files
 
 A run input is a text or a list of parts: text, **image parts** (PNG, JPEG, GIF or WebP) and **file parts** (PDF only), each inline as base64 `data` or by an `https:` `url`. A tool gives the model an image or a PDF by returning `toolContent(parts, output)`. The provider adapter maps the parts to its wire format, or refuses what that format cannot carry:

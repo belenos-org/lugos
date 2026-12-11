@@ -1,6 +1,6 @@
 # ADR 0022 — A Rust HTTP transport for `provider-http`, opt-in
 
-- **Status:** Approved by the maintainer on 2026-12-08 (decisions, 8 Dec, "Maintainer: ADR 0022 approved"): Q1 (the crates of §3) and Q2 (the gate changes of §5), as proposed. Proposed by the agent the same day (`lugos-9z3`). **Q1 amended on 2026-12-09** (decisions, 9 Dec, "Maintainer: aws-lc-rs approved"): rustls uses aws-lc-rs instead of ring (§3, `lugos-aci`).
+- **Status:** Approved by the maintainer on 2026-12-08 (decisions, 8 Dec, "Maintainer: ADR 0022 approved"): Q1 (the crates of §3) and Q2 (the gate changes of §5), as proposed. Proposed by the agent the same day (`lugos-9z3`). **Q1 amended on 2026-12-09** (decisions, 9 Dec, "Maintainer: aws-lc-rs approved"): rustls uses aws-lc-rs instead of ring (§3, `lugos-aci`). **§1 amended on 2026-12-11** (decisions, 11 Dec, "Maintainer: decisions on the review follow-ups `lugos-9tm.8`, `lugos-9tm.11` and `lugos-9tm.13`"): opt-in time limits accepted, no default (`lugos-9tm.8`).
 - **Decider:** the maintainer for the dependencies, the gates and approval; the agent for the design.
 - **Sources:**
   - Beads `lugos-9z3`; [ADR 0018](0018-multi-language-ports.md): §7 ("No HTTP client in lugos … a first-party adapter is a later decision with its own ADR"), §8 (the gates), §11 (the approved crates), Follow-ups ("a Rust HTTP adapter"); M15 judge N-5.
@@ -36,6 +36,10 @@ Facts:
 - `UreqTransport::with_timeouts(connect, read)` sets them (`timeout_connect`, `timeout_recv_response`, `timeout_recv_body`).
 - Nothing constructs it implicitly. `http_provider` still needs the caller's transport, and there is no default endpoint or provider.
 - A caller without the feature compiles none of its dependencies.
+
+**Amended 11 Dec (opt-in time limits in every language; no default)** (decisions, 11 Dec, "Maintainer: decisions on the review follow-ups `lugos-9tm.8`, `lugos-9tm.11` and `lugos-9tm.13`", answer "8: yes"; finding SDK-01 of `docs/context/review-2026-12-11.md`). The default stays: `UreqTransport::new()` and `Default` set no timeout, as Python's `stdlib_transport()` and the reference's `fetch` set none, and no lugos default bounds a model call (the row "M15 T9a" of 4 Dec: the caller's signal bounds an exchange). What changes:
+- **Delivered, opt-in:** the reference's `httpProvider` takes a time-to-first-byte limit `timeoutMs` (the wait for the response headers of each attempt) and an idle limit `idleTimeoutMs` (each wait for the next chunk of a model call's streamed reply), and Python's `http_provider` takes `timeout_ms` and `idle_timeout_ms`; each ends the attempt as a retryable `ProviderError` of status 0 and is measured with the provider's `sleep`. They change files the pin record covers, so they land in the reference window the maintainer opened for the review's follow-ups (ADR 0020 §1; decisions, 11 Dec, "Maintainer: lugos-9tm reference window"; `lugos-9tm.8`). Rust's counterpart stays `UreqTransport::with_timeouts`.
+- **Documented now:** `UreqTransport::new()` waits for ever, and its rustdoc and the crate's README say so, pointing to `with_timeouts`; the core, provider-http and mcp READMEs of each language show how to bound a run with its signal (Python gains `timeout_signal(ms)` in `lugos.core`, the counterpart of the platform's `AbortSignal.timeout`), and Python's `connect_mcp` and `connect_a2a` take a `signal` (divergence D-57).
 
 ### 2. How it runs
 

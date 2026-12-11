@@ -68,12 +68,16 @@ class ProviderError(LugosError):
 ProviderErrorCode: TypeAlias = Literal["provider_error", "credentials_unavailable", "mapping_unsupported", "context_overflow", "rate_limited", "quota_exceeded", "overloaded",]
 
 # http_provider (lugos.provider_http._transport.provider)
-def http_provider(*, base_url: str, transport: HttpTransport | None = ..., name: str = ..., api_key: Resolvable[str] | None = ..., headers: HeadersOption | None = ..., body: BodyOption | None = ..., max_retries: int = ..., sleep: Callable[[float, AbortSignal], Awaitable[None]] = ..., random: Callable[[], float] = ..., max_tokens_field: MaxTokensField = ...) -> HttpProvider:
+def http_provider(*, base_url: str, transport: HttpTransport | None = ..., name: str = ..., api_key: Resolvable[str] | None = ..., headers: HeadersOption | None = ..., body: BodyOption | None = ..., max_retries: int = ..., sleep: Callable[[float, AbortSignal], Awaitable[None]] = ..., random: Callable[[], float] = ..., max_tokens_field: MaxTokensField = ..., timeout_ms: float | None = ..., idle_timeout_ms: float | None = ...) -> HttpProvider:
     """Return an adapter for HTTP inference endpoints in three wire formats.
 
     `base_url` is the API root, for example `https://inference.example.com/v1`; its query, if any,
     is kept after each path, and a fragment is refused. `transport` sends the requests, by default
-    `stdlib_transport()`. Raises `LugosConfigError` for an invalid configuration.
+    `stdlib_transport()`. `timeout_ms` bounds the wait for the response headers of each attempt,
+    and `idle_timeout_ms` the gap between two chunks of a model call's streamed reply; either ends
+    the attempt as a retryable `ProviderError` of status 0, and `sleep` measures both. Neither is
+    set by default: a request then waits until its signal fires. Raises `LugosConfigError` for an
+    invalid configuration.
     """
     ...
 

@@ -1,6 +1,13 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
   "files": {
+    "api/provider-http.d.ts": [
+      {
+        "task": "lugos-9tm.8",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/mcp/src/runtime/connect.ts": [
       {
         "task": "lugos-9tm.1",
@@ -11,6 +18,34 @@
     "packages/mcp/test/usage/refuse-a-redirect.test.ts": [
       {
         "task": "lugos-9tm.1",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/provider-http/src/transport/http.ts": [
+      {
+        "task": "lugos-9tm.8",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/provider-http/src/transport/provider.ts": [
+      {
+        "task": "lugos-9tm.8",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/provider-http/src/transport/sse.ts": [
+      {
+        "task": "lugos-9tm.8",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts": [
+      {
+        "task": "lugos-9tm.8",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }

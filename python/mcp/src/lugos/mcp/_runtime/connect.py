@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from lugos.core import (
     AbortController,
+    AbortSignal,
     Effect,
     HttpTransport,
     IdGen,
@@ -72,6 +73,7 @@ async def connect_mcp(
     max_rounds: int = 10,
     ids: IdGen = random_ids,
     meta: Callable[[ToolContext], Mapping[str, str]] | None = None,
+    signal: AbortSignal | None = None,
 ) -> McpConnection:
     """Connect to an MCP 2026-07-28 server through `transport` and list its tools once.
 
@@ -79,7 +81,9 @@ async def connect_mcp(
     speak 2026-07-28 (no other version is tried, no redirect followed), and `LugosConfigError`
     for invalid options or tool names. `headers` is read at each request; `meta` gives keys set
     in `params._meta` of each `tools/call`, every round included, and a key the protocol reserves
-    fails the tool call.
+    fails the tool call. `signal`, when given, ends the connection's requests: once it fires,
+    `connect_mcp` raises its reason, unwrapped (`timeout_signal(ms)` gives a deadline). lugos sets
+    no request timeout of its own (D-57).
     """
     if type(max_rounds) is not int or max_rounds < 1:
         raise LugosConfigError(f"max_rounds must be a positive integer, not {max_rounds}")
@@ -87,10 +91,13 @@ async def connect_mcp(
     if not parts.scheme or not parts.netloc:
         raise LugosConfigError(f"the MCP server URL {url} is invalid")
     wire = Wire(url, transport, headers, f"lugos-{ids.next()}:")
+    connecting = signal if signal is not None else AbortController().signal
     try:
-        listed = await _listed(wire)
+        connecting.throw_if_aborted()
+        listed = await _listed(wire, connecting)
     except Exception as error:
         wire.closed = True
+        connecting.throw_if_aborted()
         raise LugosError("mcp_unavailable", f"MCP server {url}: {error}") from None
 
     max_rounds_ = max_rounds
@@ -141,9 +148,8 @@ _MAX_PAGES = 64
 Listed = list[tuple[McpToolInfo, Mapping[str, JsonValue], list[Declaration]]]
 
 
-async def _listed(wire: Wire) -> Listed:
+async def _listed(wire: Wire, signal: AbortSignal) -> Listed:
     """Discover the server (one corrected probe at most), then list every page of its tools."""
-    signal = AbortController().signal
     corrected = False
     while True:
         try:
