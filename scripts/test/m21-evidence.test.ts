@@ -291,7 +291,8 @@ function manifests(): Record<string, string> {
 const TARGETS = {
   python: {
     core: 3600,
-    testing: 3050,
+    // Raised from 3,050 for the run-handle contract, the maintainer's answer of 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)").
+    testing: 3100,
     'provider-http': 2200,
     tools: 650,
     hitl: 1900,
@@ -330,7 +331,8 @@ const TARGETS = {
 const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, number>>>> = {
   python: {
     core: 3550,
-    testing: 2950,
+    // Raised from 2,950 with its target, ADR 0028 §4 (decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)").
+    testing: 3100,
     'provider-http': 2050,
     tools: 600,
     hitl: 1780,

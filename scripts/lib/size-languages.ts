@@ -20,7 +20,7 @@ export type LanguageSize = {
 /**
  * ADR 0018, section 9 (the maintainer's D5, 2026-12-04; wave 2 and the core row, 2026-12-05):
  * non-test line targets of the Python packages, by directory under `python/`. The tripwires
- * (core 3,550 (raised from 3,250 with its target from 3,400 to 3,600 by the maintainer, 2026-12-10, ADR 0026 §11, for the media port), testing 2,950 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
+ * (core 3,550 (raised from 3,250 with its target from 3,400 to 3,600 by the maintainer, 2026-12-10, ADR 0026 §11, for the media port), testing 3,100 (raised from 2,900 by the maintainer, 2026-12-09, for the listable vector contract, `lugos-jn3`, then from 2,950 with its target from 3,050 to 3,100 by the maintainer, 2026-12-11, ADR 0028 §4, for the run-handle contract, `lugos-9tm.16`), provider-http 2,050, tools 600, hitl 1,780, rag 580, evals 1,950 (raised from 1,750 by the maintainer, 2026-12-06),
  * otel 880) stop the work for a decision (ADR 0009). Wave 3 (ADR 0021 §9, the maintainer's Q3,
  * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
  * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). Wave 4 (ADR 0024 §6, the maintainer's Q2,
@@ -30,7 +30,7 @@ export type LanguageSize = {
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   core: 3600,
-  testing: 3050,
+  testing: 3100,
   'provider-http': 2200,
   tools: 650,
   hitl: 1900,

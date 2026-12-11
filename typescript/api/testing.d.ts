@@ -27,6 +27,7 @@ export { approvalStoreLifecycleContract, conversationStoreLifecycleContract, opa
 export type { LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { promptSourceContract } from './prompt-contract.ts';
 export type { PromptEntry, PromptSourceShape } from './prompts.ts';
+export { type AgentWrapper, runHandleContract } from './run-handle-contract.ts';
 export { approvalStoreContract, conversationStoreContract, listableVectorPortContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
 export type { ListableVectorPortShape } from './vectors.ts';
 // conversations.d.ts
@@ -352,6 +353,16 @@ export type SeededRandom = {
 };
 /** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
 export declare function seededRandom(seed: number): SeededRandom;
+// run-handle-contract.d.ts
+import { type Agent } from '@lugos/core';
+import type { ContractCase } from './contracts.ts';
+/** Returns the wrapper under test around `agent`, for example `(a) => tracedAgent(a, options)`. */
+export type AgentWrapper = (agent: Agent) => Agent;
+/**
+ * The run-handle contract cases. `wrap(agent)` returns the wrapper under test around `agent`, an
+ * agent of the contract's own on a scripted model; each case wraps fresh agents.
+ */
+export declare function runHandleContract(wrap: AgentWrapper): ContractCase[];
 // store-contracts.d.ts
 import type { ApprovalRecord, ApprovalStore, ConversationStore, RunStore, SerializedRunState, VectorPort } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';

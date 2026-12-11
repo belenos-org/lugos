@@ -22,7 +22,8 @@ export type PackageSize = {
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   core: 2420,
   'provider-http': 1750,
-  testing: 2350,
+  // Raised from 2,350 for the run-handle contract, the maintainer's answer of 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)").
+  testing: 2500,
   tools: 600,
   rag: 900,
   hitl: 1300,

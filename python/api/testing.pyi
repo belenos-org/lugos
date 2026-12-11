@@ -5,6 +5,9 @@
 # Address (lugos.testing._deny_network)
 Address = tuple[object, ...] | str | bytes
 
+# AgentWrapper (lugos.testing._run_handle_contract)
+AgentWrapper: TypeAlias = Callable[[Agent], WrappedAgent]
+
 # ApprovalRecordOf (lugos.testing._slots)
 class ApprovalRecordOf(Protocol[A_co]):
     """`ApprovalRecord` with an elicitation slot of type `A_co`, a dataclass."""
@@ -490,6 +493,18 @@ class SummaryShape(TypedDict):
 # Turn (lugos.testing._fakes)
 Turn: TypeAlias = Sequence[ModelStreamPart]
 
+# WrappedAgent (lugos.testing._run_handle_contract)
+class WrappedAgent(Protocol):
+    """What a wrapper returns: an object that runs like an `Agent`."""
+    @property
+    def name(self) -> str:
+        """The agent's name."""
+        ...
+    
+    def run(self, input: str | None = ..., *, signal: AbortSignal | None = ..., model: ModelPort | None = ...) -> RunHandle:
+        """Start a run; nothing happens until its handle is iterated or awaited."""
+        ...
+
 # approval_store_contract (lugos.testing._store_contracts)
 def approval_store_contract(make_store: Callable[[], ApprovalStore | Awaitable[ApprovalStore]]) -> list[ContractCase]:
     """Return the `ApprovalStore` contract cases.
@@ -684,6 +699,15 @@ def record_replay(dir: str | Path, mode: Literal["replay", "record"], *, transpo
     Record sends through `transport`, which it requires, and writes each exchange with the secret
     headers (`authorization`, `api-key`, token and cookie headers, and `redact_headers`, without
     case) and key-like values redacted, in requests and responses.
+    """
+    ...
+
+# run_handle_contract (lugos.testing._run_handle_contract)
+def run_handle_contract(wrap: AgentWrapper) -> list[ContractCase]:
+    """Return the run-handle contract cases.
+
+    `wrap(agent)` returns the wrapper under test around `agent`, an agent of the contract's own on
+    a scripted model; each case wraps fresh agents. Closing an iteration early is `aclose()`.
     """
     ...
 

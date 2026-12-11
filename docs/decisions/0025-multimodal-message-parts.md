@@ -92,13 +92,15 @@ The spike implemented the first draft (an optional `content` field, `text/plain`
 | core | 2,229 / 2,300 | 2,335–2,360 | ~~**2,375 / 2,360**~~ **2,420 / 2,400** (amendment of 2026-12-10) |
 | provider-http | 1,606 / 1,650 | 1,685–1,700 | **1,750 / 1,720** |
 | otel | 647 / 650 | 668–675 | **700 / 685** |
-| testing | 2,325 / 2,350 | 2,337–2,345 | unchanged / 2,348 |
+| testing | 2,325 / 2,350 | 2,337–2,345 | ~~unchanged / 2,348~~ **2,500 / 2,500** (amendment of 2026-12-11) |
 | evals, governance, context, tools | within target | ≤ 1,450, 1,045, 180, 510 | unchanged |
 | ag-ui, a2ui, hitl, mcp, a2a, models, rag | — | unchanged | unchanged |
 
 TypeScript targets warn; FR-LANG0 fails a package above its target once it holds a listed file (fact 8); the tripwire is ADR 0009's stop rule. `core/AGENTS.md` and `design.md` state the core target and change with it. Ports (the port wave's ADR re-measures): Python core about +175 → 3,400, Rust core about +195 → 3,960, both above their tripwires.
 
 *Amendment of 2026-12-10 (decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)"):* T2 (`lugos-8b2.2`) stopped at the core tripwire, as ADR 0009 says: it measured 2,388 non-test lines, the overrun coming from the approved rules (part validation, tool content), not from formatting. The maintainer's answer, translated from French: "2,420 / 2,400". The core's M20 target becomes 2,420 and its tripwire 2,400, leaving 12 lines for the judge's corrections; the other rows of the table are unchanged. The same row lets T2 amend one line of `ag-ui/test/usage/decide-in-start-who-runs-what.test.ts` (it reads `part.text` on a user part), outside §10's package list, and adds `lugos-5jr` to M20 as T11: TypeScript `provider-http` refuses HTTP redirects (`fetch` with `redirect: 'error'`), as the Python and Rust transports already do, its files within §10's list.
+
+*Amendment of 2026-12-11 (decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)"):* the shared run-handle contract of `lugos-9tm.16` ([ADR 0028](0028-run-handle-contract.md) §4) brings `@lugos/testing` to 2,486 non-test lines, above the M20 tripwire of 2,348 that FR-MED21 checks. The maintainer's answer: "(a) Raise the testing size targets to TS 2,500 and Python 3,100". The `testing` target (`SIZE_TARGETS`, NFR-3) becomes 2,500 and its M20 tripwire 2,500, raised with it to the target (no decisions row sets a margin between the two); `m20-evidence.test.ts` (`M20_SIZES`, FR-MED21) states the new numbers. The other rows of the table are unchanged.
 
 ## Consequences
 
