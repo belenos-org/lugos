@@ -68,6 +68,16 @@ _BROKEN = RunFailed(error=SerializableError(name="Error", message="broken"))
 _PUMPS: set["asyncio.Task[None]"] = set()
 
 
+async def drain() -> None:
+    """Wait until every run being served ends, those that start meanwhile included.
+
+    It sets no bound of its own: a resumed run is detached, so only its tools and its budget end
+    it, or the caller cancels the wait.
+    """
+    while _PUMPS:
+        await asyncio.wait(tuple(_PUMPS))
+
+
 async def settle(value: MaybeAwaitable[_T]) -> _T:
     if inspect.isawaitable(value):
         return await value

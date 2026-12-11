@@ -346,6 +346,68 @@ class AsgiTest(OfflineAsyncTestCase):
         last = durable.saves[-1]
         return ran, last.end if isinstance(last, SaveEnd) else last, driver.frames()
 
+    async def test_shutdown_drains_a_resumed_run(self) -> None:
+        """Given a resumed run whose approved tool takes time, served by asgi_app, whose client
+        left, when the server sends lifespan shutdown while the tool runs, then shutdown
+        completes only after the tool completed once and the run's final record is saved
+        """
+        log: list[str] = []
+        ran: list[bool] = []
+        gate = asyncio.Event()
+        started = asyncio.Event()
+
+        async def publish(_input: JsonValue, ctx: ToolContext) -> JsonValue:
+            started.set()
+            await gate.wait()
+            ran.append(ctx.signal.aborted)
+            return {"published": True}
+
+        first = scripted(
+            [reply([], [("c1", "publish")]), reply(["Published."])],
+            tools=[acting("publish", publish)],
+        )
+        events = await collect(
+            first.agent.run("Publish.", durable=SavePortDouble(name="first", log=log))
+        )
+        interrupt = next(event for event in events if isinstance(event, Interrupted))
+        durable = SavePortDouble(name="second", log=log)
+
+        def resume(_ctx: AguiRequestContext) -> AguiResume:
+            approvals: Approvals = {interrupt.request.request_id: Approved()}
+            return AguiResume(resume=interrupt.state, approvals=approvals, durable=durable)
+
+        app = asgi_app(agui_handler(agent=first.agent, start=_start, resume=resume))
+        lifespan = Driver([{"type": "lifespan.startup"}])
+        living = asyncio.ensure_future(app({"type": "lifespan"}, lifespan.receive, lifespan.send))
+        entry: JsonValue = {
+            "interruptId": interrupt.request.request_id,
+            "status": "resolved",
+            "payload": {},
+        }
+        driver = Driver(requests_of({**run_body("t1", "r2"), "resume": [entry]}))
+        served = asyncio.ensure_future(
+            app(http_scope("/agents/assistant/runs"), driver.receive, driver.send)
+        )
+        await within(started.wait(), "the tool call")
+        driver.disconnect()
+        await within(served, "the application's return")
+        lifespan.queue.put_nowait({"type": "lifespan.shutdown"})
+        await asyncio.sleep(0.05)
+        self.assertEqual(lifespan.sent, [{"type": "lifespan.startup.complete"}])
+        self.assertFalse(living.done())
+        gate.set()
+        await within(living, "the end of the lifespan")
+        self.assertEqual(
+            lifespan.sent,
+            [{"type": "lifespan.startup.complete"}, {"type": "lifespan.shutdown.complete"}],
+        )
+        self.assertEqual(ran, [False])
+        last = durable.saves[-1]
+        self.assertEqual(
+            last.end if isinstance(last, SaveEnd) else last,
+            StopEnd(stop_reason="end", output="Published."),
+        )
+
 
 def _items(value: object) -> list[object]:
     items: list[object] = [*value] if isinstance(value, (list, tuple)) else []
