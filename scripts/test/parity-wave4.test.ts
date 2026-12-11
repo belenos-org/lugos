@@ -15,8 +15,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   checkParity,
   type GuardedEntry,
+  languageWave4Status,
   languageWaveOf,
   type ParityInput,
+  RUST_WAVE_4,
   readPythonModule,
   readTestModules,
   runParityCheck,
@@ -101,24 +103,30 @@ describe('wave 4 in the parity check', () => {
   it('FR-PRO1: given parity maps with wave-4 rows (a Python row ported, one pending T3, a divergence naming no row, a ts-only gap in a strict file, an out-of-scope Python row for a wave-4 package) and the Rust map with its five out-of-scope rows, when check-parity runs with M19 proposed, then in exit, then the ported row passes, the pending gap passes until M19 is in exit, the unknown divergence, the strict ts-only gap and the Python out-of-scope row fail, the Rust rows pass, and waves 1 to 3 still read M15’s and M18’s status', async () => {
     expect(WAVE_4).toEqual(PACKAGES)
     expect(languageWaveOf(ROUNDS, 'python')).toBe(4)
-    expect(languageWaveOf(ROUNDS, 'rust')).toBeNull()
+    // Rust ports mcp and a2a as its own wave 4 (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    expect(languageWaveOf(ROUNDS, 'rust')).toBe(4)
+    expect(languageWaveOf(REPAIR, 'rust')).toBeNull()
     expect(languageWaveOf(TOOL_LOOP, 'python')).toBe(1)
     expect(languageWaveOf(ROUTED, 'rust')).toBe(3)
     expect(waveOf(ROUNDS)).toBeNull()
 
     // The real maps: in Python a row per wave-4 reference test file and no package row; in Rust
-    // the five package rows and no file row.
+    // a row per mcp and a2a file and the three other package rows (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
     const real = await runParityCheck(ROOT)
     expect(real.err).toEqual([])
     for (const file of suite.filter((item) => PACKAGES.includes(item.path.split('/')[1] ?? ''))) {
+      const rust = RUST_WAVE_4.includes(file.path.split('/')[1] ?? '')
       expect(rowOf(map, file.path), file.path).not.toBe('')
-      expect(rowOf(rustMap, file.path), file.path).toBe('')
+      expect(rowOf(rustMap, file.path) !== '', file.path).toBe(rust)
     }
     for (const name of PACKAGES) {
       expect(rowOf(map, `packages/${name}`), name).toBe('')
-      expect(rowOf(rustMap, `packages/${name}`), name).toMatch(
-        /\| 0 \/ \d+ \| "\*": out-of-scope \|$/,
-      )
+      if (RUST_WAVE_4.includes(name)) expect(rowOf(rustMap, `packages/${name}`), name).toBe('')
+      else {
+        expect(rowOf(rustMap, `packages/${name}`), name).toMatch(
+          /\| 0 \/ \d+ \| "\*": out-of-scope \|$/,
+        )
+      }
     }
 
     // Ported, with a pending gap: passes while M19 is proposed, fails once it is in exit.
@@ -170,18 +178,17 @@ describe('wave 4 in the parity check', () => {
     )
     expect(outOfScope).toContain(`conformance/parity/python.md: ${REPAIR}: missing row`)
 
-    // The Rust map keeps its five out-of-scope rows, whatever M19's status.
-    for (const wave4Status of ['proposed', IN_EXIT]) {
-      expect(
-        check({
-          mapPath: 'conformance/parity/rust.md',
-          map: rustMap,
-          modules: rustModules,
-          language: 'rust',
-          wave4Status,
-        }),
-      ).toEqual([])
+    // The Rust map keeps its three other out-of-scope rows, and its wave-4 rows read M22's status,
+    // not M19's (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    const rustInput = {
+      mapPath: 'conformance/parity/rust.md',
+      map: rustMap,
+      modules: rustModules,
+      language: 'rust' as const,
     }
+    const statuses = waveStatuses(read('docs/context/plan.md'))
+    expect(check({ ...rustInput, wave4Status: languageWave4Status(statuses, 'rust') })).toEqual([])
+    expect(languageWave4Status(statuses, 'python')).toBe(statuses.m19)
     // Without a language, the map's file name gives it, as runParityCheck names the maps.
     const { language: _python, ...unnamedPython } = input({})
     expect(checkParity(unnamedPython)).toEqual([])
@@ -241,6 +248,7 @@ describe('wave 4 in the parity check', () => {
       m15: 'done (2026-12-06).',
       m18: 'done (2026-12-08).',
       m19: 'in exit (2026-12-30).',
+      m22: null,
     })
     expect(waveStatuses(read('docs/context/plan.md')).m19).toMatch(
       /^(?:in progress|in exit|done)\b/,

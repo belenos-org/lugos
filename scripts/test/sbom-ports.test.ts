@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkCrateClosureLicences } from '../lib/licences-rust.ts'
+import { presentRustWave4 } from '../lib/parity.ts'
 import { crateSbomProblems } from '../lib/rs-pack.ts'
 import type { Closure } from '../lib/sbom.ts'
 import {
@@ -199,7 +200,8 @@ describe.skipIf(!existsSync(METADATA))('Rust SBOMs, from cargo metadata', () => 
 
   it('lists the eleven workspace crates with their folders', () => {
     const members = cargoMembers(metadata)
-    expect(members).toHaveLength(11)
+    // With each Rust wave-4 crate whose directory exists (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    expect(members).toHaveLength(11 + presentRustWave4(REPOSITORY).length)
     expect(members).toContainEqual({ name: 'lugos-provider-http', directory: 'rust/provider-http' })
   })
 })

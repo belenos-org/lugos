@@ -5,7 +5,7 @@
 // toolchain runs in `scripts/test/rust-tools.check.ts`; these tests read a planted report.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentRustWave4, presentWave3 } from '../lib/parity.ts'
 import {
   coverableLines,
   crateCoverage,
@@ -55,7 +55,13 @@ describe('crate coverage', () => {
     expect(RS_COVERAGE_THRESHOLDS).toEqual({ lines: 90, regions: 85 })
     // With each wave-3 crate whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const wave3 = presentWave3(join(import.meta.dirname, '..', '..'), 'rust')
-    expect(RS_COVERED).toEqual([...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'], ...wave3])
+    // With each Rust wave-4 crate whose directory exists (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    const wave4 = presentRustWave4(join(import.meta.dirname, '..', '..'))
+    expect(RS_COVERED).toEqual([
+      ...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'],
+      ...wave3,
+      ...wave4,
+    ])
   })
 
   it('FR-LANG27: given a covered crate below either threshold, or with no coverage data, when rs-test checks it, then each miss fails naming the crate', () => {

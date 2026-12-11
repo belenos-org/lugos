@@ -300,7 +300,8 @@ const TARGETS = {
     a2a: 850,
   },
   rust: {
-    core: 4200,
+    // Raised from 4,200 for the moved HTTP transport, the maintainer's Q4 of 11 Dec (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    core: 4230,
     testing: 3800,
     'provider-http': 2800,
     tools: 850,
@@ -316,7 +317,8 @@ const TARGETS = {
 /**
  * ADR 0026 §11 (Q2): the tripwire of every port package: Python core 3,550, Rust core 4,150 and
  * Rust context 460 new, the others as the doc comments of `size-languages.ts` and
- * `SIZE_TRIPWIRES_PY` and `SIZE_TRIPWIRES_RS` give them at M21's base.
+ * `SIZE_TRIPWIRES_PY` and `SIZE_TRIPWIRES_RS` give them at M21's base; Rust core 4,180 since ADR
+ * 0027 §8 (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
  */
 const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, number>>>> = {
   python: {
@@ -337,7 +339,7 @@ const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, numb
     a2a: 750,
   },
   rust: {
-    core: 4150,
+    core: 4180,
     testing: 3720,
     'provider-http': 2650,
     tools: 820,
@@ -365,7 +367,11 @@ type Measured = {
 function sizeProblems(ports: readonly LanguageSize[], typescript: readonly Measured[]): string[] {
   const problems: string[] = []
   for (const { language, directory, lines } of ports) {
-    const tripwire = TRIPWIRES[language][directory]
+    // A crate ADR 0026 §11 does not name is read against SIZE_TRIPWIRES_RS, a later milestone's
+    // (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    const tripwire =
+      TRIPWIRES[language][directory] ??
+      (language === 'rust' ? SIZE_TRIPWIRES_RS[directory] : undefined)
     if (tripwire === undefined) problems.push(`${language}/${directory}: no M21 tripwire`)
     else if (lines > tripwire) {
       problems.push(
@@ -688,17 +694,22 @@ type ParityTree = {
   readonly tests: readonly string[]
   /** The `D-n` rows of `conformance/divergences.md`. */
   readonly divergences: readonly string[]
+  /**
+   * M22's status: while it is neither in exit nor done, a `pending` gap of a Rust wave-4 row
+   * (`mcp`, `a2a`) is M22's to close, not a problem (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+   */
+  readonly m22?: string | null
 }
 
 /**
  * The problems of the parity maps after the move under FR-PMD15: an M20 or M21 reference test file
  * without its row (or its package's out-of-scope row in a language that leaves the package out); a
- * `pending` gap anywhere; a strict entry of those files neither ported nor a divergence naming a
+ * `pending` gap anywhere, except in a Rust wave-4 row while M22 is neither in exit nor done; a strict entry of those files neither ported nor a divergence naming a
  * row, a `ts-only` gap allowed only for `TS_ONLY_ALLOWED`; a usage gap of those files that is
  * neither `ts-only` nor a divergence; a package those files touch with less than 90 % of its
  * counted usage entries ported; a map whose total differs from the spec suite's.
  */
-function parityProblems({ suite, maps, tests, divergences }: ParityTree): string[] {
+function parityProblems({ suite, maps, tests, divergences, m22 = null }: ParityTree): string[] {
   const problems: string[] = []
   const packageOf = (path: string) => path.split('/')[1] ?? ''
   const suiteTotal = suite.reduce((sum, file) => sum + file.entries.length, 0)
@@ -709,8 +720,12 @@ function parityProblems({ suite, maps, tests, divergences }: ParityTree): string
     for (const row of rows) {
       const where = `${map}:${row.line}: ${row.file}`
       const folder = row.file.split('/')[3] ?? ''
+      const m22Open =
+        language === 'rust' && languageWaveOf(row.file, 'rust') === 4 && !IN_EXIT.test(m22 ?? '')
       for (const { title, reason } of row.gaps) {
-        if (reason.startsWith('pending')) problems.push(`${where}: "${title}" is pending`)
+        if (reason.startsWith('pending') && !m22Open) {
+          problems.push(`${where}: "${title}" is pending`)
+        }
         if (!tests.includes(row.file)) continue
         const divergence = /^divergence (D-\d+)$/.exec(reason)?.[1]
         if (divergence !== undefined && !divergences.includes(divergence)) {
@@ -1058,7 +1073,9 @@ describe('M21 evidence', () => {
         python: read('conformance/parity/python.md'),
         rust: read('conformance/parity/rust.md'),
       }
-      expect(parityProblems({ suite, maps, tests, divergences })).toEqual([])
+      const m22 =
+        parseMilestones(plan, 22).find((milestone) => milestone.name === 'M22')?.status ?? null
+      expect(parityProblems({ suite, maps, tests, divergences, m22 })).toEqual([])
     }
 
     // Planted: a suite of five files, four of them M20's or M21's; maps that pass, then maps with a
@@ -1099,6 +1116,28 @@ describe('M21 evidence', () => {
     const tree = { suite, maps: { python, rust }, tests: planted, divergences: ['D-53'] }
     expect(parityProblems(tree)).toEqual([])
     const map = (language: 'python' | 'rust') => `conformance/parity/${language}.md`
+    // FR-RPP1: a Rust wave-4 row pending M22's task passes while M22 is neither in exit nor done,
+    // and fails then; nothing else is skipped (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec,
+    // "Maintainer: M22 approved").
+    const mcp = 'packages/mcp/test/unit/m.test.ts'
+    const rustWave4 = {
+      ...tree,
+      suite: [...suite, { path: mcp, entries: [plain('M')] }],
+      maps: {
+        python: python.replace(
+          '| `packages/core/',
+          `| \`${mcp}\` | 1 / 1 | — |\n| \`packages/core/`,
+        ),
+        rust: rust.replace(
+          '| `packages/ag-ui` |',
+          `| \`${mcp}\` | 0 / 1 | ${gap('M', 'pending T4')} |\n| \`packages/ag-ui\` |`,
+        ),
+      },
+    }
+    expect(parityProblems({ ...rustWave4, m22: 'approved (2026-12-11)' })).toEqual([])
+    expect(parityProblems({ ...rustWave4, m22: 'in exit (2026-12-30)' })).toEqual([
+      `${map('rust')}:7: ${mcp}: "M" is pending`,
+    ])
     const failing = {
       python: [
         header,
@@ -1131,20 +1170,22 @@ describe('M21 evidence', () => {
     ])
   })
 
-  it('FR-PMD16: given the tree at each M21 commit, when the size report measures it, then Python core stays within 3,550, Rust core within 4,150, Rust context within 460, every other port package within its tripwire and every TypeScript package within its target, and the targets and tripwires equal ADR 0026 §11’s', async () => {
+  it('FR-PMD16: given the tree at each M21 commit, when the size report measures it, then Python core stays within 3,550, Rust core within 4,180, Rust context within 460, every other port package within its tripwire and every TypeScript package within its target, and the targets and tripwires equal ADR 0026 §11’s', async () => {
     expect(SIZE_TARGETS_PY).toEqual(TARGETS.python)
-    expect(SIZE_TARGETS_RS).toEqual(TARGETS.rust)
+    // Rust allows a later milestone's keys, M22's mcp and a2a (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    expect(SIZE_TARGETS_RS).toMatchObject(TARGETS.rust)
     for (const [language, tripwires] of [
       ['python', SIZE_TRIPWIRES_PY],
       ['rust', SIZE_TRIPWIRES_RS],
     ] as const) {
       for (const [name, tripwire] of Object.entries(tripwires)) {
+        if (language === 'rust' && TRIPWIRES.rust[name] === undefined) continue
         expect(tripwire, `${language} ${name}`).toBe(TRIPWIRES[language][name])
       }
     }
     // The waves 1 and 2 keep their tripwires in the doc comments, which state the new ones.
     const source = read('scripts/lib/size-languages.ts')
-    for (const text of ['core 3,550', 'core 4,150', 'context 460']) expect(source).toContain(text)
+    for (const text of ['core 3,550', 'core 4,180', 'context 460']) expect(source).toContain(text)
     const ports = [
       ...(await measurePython(REPOSITORY, SIZE_TARGETS_PY)),
       ...(await measureRust(REPOSITORY, SIZE_TARGETS_RS)),
@@ -1153,7 +1194,8 @@ describe('M21 evidence', () => {
     expect(sizeProblems(ports, typescript)).toEqual([])
 
     // Planted: Python core past 3,550, Rust context past 460, a crate with no tripwire, a
-    // TypeScript package above its target; Rust core at 4,150 passes.
+    // TypeScript package above its target; Rust core at 4,180 passes; lugos-mcp past the 1,450 of
+    // SIZE_TRIPWIRES_RS fails (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
     const port = (language: 'python' | 'rust', directory: string, lines: number): LanguageSize => ({
       language,
       name: directory,
@@ -1165,8 +1207,9 @@ describe('M21 evidence', () => {
       sizeProblems(
         [
           port('python', 'core', 3551),
-          port('rust', 'core', 4150),
+          port('rust', 'core', 4180),
           port('rust', 'context', 461),
+          port('rust', 'mcp', 1451),
           port('rust', 'lpi', 10),
         ],
         [{ directory: 'ag-ui', lines: 601, target: 600 }],
@@ -1174,6 +1217,7 @@ describe('M21 evidence', () => {
     ).toEqual([
       'python/core: 3551 non-test lines, above its M21 tripwire of 3550 (ADR 0009: the task stops and reports)',
       'rust/context: 461 non-test lines, above its M21 tripwire of 460 (ADR 0009: the task stops and reports)',
+      'rust/mcp: 1451 non-test lines, above its M21 tripwire of 1450 (ADR 0009: the task stops and reports)',
       'rust/lpi: no M21 tripwire',
       'packages/ag-ui: 601 non-test lines, above its target of 600',
     ])

@@ -118,6 +118,7 @@
     "@lugos/mcp": {
       "lugos": ["@lugos/core", "@lugos/hitl"],
       "external": ["@modelcontextprotocol/client"],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
@@ -125,6 +126,7 @@
     "@lugos/a2a": {
       "lugos": ["@lugos/core"],
       "external": ["@a2a-js/sdk"],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing", "@lugos/hitl"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]

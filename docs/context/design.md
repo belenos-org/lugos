@@ -90,7 +90,7 @@ TypeScript is the reference implementation. Python and Rust are language impleme
 
 | Package | Python (`python/`) | Rust (`rust/`) |
 |---|---|---|
-| `core` | ≤ 3,600 LOC (tripwire 3,550; ADR 0026 §11) | ≤ 4,200 LOC (tripwire 4,150; ADR 0026 §11) |
+| `core` | ≤ 3,600 LOC (tripwire 3,550; ADR 0026 §11) | ≤ 4,230 LOC (tripwire 4,180; ADR 0027 §8) |
 | `testing` | ≤ 3,050 (2,900) | ≤ 3,650 (3,450) |
 | `provider-http` | ≤ 2,200 (2,050) | ≤ 2,800 (2,650) |
 | `tools` | ≤ 650 (600) | ≤ 850 (780) |

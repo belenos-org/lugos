@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { METADATA_PATH } from '../lib/licences-rust.ts'
-import { presentWave3 } from '../lib/parity.ts'
+import { presentRustWave4, presentWave3 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -56,6 +56,8 @@ const WAVE_2_CRATES = ['lugos-evals', 'lugos-hitl', 'lugos-otel', 'lugos-rag']
  * in the closure once `lugos-governance` names it (M18 T8b). Amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved".
  */
 const WAVE_3_CRATES = presentWave3(ROOT, 'rust').map((name) => `lugos-${name}`)
+/** ADR 0027 §1: the crates Rust's wave 4 adds, each once its directory exists (M22 T4 and T5) (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved"). */
+const WAVE_4_CRATES = presentRustWave4(ROOT).map((name) => `lugos-${name}`)
 const AES_GCM_TREE = [
   'aead',
   'aes',
@@ -107,7 +109,10 @@ function workspaceViolations(metadata: Metadata, toolchain: string): string[] {
   const members = metadata.workspace_members.flatMap((id) => byId.get(id) ?? [])
   const names = members.map((item) => item.name).sort()
   const known = (name: string) =>
-    CRATES.includes(name) || WAVE_2_CRATES.includes(name) || WAVE_3_CRATES.includes(name)
+    CRATES.includes(name) ||
+    WAVE_2_CRATES.includes(name) ||
+    WAVE_3_CRATES.includes(name) ||
+    WAVE_4_CRATES.includes(name)
   if (!CRATES.every((name) => names.includes(name)) || !names.every(known)) {
     violations.push(`members are ${names.join(', ')}`)
   }

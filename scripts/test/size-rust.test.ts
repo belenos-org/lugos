@@ -119,9 +119,12 @@ describe('Rust size report', () => {
     // Core raised to 4,200 and context to 500 for the media port, the maintainer's Q2 of 10 Dec
     // (amended in M21 T1, ADR 0026 §11; decisions, 10 Dec, "Maintainer: M21 approved").
     const wave3 = { testing: 3800, context: 500, models: 720, governance: 2300 }
+    // Rust's wave 4, registered whole by T1, and the core raised to 4,230 for the moved HTTP
+    // transport, the maintainer's Q4 of 11 Dec (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    const wave4 = { mcp: 1600, a2a: 1250 }
     expect(SIZE_TARGETS_RS).toEqual({
       ...{
-        core: 4200,
+        core: 4230,
         testing: 3650,
         'provider-http': 2800,
         tools: 850,
@@ -131,6 +134,7 @@ describe('Rust size report', () => {
         otel: 1250,
       },
       ...wave3,
+      ...wave4,
     })
   })
 })
