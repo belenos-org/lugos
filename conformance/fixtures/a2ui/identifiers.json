@@ -1,5 +1,5 @@
 {
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "version": 1,
   "source": "packages/a2ui/src/domain/json.ts",
   "rule": "/^[\\p{XID_Start}_][\\p{XID_Continue}]*$/u",

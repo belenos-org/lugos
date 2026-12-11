@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/core/test/acceptance/history-budget.test.ts
 //!
 //! A loaded conversation history counts toward max_input_tokens (P9; review of 11 Dec).
 

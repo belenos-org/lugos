@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts
 """Bound a model call in time.
 
 User task: stop waiting for an endpoint that went silent. lugos sets no time limit by default: a

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/otel/test/unit/clock-steps-back.test.ts
 //!
 //! A clock that steps back gives durations of 0 (`lugos-9tm.2`). The default clock reads the wall
 //! clock, which may step back (an NTP correction); the span and metric folds clamp each duration

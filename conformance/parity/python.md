@@ -65,6 +65,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/core/test/acceptance/durable-runs.test.ts` | 5 / 5 | — |
 | `packages/core/test/acceptance/elicitation.test.ts` | 2 / 2 | — |
 | `packages/core/test/acceptance/held-text.test.ts` | 2 / 2 | — |
+| `packages/core/test/acceptance/history-budget.test.ts` | 1 / 1 | — |
 | `packages/core/test/acceptance/incomplete-replies.test.ts` | 3 / 3 | — |
 | `packages/core/test/acceptance/interrupt-resume.test.ts` | 4 / 4 | — |
 | `packages/core/test/acceptance/long-run.test.ts` | 1 / 1 | — |
@@ -131,6 +132,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/evals/test/acceptance/judges.test.ts` | 5 / 5 | — |
 | `packages/evals/test/acceptance/media-judge.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/online.test.ts` | 5 / 5 | — |
+| `packages/evals/test/acceptance/run-handle-contract.test.ts` | 9 / 9 | — |
 | `packages/evals/test/acceptance/trajectory.test.ts` | 2 / 2 | — |
 | `packages/evals/test/acceptance/trials.test.ts` | 4 / 4 | — |
 | `packages/evals/test/unit/media-cases.test.ts` | 1 / 1 | — |
@@ -156,6 +158,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/governance/test/acceptance/encrypted.test.ts` | 4 / 4 | — |
 | `packages/governance/test/acceptance/key-rotation.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/media-encrypted.test.ts` | 1 / 1 | — |
+| `packages/governance/test/acceptance/run-handle-contract.test.ts` | 9 / 9 | — |
 | `packages/governance/test/acceptance/sealed-not-json.test.ts` | 1 / 1 | — |
 | `packages/governance/test/acceptance/stores.test.ts` | 6 / 6 | — |
 | `packages/governance/test/acceptance/wrappers.test.ts` | 7 / 7 | — |
@@ -201,6 +204,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/mcp/test/usage/keep-tool-names-apart.test.ts` | 1 / 1 | — |
 | `packages/mcp/test/usage/read-tool-results.test.ts` | 3 / 3 | — |
 | `packages/mcp/test/usage/recover-a-question-in-a-durable-run.test.ts` | 1 / 1 | — |
+| `packages/mcp/test/usage/refuse-a-redirect.test.ts` | 2 / 2 | — |
 | `packages/models/test/acceptance/cached-model-keys.test.ts` | 2 / 2 | — |
 | `packages/models/test/acceptance/cached-model.test.ts` | 15 / 15 | — |
 | `packages/models/test/acceptance/cached-prompt-source.test.ts` | 23 / 23 | — |
@@ -214,6 +218,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/models/test/usage/replay-a-cached-reply.test.ts` | 2 / 2 | — |
 | `packages/models/test/usage/route-each-model-call-to-a-model-you-choose.test.ts` | 2 / 2 | — |
 | `packages/models/test/usage/wait-for-your-rate-limiter.test.ts` | 2 / 2 | — |
+| `packages/otel/test/acceptance/adapter-exceptions.test.ts` | 5 / 5 | — |
 | `packages/otel/test/acceptance/carrier.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/conventions.test.ts` | 1 / 1 | — |
 | `packages/otel/test/acceptance/disabled.test.ts` | 1 / 1 | — |
@@ -223,9 +228,13 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/otel/test/acceptance/metrics.test.ts` | 3 / 3 | — |
 | `packages/otel/test/acceptance/prompt-and-usage.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/redact.test.ts` | 1 / 1 | — |
+| `packages/otel/test/acceptance/run-handle-contract.test.ts` | 9 / 9 | — |
+| `packages/otel/test/acceptance/tool-name-cardinality.test.ts` | 2 / 2 | — |
 | `packages/otel/test/acceptance/tool-usage.test.ts` | 1 / 1 | — |
+| `packages/otel/test/unit/clock-steps-back.test.ts` | 1 / 1 | — |
 | `packages/otel/test/unit/fold.test.ts` | 1 / 1 | — |
 | `packages/otel/test/usage/attach-caller-identity.test.ts` | 1 / 1 | — |
+| `packages/otel/test/usage/find-the-failed-model-call-in-spans.test.ts` | 1 / 1 | — |
 | `packages/otel/test/usage/propagate-trace-context.test.ts` | 1 / 1 | — |
 | `packages/otel/test/usage/read-run-outcomes-from-spans.test.ts` | 5 / 5 | — |
 | `packages/otel/test/usage/record-evaluation-results.test.ts` | 2 / 2 | — |
@@ -253,6 +262,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/provider-http/test/endpoints/credentials.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/endpoints/redirects.test.ts` | 1 / 2 | "FR-PMD20: given the provider’s %s model in a browser, whose fetch answers an opaque redirect under redirect: manual, with maxRetries 1, when it is called, then one request is sent and the call fails with a ProviderError provider_error of status 0, not retryable": divergence D-53 |
 | `packages/provider-http/test/usage/add-body-fields-to-model-calls.test.ts` | 5 / 5 | — |
+| `packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts` | 5 / 5 | — |
 | `packages/provider-http/test/usage/branch-on-why-a-model-call-failed.test.ts` | 2 / 2 | — |
 | `packages/provider-http/test/usage/cancel-a-model-call.test.ts` | 1 / 1 | — |
 | `packages/provider-http/test/usage/configure-the-provider.test.ts` | 3 / 3 | — |
@@ -280,6 +290,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/testing/test/contracts/listable-vector-port-cases.test.ts` wave 2 | 4 / 4 | — |
 | `packages/testing/test/contracts/model-port-cases.test.ts` wave 1 | 9 / 9 | — |
 | `packages/testing/test/contracts/prompt-source-cases.test.ts` wave 2 | 1 / 1 | — |
+| `packages/testing/test/contracts/run-handle-cases.test.ts` wave 2 | 2 / 2 | — |
 | `packages/testing/test/contracts/run-store-contract.test.ts` wave 1 | 1 / 1 | — |
 | `packages/testing/test/contracts/store-cases.test.ts` wave 2 | 5 / 5 | — |
 | `packages/testing/test/usage/check-a-conversation-store-with-the-contract.test.ts` wave 1 | 8 / 8 | — |
@@ -288,10 +299,12 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/testing/test/usage/check-a-prompt-source-with-the-contract.test.ts` wave 2 | 10 / 10 | — |
 | `packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts` wave 1 | 11 / 11 | — |
 | `packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts` wave 2 | 11 / 11 | — |
+| `packages/testing/test/usage/check-an-agent-wrapper-with-the-run-handle-contract.test.ts` wave 2 | 11 / 11 | — |
 | `packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts` wave 2 | 18 / 18 | — |
 | `packages/testing/test/usage/draw-repeatable-random-values.test.ts` wave 1 | 3 / 3 | — |
 | `packages/testing/test/usage/forbid-network-access-in-tests.test.ts` wave 1 | 6 / 6 | — |
 | `packages/testing/test/usage/keep-conversations-per-tenant-in-memory.test.ts` wave 2 | 1 / 1 | — |
+| `packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts` wave 2 | 2 / 2 | — |
 | `packages/testing/test/usage/list-the-documents-of-a-memory-vector-port.test.ts` wave 2 | 3 / 3 | — |
 | `packages/testing/test/usage/pin-the-clock-and-ids.test.ts` wave 1 | 2 / 2 | — |
 | `packages/testing/test/usage/record-http-exchanges-without-secrets.test.ts` wave 1 | 5 / 5 | — |

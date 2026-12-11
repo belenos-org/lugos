@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! Ports: none
+//! Ports: packages/otel/test/usage/find-the-failed-model-call-in-spans.test.ts
 //!
 //! Task: find, in your traces, the model call that made a run fail (`lugos-9tm.5`). A run fails
 //! with run.error; when the model call itself failed (a stream cut before its finish, or a

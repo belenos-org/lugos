@@ -1,7 +1,7 @@
 {
   "fixture": "audit",
   "version": 1,
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "source": "packages/governance/test/acceptance/audit.test.ts",
   "title": "FR-GOV13: given an audited agent with a write tool needing approval and a beforeTool hook denying a second tool, resumed twice through an inner agent that records its first pull, and a second agent whose model fails, when they run, then each auditable event gives one entry in event order, a resume's run.started and approval.applied come before the first pull, and the failed run ends with run.ended error and the error's code",
   "d9": false,

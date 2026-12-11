@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/testing/test/contracts/run-handle-cases.test.ts
 """The cases of run_handle_contract, each checked against wrappers that break its rule.
 
 Each case fails on the violation it names. These guard the contract suite itself; how a wrapper

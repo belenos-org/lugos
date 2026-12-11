@@ -1,5 +1,5 @@
 {
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "version": 1,
   "source": "packages/elysia/test/acceptance/refusals.test.ts",
   "setup": {

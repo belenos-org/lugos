@@ -1,7 +1,7 @@
 {
   "fixture": "cache-keys",
   "version": 1,
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "source": "packages/models/test/acceptance/cached-model.test.ts",
   "title": "FR-RES17: given the default key, when a request streams, then the key is the SHA-256 hex digest of JSON.stringify([port.id, request without signal])",
   "scenarios": [

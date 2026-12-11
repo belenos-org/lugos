@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/governance/test/acceptance/run-handle-contract.test.ts
 """The audited agent keeps the run-handle protocol of every agent (ADR 0028).
 
 The shared contract of `lugos.testing`, run against `audited_agent` with a sink that accepts every

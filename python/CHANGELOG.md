@@ -6,7 +6,7 @@ The `lugos-*` distributions on PyPI share one version ([versioning](../docs/vers
 
 The repository numbers the distributions `0.2.0.dev0`, a pre-release that is not on PyPI, so that no build of the tree passes for the registry's last release (`lugos-9tm.12`).
 
-Follows the reference at `e05aa52f`; 996 of 1003 reference entries ported ([parity map](../conformance/parity/python.md)), divergences D-49 and D-53 ([compatibility](../docs/compatibility.md)).
+Follows the reference at `8d210979`; 1055 of 1062 reference entries ported ([parity map](../conformance/parity/python.md)), divergences D-49 and D-53 ([compatibility](../docs/compatibility.md)).
 
 - **Added: the protocol ports** (milestone M19, [ADR 0024](../docs/decisions/0024-python-protocol-ports.md)): `lugos-a2ui`, `lugos-ag-ui` (with its router and an ASGI application), `lugos-mcp` and `lugos-a2a`, installed from the repository until they reach PyPI.
 - **Added: images, files and tool content** (milestone M21, [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)): `lugos.core` gains `ImagePart`, `FilePart`, `Attached`, `ContentPart`, `RunInput`, `ToolContent`, `tool_content`, `is_tool_content` and `MEDIA_TOKENS`; a run, its record and the provider's bodies carry them. Python 0.1.0 refuses a record that holds them.

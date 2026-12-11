@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/otel/test/acceptance/run-handle-contract.test.ts
 """The traced agent keeps the run-handle protocol of every agent (ADR 0028).
 
 The shared contract of `lugos.testing`, run against `traced_agent` with a tracer and a meter: every

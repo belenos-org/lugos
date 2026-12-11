@@ -1,7 +1,7 @@
 {
   "fixture": "audit",
   "version": 1,
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "source": "packages/governance/test/acceptance/audit.test.ts",
   "title": "FR-GOV14: given an audited durable desk, requests p and q recorded by u0, e past its expiry and an elicitation recorded by u1, when they are answered, refused, resumed and released, then the sink receives approval.requested, approval.answered for every answer refused or not, resume.refused, run.claimed and run.released in call order, and the desk returns what the unwrapped desk returns",
   "d9": true,

@@ -1,5 +1,5 @@
 {
-  "pin": "e05aa52f",
+  "pin": "8d210979",
   "counts": {
     "a2a": {
       "files": 17,
@@ -54,8 +54,8 @@
       }
     },
     "core": {
-      "files": 52,
-      "plain": 182,
+      "files": 53,
+      "plain": 183,
       "each": 0,
       "template": 3,
       "dynamic": 0,
@@ -80,29 +80,29 @@
       }
     },
     "evals": {
-      "files": 29,
+      "files": 30,
       "plain": 67,
       "each": 0,
       "template": 1,
-      "dynamic": 0,
-      "contract": 0,
+      "dynamic": 1,
+      "contract": 8,
       "plainText": {
         "each": 0,
         "template": 1,
-        "dynamic": 0
+        "dynamic": 1
       }
     },
     "governance": {
-      "files": 13,
+      "files": 14,
       "plain": 31,
       "each": 0,
       "template": 0,
-      "dynamic": 0,
-      "contract": 0,
+      "dynamic": 1,
+      "contract": 8,
       "plainText": {
         "each": 0,
         "template": 0,
-        "dynamic": 0
+        "dynamic": 1
       }
     },
     "hitl": {
@@ -119,8 +119,8 @@
       }
     },
     "mcp": {
-      "files": 17,
-      "plain": 27,
+      "files": 18,
+      "plain": 29,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -145,21 +145,21 @@
       }
     },
     "otel": {
-      "files": 20,
-      "plain": 35,
+      "files": 25,
+      "plain": 44,
       "each": 0,
       "template": 0,
-      "dynamic": 0,
-      "contract": 0,
+      "dynamic": 1,
+      "contract": 8,
       "plainText": {
         "each": 0,
         "template": 0,
-        "dynamic": 0
+        "dynamic": 1
       }
     },
     "provider-http": {
-      "files": 34,
-      "plain": 134,
+      "files": 35,
+      "plain": 139,
       "each": 2,
       "template": 3,
       "dynamic": 0,
@@ -184,16 +184,16 @@
       }
     },
     "testing": {
-      "files": 23,
-      "plain": 76,
-      "each": 8,
+      "files": 26,
+      "plain": 81,
+      "each": 9,
       "template": 0,
-      "dynamic": 7,
-      "contract": 55,
+      "dynamic": 8,
+      "contract": 63,
       "plainText": {
-        "each": 8,
+        "each": 9,
         "template": 0,
-        "dynamic": 7
+        "dynamic": 8
       }
     },
     "tools": {
@@ -1134,6 +1134,16 @@
         {
           "kind": "plain",
           "title": "FR-HT2: given streamText: 'held', a reply that afterModel denies, a reply that ends with finish reason length and an abort during a text stream, when each runs, then no text.delta is emitted and the runs end with denied, run.error model_incomplete and aborted"
+        }
+      ]
+    },
+    {
+      "path": "packages/core/test/acceptance/history-budget.test.ts",
+      "sha256": "2f9aad4f6215534df41ebfd70d13911186f55150c1631edb4101d3f6aadf773a",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "FR-B2: given a conversation whose loaded history makes the request exceed maxInputTokens while the new input alone fits, when the step starts, then the history counts: maxInputTokens equal to requestByteLength of the request with its history calls the model, and one below ends the run with budget without calling the model"
         }
       ]
     },
@@ -2314,6 +2324,56 @@
       ]
     },
     {
+      "path": "packages/evals/test/acceptance/run-handle-contract.test.ts",
+      "sha256": "0ba1b1c9203c990fa8bbfda6f573e3e6fc473376caecbd812404cd081ba3e6d5",
+      "entries": [
+        {
+          "kind": "dynamic",
+          "source": "it(name, run)"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "reading only result runs the run and gives the inner run's result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "iterating yields the inner run's events unchanged, then result gives its result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "a second iteration, or one after result was read, throws LugosError run_consumed"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "result read while iterating resolves once the iteration ends, every event to the iterator"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out before result is read aborts the model call, and the run ends aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out after result was read leaves the run to end, and result gives its end"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "the caller's signal reaches the model call: aborting it ends the run aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "run options reach the inner run: a per-run model replaces the agent model"
+        }
+      ]
+    },
+    {
       "path": "packages/evals/test/acceptance/trajectory.test.ts",
       "sha256": "25e6fd901643a7a2a55b3cf95344bd50be4557bb05841de741944478217199a0",
       "entries": [
@@ -2692,6 +2752,56 @@
         {
           "kind": "plain",
           "title": "FR-MED10: given encrypted stores and a durable run, audited, whose input holds an image URL and a PDF and whose tool returns tool content, when the run ends and the stores are read, then the sealed conversation and journal hold no payload in clear and open to the same parts, and a text exchange is sealed and opened as before"
+        }
+      ]
+    },
+    {
+      "path": "packages/governance/test/acceptance/run-handle-contract.test.ts",
+      "sha256": "8ec43a9d0a32bb08d07d8e06552a755e82abb41f46ca5f95d1af5cefaeeac488",
+      "entries": [
+        {
+          "kind": "dynamic",
+          "source": "it(name, run)"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "reading only result runs the run and gives the inner run's result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "iterating yields the inner run's events unchanged, then result gives its result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "a second iteration, or one after result was read, throws LugosError run_consumed"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "result read while iterating resolves once the iteration ends, every event to the iterator"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out before result is read aborts the model call, and the run ends aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out after result was read leaves the run to end, and result gives its end"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "the caller's signal reaches the model call: aborting it ends the run aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "run options reach the inner run: a per-run model replaces the agent model"
         }
       ]
     },
@@ -3541,6 +3651,20 @@
       ]
     },
     {
+      "path": "packages/mcp/test/usage/refuse-a-redirect.test.ts",
+      "sha256": "e3323ce3f9783a61e29783392b084cf013f9c0bb81164e5475ea9fca421df7e5",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a server answering its first request with a same-origin 307 or a cross-origin 302, when connectMcp connects with credentials, then it rejects with LugosError code mcp_unavailable naming the redirect, and no second request is sent"
+        },
+        {
+          "kind": "plain",
+          "title": "given a connected server answering a tools/call with a same-origin 307 or a cross-origin 302, when a run calls its tool, then the model receives a tool_failed error naming the redirect, the run goes on, and the tools/call is sent once, to the server URL only"
+        }
+      ]
+    },
+    {
       "path": "packages/models/test/acceptance/cached-model-keys.test.ts",
       "sha256": "7997975d9d045a2f1c24d2b48151813bb9ae2f7a57cb39b983bb58e33be17a67",
       "entries": [
@@ -3954,6 +4078,32 @@
       ]
     },
     {
+      "path": "packages/otel/test/acceptance/adapter-exceptions.test.ts",
+      "sha256": "59a52af2363e74e89b799f02d5d618b3a61aa2e2e01417181e4211ef95fda5d5",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a tracer whose spans throw on every call, when a traced run with a tool call ends, then its result resolves and every span the tracer started is ended"
+        },
+        {
+          "kind": "plain",
+          "title": "given a tracer whose startSpan throws for tool spans, when a traced run with a tool call ends, then its result resolves and every other span is ended"
+        },
+        {
+          "kind": "plain",
+          "title": "given a meter whose instruments throw, when a traced run ends, then its result resolves and every span is ended"
+        },
+        {
+          "kind": "plain",
+          "title": "given content 'span' and a redact that throws on tool results, when a traced run ends, then its result resolves, every span is ended, the tool result is left out and the other content is redacted"
+        },
+        {
+          "kind": "plain",
+          "title": "given content 'span' and a redact that always throws, when a traced run ends, then its result resolves, every span is ended and no content attribute is recorded"
+        }
+      ]
+    },
+    {
       "path": "packages/otel/test/acceptance/carrier.test.ts",
       "sha256": "1ef60d7c084814796fd7dd35383427e5ed91ba5738857aa460bda07f484322ff",
       "entries": [
@@ -4023,7 +4173,7 @@
     },
     {
       "path": "packages/otel/test/acceptance/metrics.test.ts",
-      "sha256": "01798f42980bdcbf7472b0a97a03710af00813fee099d29aa4992be447ca57b2",
+      "sha256": "061e63b3994702c743fbf76e3003c181764f82ef0d5db381ef703fa71b0f1f46",
       "entries": [
         {
           "kind": "plain",
@@ -4064,12 +4214,86 @@
       ]
     },
     {
+      "path": "packages/otel/test/acceptance/run-handle-contract.test.ts",
+      "sha256": "f61ad53fba3fe319f775f7867c00b816e826e2698ae6640f0e6b03de0f921c03",
+      "entries": [
+        {
+          "kind": "dynamic",
+          "source": "it(name, run)"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "reading only result runs the run and gives the inner run's result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "iterating yields the inner run's events unchanged, then result gives its result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "a second iteration, or one after result was read, throws LugosError run_consumed"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "result read while iterating resolves once the iteration ends, every event to the iterator"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out before result is read aborts the model call, and the run ends aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out after result was read leaves the run to end, and result gives its end"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "the caller's signal reaches the model call: aborting it ends the run aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "run options reach the inner run: a per-run model replaces the agent model"
+        }
+      ]
+    },
+    {
+      "path": "packages/otel/test/acceptance/tool-name-cardinality.test.ts",
+      "sha256": "d65293451df3fa1ceae34b257f46bd4a20aff9eab2220e392f657600c80521ad",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a model that calls a, a tool b that the step did not offer and a made-up tool, when the run is traced with a meter and content 'none', then the refused calls' spans are named execute_tool with gen_ai.tool.name _OTHER and their error code, their durations are labelled _OTHER, and no span or measurement holds the made-up name; with content 'span' it is recorded as lugos.tool.requested_name"
+        },
+        {
+          "kind": "plain",
+          "title": "given 50 runs whose model calls a random made-up tool name, when they are traced with a meter, then the tool spans have one name and the tool durations one label set"
+        }
+      ]
+    },
+    {
       "path": "packages/otel/test/acceptance/tool-usage.test.ts",
       "sha256": "050e6b14a907310392023cb878ab326aa52ea4e979129689cf7f45ccb2fbf10d",
       "entries": [
         {
           "kind": "plain",
           "title": "FR-CTX11: given a run whose tool reports usage, traced by tracedAgent and mapped by @lugos/ag-ui, when it runs, then the agent span gen_ai.usage.input_tokens and output_tokens include the tool usage, no chat span does, and AG-UI emits lugos.usage for it"
+        }
+      ]
+    },
+    {
+      "path": "packages/otel/test/unit/clock-steps-back.test.ts",
+      "sha256": "021d82f2385892cd7ca70293d1127e02ee29073089f6052d733baa930573c143",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a clock that steps back 100 ms at each event, when the span and metric folds fold a run with chunks, a tool call and two model calls, then every duration they compute is 0"
         }
       ]
     },
@@ -4090,6 +4314,16 @@
         {
           "kind": "plain",
           "title": "FR-OT7: given tracedAgent with agentId 'agent-7' and runAttributes giving user.hash and gen_ai.agent.name, when a run is traced, then every span has gen_ai.agent.id 'agent-7', the agent span has user.hash 'h1' and keeps lugos's gen_ai.agent.name; a run started without options gets them too; without the options no such attribute exists"
+        }
+      ]
+    },
+    {
+      "path": "packages/otel/test/usage/find-the-failed-model-call-in-spans.test.ts",
+      "sha256": "a97b5629c5df73566f0171dedd5c1417986a6ab0fb9a9d688e70af054cf2d0f8",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a model stream cut before its finish, and a model call that fails with a provider error, when each traced run ends with run.error, then the chat span of the failed model call ends with status ERROR and the error code as error.type, as the agent span does"
         }
       ]
     },
@@ -4650,6 +4884,32 @@
         {
           "kind": "plain",
           "title": "given a Messages model with body output_config effort, when a model call asks for a JSON response, then the effort is kept and lugos adds the format; a body setting output_config.format is refused"
+        }
+      ]
+    },
+    {
+      "path": "packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts",
+      "sha256": "23712b78fc5eab0fc6c6de797dea16207ec59209c73b8a2d40dfb8b2462e859a",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given timeoutMs and an endpoint that never sends its headers, when a model call runs, then each attempt is cut after timeoutMs and retried, and the model call ends with a retryable ProviderError of status 0"
+        },
+        {
+          "kind": "plain",
+          "title": "given idleTimeoutMs and a reply that stops after its first chunk, when a model call runs, then the text that came is kept, the body is cancelled, and the model call ends with a retryable ProviderError of status 0"
+        },
+        {
+          "kind": "plain",
+          "title": "given both limits and an endpoint that answers in time, when a model call runs, then the reply is read whole and every wait is ended"
+        },
+        {
+          "kind": "plain",
+          "title": "given a limit that is not a positive number, when the provider is configured, then it throws a configuration error naming the option"
+        },
+        {
+          "kind": "plain",
+          "title": "given a run with a deadline signal, when the endpoint never answers and no limit is set, then the run ends with stop reason aborted at the deadline"
         }
       ]
     },
@@ -5256,6 +5516,21 @@
       ]
     },
     {
+      "path": "packages/testing/test/contracts/run-handle-cases.test.ts",
+      "sha256": "856211e03f39215a0d857f1fae2cb507e199327bd47f8493894e4e5ba197afb5",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "holds eight distinct cases, and the core agent, unwrapped, passes each"
+        },
+        {
+          "kind": "each",
+          "title": "a wrapper that breaks the rule of \"%s\" fails that case",
+          "cases": 6
+        }
+      ]
+    },
+    {
       "path": "packages/testing/test/contracts/run-store-contract.test.ts",
       "sha256": "6dd140fc710308ce156b75da97b6a06df5af0d4ce5abef02ee936af90239a534",
       "entries": [
@@ -5627,6 +5902,64 @@
       ]
     },
     {
+      "path": "packages/testing/test/usage/check-an-agent-wrapper-with-the-run-handle-contract.test.ts",
+      "sha256": "c6acbfe377efe7f7854e49677610ac3ab87a1a276d7a07885d8988569c8ac843",
+      "entries": [
+        {
+          "kind": "dynamic",
+          "source": "it(name, run)"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "reading only result runs the run and gives the inner run's result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "iterating yields the inner run's events unchanged, then result gives its result"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "a second iteration, or one after result was read, throws LugosError run_consumed"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "result read while iterating resolves once the iteration ends, every event to the iterator"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out before result is read aborts the model call, and the run ends aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "breaking out after result was read leaves the run to end, and result gives its end"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "the caller's signal reaches the model call: aborting it ends the run aborted"
+        },
+        {
+          "kind": "contract",
+          "contract": "runHandleContract",
+          "title": "run options reach the inner run: a per-run model replaces the agent model"
+        },
+        {
+          "kind": "plain",
+          "title": "given a wrapper that hands back the inner handle, when the contract runs, then every case passes and the wrapper counted its runs"
+        },
+        {
+          "kind": "plain",
+          "title": "given a wrapper that re-yields the events through a generator of its own, when the contract runs, then the cases it breaks fail with the rule they name"
+        }
+      ]
+    },
+    {
       "path": "packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts",
       "sha256": "ec5a4fb4afa592ab67896bb90f265afb19683c3abc8a3a217feb736e264cda9c",
       "entries": [
@@ -5771,6 +6104,20 @@
         {
           "kind": "plain",
           "title": "given a memory conversation store with a clock, when two tenants append, list, prune and delete, then each tenant sees only its own conversations, and the empty tenant is refused"
+        }
+      ]
+    },
+    {
+      "path": "packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts",
+      "sha256": "57872d42e30f3c5108e87201ffe91f01ef6ed2858fe16081bf335bb69787bab3",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a URL with short values in its key, api_key, api-key, access_token and token parameters, when the exchange is recorded, then the cassette holds none of them and the same URL replays from it"
+        },
+        {
+          "kind": "plain",
+          "title": "given a URL with userinfo, when the exchange is recorded, then no cassette holds the user or the password"
         }
       ]
     },

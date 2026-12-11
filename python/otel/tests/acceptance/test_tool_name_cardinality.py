@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/otel/test/acceptance/tool-name-cardinality.test.ts
 """A tool name the model made up stays out of span names and metric labels (`lugos-9tm.6`).
 
 For a call refused as unknown_tool or tool_not_offered, the span is named `execute_tool` and

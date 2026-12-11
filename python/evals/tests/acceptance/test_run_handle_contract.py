@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/evals/test/acceptance/run-handle-contract.test.ts
 """The scored agent keeps the run-handle protocol of every agent (ADR 0028), run_consumed included.
 
 The shared contract of `lugos.testing`, run against `scored_agent` with a scorer and every run

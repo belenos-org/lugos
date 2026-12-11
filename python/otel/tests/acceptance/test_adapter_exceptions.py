@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/otel/test/acceptance/adapter-exceptions.test.ts
 """An exception of the caller's tracer, meter or `redact` stays out of the run (`lugos-9tm.7`).
 
 Instrumentation must not break the application it observes, and a run's `result` resolves and

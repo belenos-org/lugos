@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts
 """Task: record exchanges whose URL carries a key, and commit cassettes that do not.
 
 Some services take their key as a query parameter (docs/guides/testing.md, "HTTP through

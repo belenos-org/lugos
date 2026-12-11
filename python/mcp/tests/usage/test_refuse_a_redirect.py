@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/mcp/test/usage/refuse-a-redirect.test.ts
 """Task: make sure requests and credentials go only to the server URL you gave.
 
 The guide's "Failure cases" section says it: no redirect is followed, on the server's origin or
