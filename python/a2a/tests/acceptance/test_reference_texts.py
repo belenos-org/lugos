@@ -59,11 +59,17 @@ class ReferenceTextsTest(OfflineTestCase):
             body: JsonValue = {"jsonrpc": jsonrpc, "error": {"code": -32001, "message": "No."}}
             shown = f"Error: HTTP error for SendMessage! Status: 500. Response: {json.dumps(body)}"
             self.assertEqual(failure(500, body), shown, jsonrpc)
-        for jsonrpc in (1, [], {}):
+        truthy: list[JsonValue] = [1, [], {}]
+        for jsonrpc in truthy:
             body = {"jsonrpc": jsonrpc, "error": {"code": -32001, "message": "No."}}
             self.assertEqual(failure(500, body), "TaskNotFoundError: No.", jsonrpc)
         mismatch = "Error: JSON-RPC response ID mismatch for method SendMessage. Expected 1, got"
-        for id, shown in ((None, "null"), ([1, None], "1,"), ({"a": 1}, "[object Object]")):
+        ids: list[tuple[JsonValue, str]] = [
+            (None, "null"),
+            ([1, None], "1,"),
+            ({"a": 1}, "[object Object]"),
+        ]
+        for id, shown in ids:
             body = {"jsonrpc": "2.0", "id": id, "result": {}}
             self.assertEqual(failure(200, body), f"{mismatch} {shown}.", id)
 
