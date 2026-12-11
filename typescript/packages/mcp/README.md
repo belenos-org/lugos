@@ -11,6 +11,7 @@
 Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the official MCP TypeScript client SDK (`@modelcontextprotocol/client`, pinned): the server's tools become plain lugos `Tool`s, and their annotations relax a safeguard only when the caller trusts the server ([ADR 0010](../../../docs/decisions/0010-mcp-client-and-otel.md)).
 
 - **Explicit connection.** The caller passes the server's URL and the `fetch` that reaches it: there is no default server, no default `fetch` and no environment read, so nothing reaches the network but the caller's URL through the caller's `fetch`. Credentials go in a `headers` callback, read at each request.
+- **No redirect is followed.** Every request goes to `fetch` with `redirect: 'manual'`, and a 3xx answer, on the server's origin or elsewhere (or a browser's opaque redirect), is refused, never sent again: at connection `connectMcp` rejects with `mcp_unavailable`, during a tool call the model receives `tool_failed`, both with the message `the MCP server answered HTTP <status>, a redirect lugos does not follow`. The official SDK would send a same-origin 307 or 308 again with your `headers`; lugos does not, as `@lugos/a2a` and `@lugos/provider-http` follow none. A `fetch` of yours that follows redirects itself is outside this rule.
 - **Listed once.** `connectMcp` discovers the server, lists every page of its tools once and returns them; a run never lists tools. The protocol version is pinned to 2026-07-28, without fallback: a server that cannot be reached or does not speak it makes `connectMcp` reject with `LugosError` code `mcp_unavailable`.
 - **Names are never rewritten.** A tool's name is `prefix + MCP name`; a name outside `^[a-zA-Z0-9_-]{1,64}$` (MCP allows `.` and `/`) or listed twice rejects with `LugosConfigError` naming the tool. Drop it with `include`.
 - **Effects.** An untrusted server's tools are `external` and not idempotent, MCP's own defaults; see the table below.
@@ -77,7 +78,7 @@ await connection.close()
 
 | Export | What it does |
 |---|---|
-| `connectMcp(options)` | Connects to an MCP 2026-07-28 server, lists its tools once and resolves with `{ tools, close }`. Rejects with `LugosError` code `mcp_unavailable` when the server cannot be reached or does not speak 2026-07-28, and with `LugosConfigError` for invalid options or tool names |
+| `connectMcp(options)` | Connects to an MCP 2026-07-28 server, lists its tools once and resolves with `{ tools, close }`. Rejects with `LugosError` code `mcp_unavailable` when the server cannot be reached, answers with a redirect or does not speak 2026-07-28, and with `LugosConfigError` for invalid options or tool names |
 | `McpOptions` | The options below |
 | `Fetch` | The type of the `fetch` option: `(input, init?) => Promise<Response>` |
 | `McpConnection` | `{ tools: readonly Tool[], close(): Promise<void> }`: the core `Tool`s, ready for `defineAgent` |
@@ -99,7 +100,7 @@ await connection.close()
 | `ids` | random UUIDs (`randomIds`) | An `IdGen` (`@lugos/core`): each connection prefixes its JSON-RPC request ids with `lugos-<id>:`, so ids never repeat across connections |
 | `meta` | none | `(ctx: ToolContext) => Record<string, string>`, read with each tool call's context at each `tools/call`, every round included: its keys go in `params._meta`, for example the run's trace context from a `@lugos/otel` trace carrier held in the run context. A key the protocol reserves (`progressToken`, or one whose prefix has `modelcontextprotocol` or `mcp` as its second label, such as `io.modelcontextprotocol/`, `dev.mcp/` or `com.mcp.tools/`) ends the tool call `tool_failed` with a message naming it, and nothing is sent. Without it, lugos adds no `_meta` key |
 
-Each tool has the server's `description` and its `inputSchema` verbatim (never dereferenced: a `$ref` stays a `$ref`), no `validate` (the server validates, and its error comes back as a value), and an `execute` that sends `tools/call` with the run's signal. It gives the model the result's `structuredContent` when present, else its `content` array. A result with `isError: true`, a protocol error or a transport error gives a `tool_failed` error with the server's text, as a value; arguments that are not a JSON object give `input_invalid` and send nothing. An aborted run aborts the request, and the run ends `aborted`.
+Each tool has the server's `description` and its `inputSchema` verbatim (never dereferenced: a `$ref` stays a `$ref`), no `validate` (the server validates, and its error comes back as a value), and an `execute` that sends `tools/call` with the run's signal. It gives the model the result's `structuredContent` when present, else its `content` array. A result with `isError: true`, a protocol error, a transport error or a redirect gives a `tool_failed` error with the server's text, as a value; arguments that are not a JSON object give `input_invalid` and send nothing. An aborted run aborts the request, and the run ends `aborted`.
 
 ### Server questions (input-required rounds)
 

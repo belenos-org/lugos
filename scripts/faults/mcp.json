@@ -51,9 +51,23 @@
   {
     "id": "headers-read-once",
     "file": "packages/mcp/src/runtime/connect.ts",
-    "find": "  if (headers === undefined) return fetch\n  return (input, init) => {\n    const request = new Request(input, init)\n    for (const [name, value] of Object.entries(headers()))",
-    "replace": "  if (headers === undefined) return fetch\n  const fixed = headers()\n  return (input, init) => {\n    const request = new Request(input, init)\n    for (const [name, value] of Object.entries(fixed))",
+    "find": "  return async (input, init) => {\n    const request = new Request(new Request(input, init), { redirect: 'manual' })\n    for (const [name, value] of Object.entries(headers?.() ?? {}))",
+    "replace": "  const fixed = headers?.() ?? {}\n  return async (input, init) => {\n    const request = new Request(new Request(input, init), { redirect: 'manual' })\n    for (const [name, value] of Object.entries(fixed))",
     "guarantee": "The headers callback is read at each request and its values set on it, so a rotated credential is used without reconnecting"
+  },
+  {
+    "id": "redirect-followed",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "    if (type !== 'opaqueredirect' && (status < 300 || status > 399)) return response",
+    "replace": "    if (type !== 'opaqueredirect') return response",
+    "guarantee": "No redirect is followed: a same-origin 307 or a cross-origin 302 is refused, mcp_unavailable at connection and tool_failed during a tool call, with no second request (lugos-9tm.1)"
+  },
+  {
+    "id": "redirect-mode-follow",
+    "file": "packages/mcp/src/runtime/connect.ts",
+    "find": "{ redirect: 'manual' }",
+    "replace": "{ redirect: 'follow' }",
+    "guarantee": "Every request goes to the caller's fetch with redirect: 'manual', so a platform fetch never sends it to a redirect's target (lugos-9tm.1)"
   },
   {
     "id": "default-ids-repeat-across-connections",

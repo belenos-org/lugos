@@ -1,4 +1,19 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
-  "files": {}
+  "files": {
+    "packages/mcp/src/runtime/connect.ts": [
+      {
+        "task": "lugos-9tm.1",
+        "date": "11 Dec",
+        "decision": "(agent) follow-up `lugos-9tm.1`: the TypeScript MCP client refuses redirects"
+      }
+    ],
+    "packages/mcp/test/usage/refuse-a-redirect.test.ts": [
+      {
+        "task": "lugos-9tm.1",
+        "date": "11 Dec",
+        "decision": "(agent) follow-up `lugos-9tm.1`: the TypeScript MCP client refuses redirects"
+      }
+    ]
+  }
 }

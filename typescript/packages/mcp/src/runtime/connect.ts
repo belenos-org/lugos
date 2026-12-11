@@ -153,13 +153,20 @@ function metaOf({ meta }: McpOptions, ctx: ToolContext) {
   return Object.keys(keys).length > 0 ? { ...keys } : undefined
 }
 
-/** The caller's `fetch`, with its `headers` read and set on each request. */
+/**
+ * The caller's `fetch`, with its `headers` read and set on each request, and no redirect followed:
+ * the SDK would send a same-origin 307 or 308 again with those headers, so a 3xx answer (or a
+ * browser's opaque redirect) rejects, a failure like any other (ADR 0024, fact 10).
+ */
 function withHeaders({ fetch, headers }: McpOptions): Fetch {
-  if (headers === undefined) return fetch
-  return (input, init) => {
-    const request = new Request(input, init)
-    for (const [name, value] of Object.entries(headers())) request.headers.set(name, value)
-    return fetch(request)
+  return async (input, init) => {
+    const request = new Request(new Request(input, init), { redirect: 'manual' })
+    for (const [name, value] of Object.entries(headers?.() ?? {})) request.headers.set(name, value)
+    const response = await fetch(request)
+    const { status, type } = response
+    if (type !== 'opaqueredirect' && (status < 300 || status > 399)) return response
+    await response.body?.cancel()
+    throw new Error(`the MCP server answered HTTP ${status}, a redirect lugos does not follow`)
   }
 }
 
