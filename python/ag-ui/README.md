@@ -1,6 +1,6 @@
 # lugos-ag-ui (Python)
 
-> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md) and of [`@lugos/elysia`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/README.md) without Elysia: the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream, the router with its approval queue, and an ASGI application.
+> **Status: pre-alpha, not on PyPI yet: this package installs from the repository.** Milestone M19, wave 4. The Python implementation of [`@lugos/ag-ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/ag-ui/README.md) and of [`@lugos/elysia`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/README.md) without Elysia: the AG-UI 1.0 mapping, the handler and its Server-Sent Events stream, the router with its approval queue, and an ASGI application.
 
 **Usage tests:** [python/ag-ui/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/ag-ui/tests/usage), one complete offline program per task: serve an agent, decide in `start` who runs what, map run events, record approval requests, resume a run from the client's answers, ask the user to fill a form, keep a conversation, serve a durable run, show tool results as activities, stop a run when the client leaves; then, through the router: serve agents over HTTP, approve, edit or deny a tool call, decide who may answer, ask through a form, list the approval queue, keep conversations on the server, recover a durable run, wrap the approval desk, and serve the router through ASGI.
 
@@ -16,8 +16,12 @@ Streams a lugos run to any AG-UI 1.0 client ([ADR 0006](https://github.com/belen
 
 ## Install
 
+Not on PyPI yet: install it from the repository, with `lugos-core` and `lugos-hitl` from the same repository, so that every lugos package comes from the same code:
+
 ```sh
-pip install lugos-ag-ui lugos-core lugos-hitl
+pip install lugos-ag-ui@git+https://github.com/belenos-org/lugos#subdirectory=python/ag-ui \
+  lugos-core@git+https://github.com/belenos-org/lugos#subdirectory=python/core \
+  lugos-hitl@git+https://github.com/belenos-org/lugos#subdirectory=python/hitl
 ```
 
 It needs Python 3.11 or later.

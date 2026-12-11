@@ -26,7 +26,7 @@ Wave 1 is `core`, `testing`, `provider-http` and `tools`; wave 2 added `hitl`, `
 
 ## Install
 
-The eleven wave 1 to 3 packages are on PyPI as `lugos-<name>`, version 0.1.0; the wave-4 packages are not published yet (`a2ui`, `ag-ui`, `mcp` and `a2a`). Each needs Python 3.11 or later; no package has a runtime dependency outside lugos.
+The eleven wave 1 to 3 packages are on PyPI as `lugos-<name>`, version 0.1.0; the wave-4 packages are not published yet (`a2ui`, `ag-ui`, `mcp` and `a2a`): each one's README installs it from this repository, with the lugos packages it depends on. Each needs Python 3.11 or later; no package has a runtime dependency outside lugos.
 
 ```sh
 pip install lugos-core lugos-provider-http lugos-tools

@@ -1,6 +1,6 @@
 # lugos-mcp (Python)
 
-> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/mcp`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/mcp/README.md): `connect_mcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
+> **Status: pre-alpha, not on PyPI yet: this package installs from the repository.** Milestone M19, wave 4. The Python implementation of [`@lugos/mcp`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/mcp/README.md): `connect_mcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers.
 
 **Usage tests:** [python/mcp/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/mcp/tests/usage), one complete offline program per task (connect, decide effects, answer a server's question, follow rounds of questions, recover after a crash, read tool results, stop a tool call, handle an unavailable server, keep tool names apart).
 
@@ -16,8 +16,12 @@ Uses the tools of an MCP 2026-07-28 server from a lugos agent ([ADR 0010](https:
 
 ## Install
 
+Not on PyPI yet: install it from the repository, with `lugos-hitl` and `lugos-core` from the same repository, so that every lugos package comes from the same code:
+
 ```sh
-pip install lugos-mcp lugos-hitl lugos-core
+pip install lugos-mcp@git+https://github.com/belenos-org/lugos#subdirectory=python/mcp \
+  lugos-hitl@git+https://github.com/belenos-org/lugos#subdirectory=python/hitl \
+  lugos-core@git+https://github.com/belenos-org/lugos#subdirectory=python/core
 ```
 
 It needs Python 3.11 or later.

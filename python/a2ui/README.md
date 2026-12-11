@@ -1,6 +1,6 @@
 # lugos-a2ui (Python)
 
-> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/a2ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/a2ui/README.md): A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue.
+> **Status: pre-alpha, not on PyPI yet: this package installs from the repository.** Milestone M19, wave 4. The Python implementation of [`@lugos/a2ui`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/a2ui/README.md): A2UI v1.0 surfaces from tool results, checked against the application's closed catalogue.
 
 **Usage tests:** [python/a2ui/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/a2ui/tests/usage), one complete offline program per task: read a closed catalogue, describe properties with the schema subset, check a surface before rendering, let the model repair an invalid interface, and send only valid surfaces to the client.
 
@@ -26,8 +26,11 @@ The reference's, unchanged. A payload is the `a2ui_operations` list of exactly o
 
 ## Install
 
+Not on PyPI yet: install it from the repository, with `lugos-core` from the same repository, so that every lugos package comes from the same code:
+
 ```sh
-pip install lugos-a2ui lugos-core
+pip install lugos-a2ui@git+https://github.com/belenos-org/lugos#subdirectory=python/a2ui \
+  lugos-core@git+https://github.com/belenos-org/lugos#subdirectory=python/core
 ```
 
 It needs Python 3.11 or later.

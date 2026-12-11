@@ -1,6 +1,6 @@
 # lugos-a2a (Python)
 
-> **Status: pre-alpha.** Milestone M19, wave 4. The Python implementation of [`@lugos/a2a`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/a2a/README.md): `connect_a2a` reads a remote A2A 1.0 agent's card once and returns the agent as one lugos tool, over JSON-RPC; a remote task that needs input becomes an interrupt that a resume answers.
+> **Status: pre-alpha, not on PyPI yet: this package installs from the repository.** Milestone M19, wave 4. The Python implementation of [`@lugos/a2a`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/a2a/README.md): `connect_a2a` reads a remote A2A 1.0 agent's card once and returns the agent as one lugos tool, over JSON-RPC; a remote task that needs input becomes an interrupt that a resume answers.
 
 **Usage tests:** [python/a2a/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/a2a/tests/usage), one complete offline program per task (connect, delegate, handle a failed task, answer a question, approve, stop, credentials, origins).
 
@@ -15,8 +15,11 @@ Uses a remote A2A 1.0 agent from a lugos agent over JSON-RPC ([ADR 0011](https:/
 
 ## Install
 
+Not on PyPI yet: install it from the repository, with `lugos-core` from the same repository, so that every lugos package comes from the same code:
+
 ```sh
-pip install lugos-a2a lugos-core
+pip install lugos-a2a@git+https://github.com/belenos-org/lugos#subdirectory=python/a2a \
+  lugos-core@git+https://github.com/belenos-org/lugos#subdirectory=python/core
 ```
 
 It needs Python 3.11 or later and depends on `lugos-core` only. It starts no timer and makes no network call but through the caller's transport.
