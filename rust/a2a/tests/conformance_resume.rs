@@ -174,7 +174,8 @@ fn recorded_requests(outgoing: &Value) -> Vec<Value> {
 /// FR-RPP11: given the run the reference interrupted on an A2A INPUT_REQUIRED, its approval records,
 /// and the same record with a tampered carry, when Rust resumes each through lugos-hitl's desk, then
 /// the events, final record and outgoing requests equal the reference's, and the tampered carry
-/// gives tool_failed with nothing run but the card request
+/// gives tool_failed with nothing run but the card request; resumed against a remote that asks
+/// again, the new carry holds the next round, 2, on the same task
 #[test]
 fn resumes_the_reference_run() {
     let outgoing = read("outgoing.json");
@@ -203,4 +204,25 @@ fn resumes_the_reference_run() {
         canonical(&tampered["finalRecord"])
     );
     assert_eq!(refused.requests, recorded_requests(&tampered["outgoing"]));
+
+    // The same resume against a remote that asks again on the task: the new carry is the next
+    // round of the stored one, as the reference's FR-A2A8 has round 1 then 2 in the carries.
+    let stored = &read("record.json")["state"]["approvals"][0]["carry"];
+    let mut asking = outgoing.clone();
+    let again = json!({ "jsonrpc": "2.0", "id": 1, "result": { "task": {
+        "id": stored["taskId"], "contextId": stored["contextId"],
+        "status": { "state": "TASK_STATE_INPUT_REQUIRED", "message": {
+            "messageId": "agent-message-2", "role": "ROLE_AGENT",
+            "parts": [{ "text": "Which day?" }],
+        } },
+    } } });
+    asking[1]["response"]["body"] = Value::String(again.to_string());
+    let asked = second_process(read("record.json"), &asking);
+    assert_eq!(asked.requests, recorded_requests(&outgoing));
+    let state =
+        serde_json::to_value(asked.record.expect("a record")).expect("JSON")["state"].clone();
+    assert_eq!(
+        state["approvals"][0]["carry"],
+        json!({ "taskId": stored["taskId"], "contextId": stored["contextId"], "round": 2 })
+    );
 }
