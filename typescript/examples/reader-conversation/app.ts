@@ -157,3 +157,11 @@ export function readerApp(agent: Agent<unknown>, options: ReaderAppOptions) {
     }),
   )
 }
+
+/**
+ * The `listen` options of a deployed reader app: `readerApp(agent, options).listen(READER_LISTEN)`.
+ * Elysia's Bun adapter closes a connection idle for 30 s (`Bun.serve`'s own default is 10 s), and a
+ * run's stream is silent while a model call or a tool call runs, so the close would abort the run.
+ * `idleTimeout` is in seconds: 255 is Bun's maximum, and 0 turns the timeout off.
+ */
+export const READER_LISTEN = { port: 3000, idleTimeout: 255 }

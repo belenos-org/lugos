@@ -186,6 +186,7 @@ An ask that a tool returns from `execute` with `toolElicitation(elicitation, car
 ## Deployment notes
 
 - **A proxy must not buffer the response**: configure it to pass `text/event-stream` through as it arrives. The handler sends no keep-alive comments.
+- **The server's idle timeout cuts a silent stream, and the cut aborts the run.** The handler sends no keep-alive comment and ties the run to `request.signal`, so when a stream stays silent longer than the server's idle timeout (a slow model call or tool call), the server closes the connection and the run stops as aborted. `Bun.serve` closes an idle connection after 10 s by default, and Elysia's `listen` after 30 s (its Bun adapter passes `idleTimeout: 30`). Set `idleTimeout` above the longest silent gap of a run, in seconds: `Bun.serve({ fetch: handle, idleTimeout: 255 })`, or `app.listen({ port: 3000, idleTimeout: 255 })` with Elysia; 255 is Bun's maximum and 0 turns the timeout off. Other servers have a setting of their own.
 - **The request body size limit is the server's configuration**: the handler reads whatever body the server hands it.
 
 ## Non-goals

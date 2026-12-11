@@ -88,7 +88,7 @@ The research found:
 
 ### 4. SSE framing and a framework-agnostic handler
 
-- **Framing is written in lugos:** each event is one frame, `data: ` + `JSON.stringify(event)` + `\n\n`. `JSON.stringify` escapes line breaks, so a delta containing `\n\n` cannot split a frame. No keep-alive comment is sent: it needs a timer, and the probe showed that Elysia keeps a silent stream open. The README notes that a proxy must not buffer the response, and that the request body size limit is the server's configuration (D-2).
+- **Framing is written in lugos:** each event is one frame, `data: ` + `JSON.stringify(event)` + `\n\n`. `JSON.stringify` escapes line breaks, so a delta containing `\n\n` cannot split a frame. No keep-alive comment is sent: it needs a timer, ~~and the probe showed that Elysia keeps a silent stream open~~ and the server's idle timeout is the caller's setting ([amendment of 2026-12-11](#amendment-2026-12-11-runtime-idle-timeouts)). The README notes that a proxy must not buffer the response, and that the request body size limit is the server's configuration (D-2).
 - **`aguiHandler(options)`** in `@lugos/ag-ui` returns `(request: Request) => Promise<Response>`, usable by any Web-standard server:
 
   ```ts
@@ -284,3 +284,9 @@ Each has a recommended default that this ADR already supports.
   - `@a2ui/agent` 0.x may change between pins; the oracle is pinned exactly and confined to `*.oracle.test.ts` files. Whether it accepts a catalogue written for lugos is checked first in the A2UI task; if not, that task stops and reports.
   - AG-UI's A2UI carrier convention is not normative; it is isolated in `a2uiActivity`.
   - A resumed run that the client abandoned still runs to its end and spends its budget; its budget limits still apply.
+
+## Amendment 2026-12-11: runtime idle timeouts
+
+Recorded with the follow-up `lugos-9tm.9` of the review of 11 December 2026 (finding services-ts-01). The probe of §3 saw Elysia keep a silent stream open for 12 s, and §4 concluded that no keep-alive was needed. That holds only below the runtime's idle timeout: `Bun.serve` closes a connection idle for 10 s by default, and Elysia's Bun adapter passes `idleTimeout: 30` (Elysia 1.4.32, `dist/adapter/bun/index.mjs`), so a stream silent for 30 s is closed. The handler ties the run to `request.signal`, so the close aborts the run. The review measured both: a run cut at 10 s under `Bun.serve` and at about 32 s under Elysia's `listen`, each with `aborted=true`.
+
+The decision of §4 stands: no keep-alive timer in lugos, since a timer would start one in every handler and the idle timeout is the server's configuration, as the body size limit is (D-2). The `@lugos/ag-ui` and `@lugos/elysia` READMEs name both defaults under *Deployment notes* and show the setting (`Bun.serve({ fetch, idleTimeout })`, `app.listen({ port, idleTimeout })`), and the reader-conversation example sets it. A heartbeat whose ticker the caller supplies stays deferred, with the keep-alive comments of *Consequences*.
