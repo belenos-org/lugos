@@ -9,7 +9,8 @@
 // tracer of this file, the redacted and compacted messages by `@lugos/context`, the sealed store
 // opened by `encrypted`, the cache keys by `cachedModel`, the run cases by resuming them, the
 // evals cases by `caseFromRun` and the judge prompts rendered here by hand (M21 T2b).
-// This file is new after the pin `311895a3`.
+// The fixtures name the pin `scripts/conformance/fixtures.ts` names (`PIN`), so that a pin move
+// changes only their pin (M21 T14). This file is new after the pin `311895a3`.
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -45,13 +46,14 @@ import { fakeModel, fixedClock, memoryConversationStore, sequentialIds } from '@
 import type { Span, Tracer } from '@opentelemetry/api'
 import { describe, expect, it } from 'vitest'
 import { canonicalize } from '../../conformance/canonical.ts'
+import { PIN } from '../../conformance/fixtures.ts'
 import { agentOf, type MediaRun, PNG } from '../../conformance/media/support.ts'
 import { MEDIA_CASES, mediaPortFixtures } from '../../conformance/media.ts'
 import { resumeRecord } from '../../conformance/runs.ts'
 
 const root = join(import.meta.dirname, '../../..')
 const MEDIA = 'conformance/fixtures/media'
-const files = await mediaPortFixtures(root, '311895a3')
+const files = await mediaPortFixtures(root, PIN)
 const read = (name: string) => readFileSync(join(root, MEDIA, name), 'utf8')
 /** A fixture as the generator writes it, after checking the file on disk holds the same bytes. */
 function fixture(name: string) {
@@ -85,7 +87,7 @@ describe('the media fixtures of the port wave (M21 T2)', () => {
         ...runFiles.map((name) => `${MEDIA}/runs/user-image/${name}`),
       ].sort(),
     )
-    expect([...(await mediaPortFixtures(root, '311895a3'))]).toEqual([...files])
+    expect([...(await mediaPortFixtures(root, PIN))]).toEqual([...files])
     for (const [path, text] of files) {
       expect(readFileSync(join(root, path), 'utf8'), path).toBe(text)
       if (!path.endsWith('.json') || path.includes('/runs/')) continue
@@ -93,7 +95,7 @@ describe('the media fixtures of the port wave (M21 T2)', () => {
       expect(JSON.parse(text), path).toMatchObject({
         fixture: name === 'cache-keys' ? 'cache-keys' : `media-${name}`,
         version: 1,
-        pin: '311895a3',
+        pin: PIN,
       })
     }
   })
