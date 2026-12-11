@@ -3,7 +3,8 @@
 //! The URL reader (ADR 0027, section 5): the WHATWG reading of an `http:` or `https:` URL and its
 //! serialisation, with `std` alone. Same rule as lugos-core content.rs (M21), and the same
 //! serialisation as lugos-a2a's url.rs (`name_text`, `ipv6_text`, `encoded`, `userinfo_text`,
-//! `path_text`, M22 T9); change them together. The verdicts and the URLs sent follow
+//! `path_text`, `rest_text`, M22 T9); change them together: lugos-a2a's
+//! `tests/unit_url_copies.rs` fails when they differ. The verdicts and the URLs sent follow
 //! `conformance/fixtures/urls/urls.json`, the reference's, except D-55's two classes: a host that is
 //! not ASCII or has an `xn--` label after percent-decoding, and a scheme other than `http` and
 //! `https`, both refused.

@@ -6,8 +6,9 @@
 //!
 //! Same rule as lugos-core `content.rs` (M21): `domain`, `ipv4_number`, `percent_decode`,
 //! `ipv6_address` and `ipv6_pieces` are copies of the core's; change both together. The
-//! serialisation (`name_text`, `ipv6_text`, `encoded`, `userinfo_text`, `path_text`) is copied in
-//! lugos-mcp's url.rs (M22 T9); change both together. The scheme is widened from `https` to
+//! serialisation (`name_text`, `ipv6_text`, `encoded`, `userinfo_text`, `path_text`, `rest_text`)
+//! is copied in lugos-mcp's url.rs (M22 T9); change both together: `tests/unit_url_copies.rs`
+//! fails when they differ. The scheme is widened from `https` to
 //! `http` and `https`. Divergence D-55 comes first: a scheme other than
 //! `http` or `https`, and a host that is not ASCII or has a label beginning `xn--` in any case
 //! after percent-decoding, are refused before anything else is read.
@@ -106,13 +107,11 @@ pub(crate) fn read(url: &str) -> Result<Url, Refused> {
     let origin = format!("{scheme}://{host}{port}");
     let at = userinfo_text(userinfo);
     let split = tail.find(['?', '#']).unwrap_or(tail.len());
-    let rest = &tail[split..];
-    let (query, fragment) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
     Ok(Url {
         prefix: format!("{scheme}://{at}{host}{port}"),
         origin,
         path: path_text(&tail[..split]),
-        rest: format!("{}{}", encoded(query, " \"#<>'"), encoded(fragment, " \"<>`")),
+        rest: rest_text(&tail[split..]),
     })
 }
 
@@ -144,7 +143,7 @@ fn userinfo_text(userinfo: &str) -> String {
     if text.is_empty() { text } else { format!("{text}@") }
 }
 
-/// A path as WHATWG serialises it: `\\` read as `/`, the dot segments `.` and `..` (also
+/// A path as WHATWG serialises it: `\` read as `/`, the dot segments `.` and `..` (also
 /// percent-encoded) removed, each other segment encoded.
 fn path_text(path: &str) -> String {
     let segments: Vec<&str> = path.get(1..).unwrap_or_default().split(['/', '\\']).collect();
@@ -163,6 +162,12 @@ fn path_text(path: &str) -> String {
         kept.push(encoded(segment, " \"#<>?^`{}"));
     }
     format!("/{}", kept.join("/"))
+}
+
+/// The query and the fragment, each with its `?` or `#`, encoded as WHATWG encodes them.
+fn rest_text(rest: &str) -> String {
+    let (query, fragment) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
+    format!("{}{}", encoded(query, " \"#<>'"), encoded(fragment, " \"<>`"))
 }
 
 /// A name lower-cased, or an IPv4 address in dotted decimal; `domain` has accepted it.
