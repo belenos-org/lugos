@@ -18,9 +18,9 @@ class RunHandle:
     iterates, awaiting `result` drains the stream itself. A second iteration, or one after
     `result` claimed the stream, raises `LugosError` `run_consumed`. Closing the iteration before
     the run ended (`aclose()`) aborts the run; cancelling the consumer's task fires the tools'
-    signal and raises `CancelledError` to it. Each read of `result` gives a new future: cancelling
-    one (`asyncio.wait_for`, `asyncio.timeout`) aborts the run, and a later await gives the aborted
-    result.
+    signal and raises `CancelledError` to it. Until the run ends, each read of `result` gives a new
+    future: cancelling one (`asyncio.wait_for`, `asyncio.timeout`) aborts the run, and a later
+    await gives the aborted result.
     """
 
     def __init__(self, source: AsyncGenerator[AgentEvent, None], stop: Callable[[], None]) -> None:
@@ -72,22 +72,27 @@ class RunHandle:
     def result(self) -> "asyncio.Future[RunResult]":
         """The run's result, folded from its events; awaiting it runs the rest of the run.
 
-        Every read gives a new future that the one shared drain settles, so cancelling a waiter
-        aborts the run without losing its result.
+        Until the run ends, every read gives a new future that the one shared drain settles, so
+        cancelling a waiter aborts the run without losing its result; once it ended, every read
+        gives the same settled future.
         """
         if self._result is None:
             if self._consumer is None:
                 self._consumer = "result"
             self._result = asyncio.ensure_future(self._drain(self._consumer == "iterator"))
         drain = self._result
+        if drain.done():
+            # Ended: the drain is settled and nobody can cancel it any more.
+            return drain
         waiter: asyncio.Future[RunResult] = drain.get_loop().create_future()
 
         def settle(done: "asyncio.Task[RunResult]") -> None:
+            error = None if done.cancelled() else done.exception()
             if waiter.done():
                 return
             if done.cancelled():
                 waiter.cancel()
-            elif (error := done.exception()) is not None:
+            elif error is not None:
                 waiter.set_exception(error)
             else:
                 waiter.set_result(done.result())

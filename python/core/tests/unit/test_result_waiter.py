@@ -18,7 +18,7 @@ from lugos.core import (
     TextDeltaPart,
     define_agent,
 )
-from lugos.testing import OfflineAsyncTestCase
+from lugos.testing import OfflineAsyncTestCase, OfflineTestCase
 
 from ..support.scripted_model import FixedClock, SequentialIds
 
@@ -95,3 +95,34 @@ class ResultWaiterTest(OfflineAsyncTestCase):
         with self.assertRaises(asyncio.CancelledError):
             await waiters
         self.assertEqual((await asyncio.wait_for(run.result, 1)).stop_reason, "aborted")
+
+    async def test_a_read_after_the_end_is_settled(self) -> None:
+        """Given a run whose result was awaited, when `result` is read again, then the future is
+        already settled with the same result
+        """
+        run = stalled_run(StallingModel())
+        with self.assertRaises(TimeoutError):
+            await asyncio.wait_for(run.result, 0.05)
+        first = await asyncio.wait_for(run.result, 1)
+        again = run.result
+        self.assertTrue(again.done())
+        self.assertIs(again.result(), first)
+
+
+class ResultAfterTheLoopTest(OfflineTestCase):
+    """`result` read once the event loop that ran the run has closed."""
+
+    def test_a_read_after_the_loop_closed(self) -> None:
+        """Given a run awaited under `asyncio.run`, when `result` is read after the loop closed,
+        then it gives the settled result instead of raising
+        """
+        run: list[RunHandle] = []
+
+        async def main() -> str | None:
+            run.append(stalled_run(StallingModel()))
+            with self.assertRaises(TimeoutError):
+                await asyncio.wait_for(run[0].result, 0.05)
+            return (await run[0].result).stop_reason
+
+        self.assertEqual(asyncio.run(main()), "aborted")
+        self.assertEqual(run[0].result.result().stop_reason, "aborted")
