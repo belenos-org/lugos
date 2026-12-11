@@ -146,3 +146,25 @@ changed.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-RPP15 | gates | `scripts/test/m22-evidence.test.ts` (`FR-RPP15:`) | the guides' Rust sections, `rust/README.md`'s abort note for the MCP tool call, and its non-goal still saying that protocols (other than MCP and A2A) have no Rust implementation | `699d0336` | `toEqual` on the real documents' problems: `[]` against "rust/README.md: says that protocols have no Rust implementation", "rust/README.md: the abort note does not cover the MCP tool call", "docs/guides/mcp.md: no Rust section" and "docs/guides/a2a.md: no Rust section" |
+
+## Exit evidence (T7, `lugos-lpi.3.7`)
+
+FR-RPP13's gate half: the crates' own tests (T4, T5) prove that every public future is `Send`;
+`check-usage` and `check-api --rust` ran on the crates from their first commit, but no gate test
+carried FR-RPP13, so its seam `m22-evidence.test.ts` gained one. It ran with `bun test
+scripts/test/m22-evidence.test.ts -t FR-RPP13` in the pinned Bun image, with the test's
+`apiProblems` as a stub returning `[]` before its body was written.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP13 | gates | `scripts/test/m22-evidence.test.ts` (`FR-RPP13:`) | `apiProblems` of the test as a stub (`[]`): each protocol crate's snapshot, its re-exported items read by `checkRustUsage`, the four moved items in `rust/api/core.txt` and their re-exports in `rust/api/provider-http.txt` | `973cf3fe` | `toEqual` on the planted tree (an `McpUnused` no usage test uses, no `rust/api/a2a.txt`, core and provider-http snapshots without `HttpTransport`): `[]` against the four problems naming each |
+
+FR-RPP14 has one row, `lugos-a2a`'s (T5). `lugos-mcp`'s coverage is held by `rs-test` on 1.85.1,
+with `mcp` in `RS_COVERED` from the commit that created the crate (T4), and has passed its
+thresholds (90 % of lines, 85 % of regions) at every M22 commit since; no first red of it was
+observed, because no test was written to raise it, so none is recorded here. The record holds
+what was observed, nothing reconstructed.
+
+With M22's status set to *in exit*, `FR-RPP16:` failed before the row above was written, on its
+`toEqual`: `[]` against `docs/context/usage/m22-red-evidence.md: no row for FR-RPP13 (gates)`, the
+only criterion and language without a row; with it, the record is complete.

@@ -46,6 +46,7 @@ import {
   readWindow,
   WINDOW_FILE,
 } from '../lib/pin.ts'
+import { type CrateCoverage, checkRustUsage } from '../lib/usage-rust.ts'
 
 const read = (path: string) => readFileSync(join(REPOSITORY, path), 'utf8')
 const exists = (path: string) => existsSync(join(REPOSITORY, path))
@@ -805,6 +806,98 @@ describe('the Rust protocol documents', () => {
     expect(protocolDocumentProblems({ ...real, 'docs/guides/a2a.md': vague })).toEqual([
       'docs/guides/a2a.md: the Rust section does not link rust/a2a/README.md',
       'docs/guides/a2a.md: the Rust section does not name connect_a2a',
+    ])
+  })
+})
+
+/** The four items T3 moved to the core, as `rust/api/core.txt` declares them (ADR 0027 §2). */
+const MOVED_ITEMS = [
+  'pub type lugos_core::HttpBody = ',
+  'pub struct lugos_core::HttpRequest { … }',
+  'pub struct lugos_core::HttpResponse { … }',
+  'pub trait lugos_core::HttpTransport: ',
+] as const
+
+/** What `apiProblems` reads: a snapshot's text (or `null`) and the Rust usage check's coverage. */
+type ApiTree = {
+  readonly snapshot: (crate: string) => string | null
+  readonly coverage: readonly CrateCoverage[]
+}
+
+/**
+ * The problems of the public items under FR-RPP13: a protocol crate without its snapshot, an item
+ * one of them re-exports that no usage test uses and no exclusion names, a moved item the core's
+ * snapshot does not declare, and one provider-http's does not re-export.
+ */
+function apiProblems(tree: ApiTree): string[] {
+  const problems: string[] = []
+  for (const crate of ['mcp', 'a2a']) {
+    if (tree.snapshot(crate) === null) problems.push(`rust/api/${crate}.txt: no snapshot`)
+    const row = tree.coverage.find((entry) => entry.crate === `lugos-${crate}`)
+    if (row === undefined) problems.push(`lugos-${crate}: not read by check-usage`)
+    for (const item of row?.missing ?? []) {
+      problems.push(`lugos-${crate}: ${item} is used by no usage test and not excluded`)
+    }
+  }
+  const core = tree.snapshot('core') ?? ''
+  const provider = tree.snapshot('provider-http') ?? ''
+  for (const item of MOVED_ITEMS) {
+    const name = /lugos_core::(\w+)/.exec(item)?.[1] ?? ''
+    if (!core.split('\n').some((line) => line.startsWith(item))) {
+      problems.push(`rust/api/core.txt: does not declare ${name}`)
+    }
+    if (!provider.split('\n').includes(`pub use lugos_provider_http::${name}`)) {
+      problems.push(`rust/api/provider-http.txt: does not re-export ${name}`)
+    }
+  }
+  return problems
+}
+
+describe('the Rust protocol public items', () => {
+  let root = ''
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  it('FR-RPP13: given the public items of lugos-mcp and lugos-a2a and the four items moved to the core, when check-usage and check-api --rust read them, then each re-exported item is used by a usage test or excluded with a reason, each crate has its snapshot, the core declares the four items and provider-http re-exports them; a planted unused item, a missing snapshot and a missing moved item fail, each named', () => {
+    const snapshot = (crate: string) => {
+      const path = `rust/api/${crate}.txt`
+      return exists(path) ? read(path) : null
+    }
+    const real = checkRustUsage(REPOSITORY)
+    expect(apiProblems({ snapshot, coverage: real.coverage })).toEqual([])
+
+    // Planted: a crate whose lib.rs re-exports an item no usage test uses, the a2a snapshot gone,
+    // and core and provider-http snapshots without HttpTransport.
+    root = mkdtempSync(join(tmpdir(), 'lugos-rust-wave4-api-'))
+    const put = (path: string, content: string) => {
+      mkdirSync(join(root, path, '..'), { recursive: true })
+      writeFileSync(join(root, path), content)
+    }
+    put('rust/mcp/Cargo.toml', '[package]\nname = "lugos-mcp"\n')
+    put('rust/mcp/src/lib.rs', 'pub use runtime::connect::{connect_mcp, McpUnused};\n')
+    put('rust/mcp/tests/usage_connect.rs', 'use lugos_mcp::connect_mcp;\nfn f() { connect_mcp; }\n')
+    put('rust/a2a/Cargo.toml', '[package]\nname = "lugos-a2a"\n')
+    put('rust/a2a/src/lib.rs', 'pub use runtime::connect::connect_a2a;\n')
+    put('rust/a2a/tests/usage_connect.rs', 'use lugos_a2a::connect_a2a;\nfn f() { connect_a2a; }\n')
+    const planted = checkRustUsage(root)
+    expect(planted.problems).toEqual([
+      'rust/mcp/src/lib.rs: lugos-mcp re-exports McpUnused, which no Rust usage test uses and rust/mcp/tests/usage/exclusions.json does not exclude with a reason',
+    ])
+    const without = (text: string, needle: string) =>
+      text
+        .split('\n')
+        .filter((line) => !line.includes(needle))
+        .join('\n')
+    const plantedSnapshot = (crate: string) =>
+      crate === 'a2a'
+        ? null
+        : crate === 'core' || crate === 'provider-http'
+          ? without(snapshot(crate) ?? '', 'HttpTransport')
+          : snapshot(crate)
+    expect(apiProblems({ snapshot: plantedSnapshot, coverage: planted.coverage })).toEqual([
+      'lugos-mcp: McpUnused is used by no usage test and not excluded',
+      'rust/api/a2a.txt: no snapshot',
+      'rust/api/core.txt: does not declare HttpTransport',
+      'rust/api/provider-http.txt: does not re-export HttpTransport',
     ])
   })
 })
