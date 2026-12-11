@@ -9,7 +9,7 @@ build-backend = "uv_build"
 
 [project]
 name = "lugos-mcp"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "The tools of an MCP 2026-07-28 server as lugos tools, over the caller's HTTP transport."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,7 +28,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
   "Typing :: Typed",
 ]
-dependencies = ["lugos-core>=0.1.0,<0.2", "lugos-hitl>=0.1.0,<0.2"]
+dependencies = ["lugos-core>=0.2.0.dev0,<0.3", "lugos-hitl>=0.2.0.dev0,<0.3"]
 
 [project.urls]
 Homepage = "https://github.com/belenos-org/lugos"

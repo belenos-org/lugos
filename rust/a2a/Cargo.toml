@@ -13,13 +13,13 @@ repository.workspace = true
 include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
 
 [dependencies]
-lugos-core = { path = "../core", version = "0.1.1" }
+lugos-core = { path = "../core", version = "0.2.0-dev" }
 serde_json = { workspace = true }
 futures = { workspace = true }
 
 [dev-dependencies]
-lugos-hitl = { path = "../hitl", version = "0.1.1" }
-lugos-testing = { path = "../testing", version = "0.1.1" }
+lugos-hitl = { path = "../hitl", version = "0.2.0-dev" }
+lugos-testing = { path = "../testing", version = "0.2.0-dev" }
 serde = { workspace = true }
 futures = { workspace = true, features = ["executor"] }
 

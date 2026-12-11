@@ -10,7 +10,7 @@ resolver = "3"
 members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "mcp", "a2a"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0-dev"
 edition = "2024"
 license = "CECILL-C"
 repository = "https://github.com/belenos-org/lugos"

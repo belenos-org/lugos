@@ -8,7 +8,7 @@ build-backend = "uv_build"
 
 [project]
 name = "lugos-core"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "The core of lugos: agents, runs and their events."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -2,9 +2,9 @@
 
 The `lugos-*` crates on crates.io share one version, through `[workspace.package]` ([versioning](../docs/versioning.md#python-and-rust)). Each section names the conformance pin the version follows and its parity counts, as [ADR 0023](../docs/decisions/0023-multi-language-release-policy.md) §2 asks; between releases the repository carries the next version's pre-release, which is not on crates.io. Each crate's README lists what breaks since the last release; `cargo semver-checks` runs against it before a release ([releasing](../docs/releasing.md#rust-cratesio)).
 
-## Unreleased (next: 0.2.0)
+## 0.2.0-dev (unreleased, next: 0.2.0)
 
-The repository still numbers the crates 0.1.1, although its code is ahead of the registry's 0.1.1: the move to `0.2.0-dev` waits for the maintainer's leave to amend `scripts/test/sbom-ports.test.ts`, which the pin record covers, so that it reads the Python version from the manifests and accepts a pre-release workspace version (`lugos-9tm.12`).
+The repository numbers the crates `0.2.0-dev`, a pre-release that is not on crates.io, so that no build of the tree passes for the registry's last release (`lugos-9tm.12`).
 
 Follows the reference at `e05aa52f`; 878 of 916 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-7, D-10, D-34, D-35, D-36, D-49 and D-53 ([compatibility](../docs/compatibility.md)).
 

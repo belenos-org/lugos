@@ -8,9 +8,30 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "api/testing.d.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/core/test/acceptance/history-budget.test.ts": [
       {
         "task": "lugos-9tm.17",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/evals/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/governance/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
@@ -89,6 +110,13 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "packages/otel/test/acceptance/run-handle-contract.test.ts": [
+      {
+        "task": "lugos-9tm.16",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/otel/test/acceptance/tool-name-cardinality.test.ts": [
       {
         "task": "lugos-9tm.6",
@@ -138,34 +166,6 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "scripts/test/conformance/events.test.ts": [
-      {
-        "task": "lugos-9tm.17",
-        "date": "11 Dec",
-        "decision": "Maintainer: lugos-9tm reference window"
-      }
-    ],
-    "scripts/test/m21-evidence.test.ts": [
-      {
-        "task": "lugos-9tm.1",
-        "date": "11 Dec",
-        "decision": "Maintainer: lugos-9tm reference window"
-      }
-    ],
-    "scripts/test/m22-evidence.test.ts": [
-      {
-        "task": "lugos-9tm.1",
-        "date": "11 Dec",
-        "decision": "Maintainer: lugos-9tm reference window"
-      }
-    ],
-    "api/testing.d.ts": [
-      {
-        "task": "lugos-9tm.16",
-        "date": "11 Dec",
-        "decision": "Maintainer: lugos-9tm reference window"
-      }
-    ],
     "packages/testing/src/contracts.ts": [
       {
         "task": "lugos-9tm.16",
@@ -194,32 +194,39 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "packages/otel/test/acceptance/run-handle-contract.test.ts": [
+    "scripts/test/conformance/events.test.ts": [
+      {
+        "task": "lugos-9tm.17",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "scripts/test/m20-evidence.test.ts": [
       {
         "task": "lugos-9tm.16",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "packages/governance/test/acceptance/run-handle-contract.test.ts": [
+    "scripts/test/m21-evidence.test.ts": [
       {
-        "task": "lugos-9tm.16",
+        "task": "lugos-9tm.1",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "packages/evals/test/acceptance/run-handle-contract.test.ts": [
+    "scripts/test/m22-evidence.test.ts": [
       {
-        "task": "lugos-9tm.16",
+        "task": "lugos-9tm.1",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "scripts/test/size.test.ts": [
+    "scripts/test/sbom-ports.test.ts": [
       {
-        "task": "lugos-9tm.16",
+        "task": "lugos-9tm.12",
         "date": "11 Dec",
-        "decision": "Maintainer: lugos-9tm reference window"
+        "decision": "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire"
       }
     ],
     "scripts/test/size-languages.test.ts": [
@@ -229,7 +236,7 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
-    "scripts/test/m20-evidence.test.ts": [
+    "scripts/test/size.test.ts": [
       {
         "task": "lugos-9tm.16",
         "date": "11 Dec",
