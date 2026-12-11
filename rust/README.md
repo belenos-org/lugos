@@ -34,7 +34,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 
 ## Install
 
-The crates released at 0.1.1 are on crates.io and are added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. `lugos-mcp` and `lugos-a2a` are not published yet: they install from this repository (`cargo add --git https://github.com/belenos-org/lugos lugos-mcp`, and likewise `lugos-a2a`). The crates are versioned together: take the same version of each.
+Take every lugos crate from one source, never some from crates.io and others from this repository: two copies of `lugos-core` are two different crates, whose types (`Tool`, `HttpTransport`, `RunInput`) do not unify, and the build fails with "multiple different versions of crate `lugos_core`". The crates released at 0.1.1 are on crates.io and are added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. `lugos-mcp` and `lugos-a2a` are not published yet, and the repository's code is ahead of 0.1.1 ([CHANGELOG](CHANGELOG.md)): to use them, or that code, take every lugos crate from the repository, for example `cargo add --git https://github.com/belenos-org/lugos lugos-core lugos-testing lugos-mcp lugos-a2a`. The crates are versioned together: take the same version of each.
 
 ## Example
 

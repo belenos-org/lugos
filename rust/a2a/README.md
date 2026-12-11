@@ -15,7 +15,7 @@
 
 ## Install
 
-Not published yet: `cargo add --git https://github.com/belenos-org/lugos lugos-a2a`, with `lugos-core` from the same repository. It needs Rust 1.85 or later and depends on `lugos-core`, `serde_json` and `futures` only, with no async runtime.
+Not published yet: `cargo add --git https://github.com/belenos-org/lugos lugos-a2a lugos-core`, so that `lugos-core` comes from the same repository. It needs Rust 1.85 or later and depends on `lugos-core`, `serde_json` and `futures` only, with no async runtime.
 
 ## Example
 
