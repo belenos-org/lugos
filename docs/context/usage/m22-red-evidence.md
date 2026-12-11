@@ -53,3 +53,15 @@ provider-http's, whose `HttpResponse` `Debug` wrote no field.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-RPP4 | rust | `rust/provider-http/tests/unit_transport_path.rs` (`FR-RPP4:`, `fr_rpp4_both_paths_name_one_trait`) | the move: `lugos_core`'s four items a stub copy, provider-http's own items still in `transport/http.rs` | `1ad8816f` | `assert_eq!` on `TypeId::of::<dyn lugos_core::HttpTransport>()` against `TypeId::of::<dyn lugos_provider_http::HttpTransport>()`: two different ids; then, against the same stub, `fr_rpp4_a_transport_of_either_path_drives_the_provider` did not compile (E0277: `Scripted` does not implement `lugos_core::HttpTransport`, `CoreSide` not `lugos_provider_http::HttpTransport`; E0308: `Arc<dyn lugos_core::HttpTransport>` where `Arc<dyn lugos_provider_http::HttpTransport>` is expected); the core's `rust/core/tests/unit_http_port.rs` (`FR-RPP4:`) failed its `assert_eq!` on the response's `Debug`: `"HttpResponse { .. }"` against `"HttpResponse { status: 200, headers: [(\"content-type\", \"text/plain\")], .. }"` |
+
+## The URL fixture (T2, `lugos-lpi.3.2`)
+
+The oracle of the Rust ports' URL readers (ADR 0027 §5 and §11, D-55):
+`conformance/fixtures/urls/urls.json`, written by `scripts/conformance/urls.ts` from the
+reference's `connectMcp` and `connectA2a`. The test ran with `bun test
+scripts/test/conformance/urls.test.ts` in the pinned Bun image, before the fixture was written and
+with the generator's functions as stubs.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP5 | gates | `scripts/test/conformance/urls.test.ts` (`FR-RPP5:`) | the fixture, and `urlsFile`, `urlsProblems` and `d55Classes` of `scripts/conformance/urls.ts` as stubs (no case, `[]`, `[]`) | `1ad8816f` | `toBe` on the fixture's existence: `false` against `true`; the other three tests failed on `toContain` (`http://[0:0:0:0:0:0:0:1]:8080/mcp` in `[]`), `toBeDefined` (`http://bücher.de/`) and, for the planted case, a `TypeError` on the missing case; that last test was then observed red on its assertion with the real cases and `urlsProblems` mutated to return `[]`: `toEqual` of `[]` against the three problems naming the planted cases "an IPv4 address in two parts" (parse), "an invalid Punycode host" (mcp) and "an http URL with its default port" (a2a endpoint) |

@@ -4,7 +4,8 @@
 // spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences, durable
 // runs, the wave-2 fixtures of `wave2/`, the wave-3 fixtures of `wave3/`, the wave-4 fixtures of
 // `wave4/`, M20's media records of `media.ts` and the port wave's media fixtures beside them,
-// M21 T2), as the reference generates them. `generate.ts` writes them or compares them. While the
+// M21 T2, and the URL fixture of the Rust protocol ports, `urls.ts`, M22 T2), as the reference
+// generates them. `generate.ts` writes them or compares them. While the
 // pin window is open, the spec suite stays the pin's (ADR 0020 §1).
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
@@ -17,6 +18,7 @@ import { runFixtures } from './runs.ts'
 import { SCENARIOS } from './scenarios/index.ts'
 import { RUN_SCENARIOS } from './scenarios/runs.ts'
 import { buildPinnedSuite } from './spec-suite.ts'
+import { URLS, urlsDiskProblems, urlsFile } from './urls.ts'
 import { WAVE2_ABSENT_OR_NULL, WAVE2_WIRE_TYPES, wave2Fixtures } from './wave2/index.ts'
 import { wave3Fixtures, wave3Problems } from './wave3/index.ts'
 import { wave4Fixtures, wave4Problems } from './wave4/index.ts'
@@ -72,6 +74,7 @@ export async function generateFiles(at: Root): Promise<Map<string, string>> {
   for (const [path, text] of await wave4Fixtures(root, PIN)) files.set(path, text)
   for (const [path, text] of await mediaFixtures()) files.set(path, text)
   for (const [path, text] of await mediaPortFixtures(root, PIN)) files.set(path, text)
+  files.set(URLS, jsonFile(await urlsFile(PIN)))
   return files
 }
 
@@ -105,6 +108,8 @@ export async function compareFiles(at: Root, files: Map<string, string>): Promis
   problems.push(...(await wave3Problems(root)))
   // The wave-4 files on disk, judged again by the reference and the scenarios' checks (ADR 0024, section 7).
   problems.push(...(await wave4Problems(root)))
+  // The URL fixture on disk, judged again case by case by the reference (ADR 0027 §5, FR-RPP5).
+  problems.push(...(await urlsDiskProblems(root)))
   return problems
 }
 
