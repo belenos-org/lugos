@@ -12,6 +12,8 @@ Follows the reference at `8d210979`; 1055 of 1062 reference entries ported ([par
 - **Added: images, files and tool content** (milestone M21, [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)): `lugos.core` gains `ImagePart`, `FilePart`, `Attached`, `ContentPart`, `RunInput`, `ToolContent`, `tool_content`, `is_tool_content` and `MEDIA_TOKENS`; a run, its record and the provider's bodies carry them. Python 0.1.0 refuses a record that holds them.
 - **Added: time limits** (`lugos-9tm.8`): `timeout_signal` in `lugos.core`; a `signal` for `connect_mcp` and `connect_a2a` (divergence D-57); `timeout_ms` and `idle_timeout_ms` for `http_provider`, with no default limit.
 - **Fixed** (`lugos-3ys`): `asyncio.timeout` or `asyncio.wait_for` around `run.result` cancelled the run's shared result task, so the `RunResult` and its usage were lost and the model's signal never fired. Until the run ends, each read of `result` now gives a new future: cancelling it aborts the run, and a later await gives the aborted `RunResult`; after the end, a read gives the settled result at once.
+- **Changed** (`lugos-966`): `lugos-ag-ui` answers 415 to a run or a resume whose `content-type` is not `application/json`, as `@lugos/ag-ui` now does ([ADR 0006](../docs/decisions/0006-protocols-and-elysia.md#amendment-2026-12-12-json-only-runs-and-a-neutral-router)).
+- **Added** (`lugos-xbl`): `asgi_app(serve, max_body=...)` answers 413 to a larger request body; no limit by default.
 - **Changed:** every `lugos-*` requirement must start at the distribution's own version (`scripts/lib/py-metadata.ts`), so that at `0.2.0.dev0` (`>=0.2.0.dev0,<0.3`) a package never accepts the PyPI 0.1.0 of a sibling, which lacks names it imports.
 
 ## 0.1.0 (8 to 10 December 2026)

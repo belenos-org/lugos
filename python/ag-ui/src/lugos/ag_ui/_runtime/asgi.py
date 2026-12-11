@@ -9,13 +9,14 @@ mappings of `str` to `object`, so that a server's own types, such as Starlette's
 
 import asyncio
 import contextlib
+import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
 from typing import TypeAlias
 from urllib.parse import quote
 
-from lugos.core import AbortController, HttpRequest
+from lugos.core import AbortController, HttpRequest, HttpResponse, LugosConfigError
 
-from .handler import PUMPS, Pumps, drain
+from .handler import PUMPS, Pumps, drain, refusal
 from .options import Serve
 
 Scope: TypeAlias = Mapping[str, object]
@@ -84,17 +85,55 @@ def _request(scope: Scope, body: bytes) -> HttpRequest:
     return HttpRequest(url=url, method=str(scope.get("method", "GET")), headers=headers, body=body)
 
 
-async def _body(receive: Receive) -> bytes | None:
-    """Read the request body across `http.request` messages; None when the client left first."""
+class _TooLargeError(Exception):
+    """The request body is larger than `max_body`."""
+
+
+def _declared(headers: Mapping[str, str]) -> int:
+    """Return the body size `content-length` declares; 0 when it declares none that can be read."""
+    try:
+        return int(headers.get("content-length", ""))
+    except ValueError:
+        return 0
+
+
+async def _body(receive: Receive, limit: float) -> bytes | None:
+    """Read the request body across `http.request` messages; None when the client left first.
+
+    Raises `_TooLargeError` at the first chunk past `limit` bytes.
+    """
     chunks: list[bytes] = []
+    size = 0
     while True:
         message = await receive()
         if message.get("type") == "http.disconnect":
             return None
         chunk = message.get("body", b"")
         chunks.append(chunk if isinstance(chunk, bytes) else b"")
+        size += len(chunks[-1])
+        if size > limit:
+            raise _TooLargeError
         if not message.get("more_body", False):
             return b"".join(chunks)
+
+
+async def _send_start(response: HttpResponse, send: Send) -> None:
+    """Send the status and the headers of `response`."""
+    headers = [
+        (name.lower().encode("latin-1"), value.encode("latin-1"))
+        for name, value in response.headers.items()
+    ]
+    await send({"type": "http.response.start", "status": response.status, "headers": headers})
+
+
+async def _refuse(send: Send) -> None:
+    """Answer 413, leaving the rest of the request body unread."""
+    response = refusal(413, "The request body is too large.")
+    # A send that fails is a client that left.
+    with contextlib.suppress(Exception):
+        await _send_start(response, send)
+        async for chunk in response.body:
+            await send({"type": "http.response.body", "body": chunk, "more_body": False})
 
 
 async def _lifespan(receive: Receive, send: Send, pumps: Pumps) -> None:
@@ -135,7 +174,7 @@ async def _next(body: AsyncIterator[bytes], gone: asyncio.Event) -> bytes | None
     return step.result()
 
 
-def asgi_app(serve: Serve) -> AsgiApp:
+def asgi_app(serve: Serve, *, max_body: int | None = None) -> AsgiApp:
     """Return an ASGI 3 application that serves every HTTP request with `serve`.
 
     It reads the request body across `http.request` messages, routes on the path below
@@ -144,7 +183,15 @@ def asgi_app(serve: Serve) -> AsgiApp:
     the request's signal and closes the response body, so that a new run stops and a resumed run
     goes on with its frames dropped. It answers lifespan startup and shutdown, and closes a
     websocket; any other scope type gets nothing.
+
+    `max_body` is the largest request body accepted, in bytes: a larger one gets 413 and never
+    reaches `serve`. A larger `content-length` is refused before the body is read; otherwise
+    reading stops at the first chunk past the limit. Without it lugos sets no limit, and the
+    body is buffered whole before any hook runs. Raises `LugosConfigError` unless it is a
+    positive integer.
     """
+    if max_body is not None and (type(max_body) is not int or max_body < 1):
+        raise LugosConfigError("lugos: max_body must be a positive integer.")
     pumps: Pumps = set()
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
@@ -156,7 +203,13 @@ def asgi_app(serve: Serve) -> AsgiApp:
             return await send({"type": "websocket.close"})
         if kind != "http":
             return None
-        body = await _body(receive)
+        limit = math.inf if max_body is None else max_body
+        if _declared(_headers(scope)) > limit:
+            return await _refuse(send)
+        try:
+            body = await _body(receive, limit)
+        except _TooLargeError:
+            return await _refuse(send)
         if body is None:
             return None
         client = AbortController()
@@ -170,12 +223,7 @@ def asgi_app(serve: Serve) -> AsgiApp:
                 PUMPS.reset(own)
             chunks = response.body
             try:
-                headers = [
-                    (name.lower().encode("latin-1"), value.encode("latin-1"))
-                    for name, value in response.headers.items()
-                ]
-                status = response.status
-                await send({"type": "http.response.start", "status": status, "headers": headers})
+                await _send_start(response, send)
                 while (chunk := await _next(chunks, gone)) is not None:
                     await send({"type": "http.response.body", "body": chunk, "more_body": True})
                 if not gone.is_set():

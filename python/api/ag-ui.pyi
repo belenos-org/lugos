@@ -376,8 +376,9 @@ def agui_events(*, events: Iterable[AgentEvent], thread_id: str, run_id: str, in
 def agui_handler(*, agent: RunnableAgent, start: Start, resume: Resume | None = ..., interrupts: Interrupts | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ...) -> Serve:
     """Serve `agent` over AG-UI: a request whose body is a `RunAgentInput` gets the run's events.
 
-    An invalid body gets 400; a hook's `HttpResponse` is sent as is; a hook that raises gets 500
-    with a generic text; otherwise the response streams the run's AG-UI events as SSE frames.
+    A content type other than `application/json` gets 415; an invalid body gets 400; a hook's
+    `HttpResponse` is sent as is; a hook that raises gets 500 with a generic text; otherwise the
+    response streams the run's AG-UI events as SSE frames.
 
     - `start` decides whether and how a new run starts.
     - `resume` handles a body with `resume` entries; without it, such a body gets 400. It gives
@@ -409,7 +410,7 @@ def agui_router(*, agents: Mapping[str, RunnableAgent], start: Start, approvals:
     ...
 
 # asgi_app (lugos.ag_ui._runtime.asgi)
-def asgi_app(serve: Serve) -> AsgiApp:
+def asgi_app(serve: Serve, *, max_body: int | None = ...) -> AsgiApp:
     """Return an ASGI 3 application that serves every HTTP request with `serve`.
 
     It reads the request body across `http.request` messages, routes on the path below
@@ -418,5 +419,11 @@ def asgi_app(serve: Serve) -> AsgiApp:
     the request's signal and closes the response body, so that a new run stops and a resumed run
     goes on with its frames dropped. It answers lifespan startup and shutdown, and closes a
     websocket; any other scope type gets nothing.
+
+    `max_body` is the largest request body accepted, in bytes: a larger one gets 413 and never
+    reaches `serve`. A larger `content-length` is refused before the body is read; otherwise
+    reading stops at the first chunk past the limit. Without it lugos sets no limit, and the
+    body is buffered whole before any hook runs. Raises `LugosConfigError` unless it is a
+    positive integer.
     """
     ...

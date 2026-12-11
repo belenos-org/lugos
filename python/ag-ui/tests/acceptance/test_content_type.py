@@ -93,9 +93,7 @@ class ContentTypeTest(OfflineAsyncTestCase):
                     headers = {} if value is None else {"content-type": value}
                     response, text, hooks = await post(headers, body)
                     self.assertEqual(response.status, 415)
-                    self.assertEqual(
-                        response.headers["content-type"], "text/plain; charset=utf-8"
-                    )
+                    self.assertEqual(response.headers["content-type"], "text/plain; charset=utf-8")
                     self.assertEqual(text, "The content type must be application/json.")
                     self.assertEqual(hooks, [])
 
