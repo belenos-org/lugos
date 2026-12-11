@@ -259,6 +259,9 @@ fn the_inference_instruments_follow_the_chat_spans() {
     let seconds = failed_tracer.only("chat mod").seconds();
     let failure = inference(&[("error.type", "provider_unavailable")]);
     assert_eq!(failed.of(&duration), [measured(&duration, seconds, failure)]);
+    let chat = failed_tracer.only("chat mod");
+    assert_eq!(chat.attr("error.type"), "provider_unavailable");
+    assert!(chat.error);
     assert!(
         failed
             .measured()

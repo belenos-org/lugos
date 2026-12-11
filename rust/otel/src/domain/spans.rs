@@ -100,13 +100,50 @@ pub(crate) struct TraceState {
     pub(crate) open: Vec<String>,
     /// The open chat span: its key, when it started and whether a chunk arrived.
     pub(crate) chat: Option<(String, u64, bool)>,
+    /// The model call that just ended, its `end` held until the next event: a `run.error` right
+    /// after it is the model call's own failure, as the metric fold reads it.
+    pub(crate) held: Option<Held>,
     pub(crate) tokens: (u64, u64),
 }
 
-/// Folds `event`, observed at `now` in ms: the next state and the operations to apply.
+/// The model call that just ended: its span key, attributes, end time and whether its usage is an
+/// estimate.
+#[derive(Debug, Clone)]
+pub(crate) struct Held {
+    key: String,
+    attributes: Attributes,
+    at: u64,
+    estimated: bool,
+}
+
+/// The run's own failures after a complete reply: the model call itself succeeded.
+pub(crate) const AFTER_REPLY: [&str; 4] =
+    ["tool_call_missing", "output_invalid", "run_store_failed", "lease_lost"];
+
+/// Folds `event`, observed at `now` in ms: the next state and the operations to apply. A model
+/// call that ended just before is ended first: with status ERROR and `error.type` when the event
+/// is a `run.error` that is its own failure (the reply was incomplete, or its usage is an
+/// estimate, which the core charges for a model call that failed before its `finish`, and the
+/// error is not one the run raises after a complete reply).
 pub(crate) fn spans(state: &TraceState, event: &AgentEvent, now: u64) -> (TraceState, Vec<SpanOp>) {
     let mut next = state.clone();
-    let ops = next.fold(event, now);
+    let mut ops = Vec::new();
+    if let Some(Held { key, mut attributes, at, estimated }) = next.held.take() {
+        let error = match event {
+            AgentEvent::RunError { error } => {
+                Some(error.code.clone().unwrap_or_else(|| error.name.clone()))
+            }
+            _ => None,
+        };
+        let failed = error.as_deref().is_some_and(|code| {
+            code == "model_incomplete" || (estimated && !AFTER_REPLY.contains(&code))
+        });
+        if let Some(code) = error.filter(|_| failed) {
+            attributes.insert(ERROR_TYPE.to_owned(), json!(code));
+        }
+        ops.push(SpanOp { key, op: OpKind::End { failed }, attributes, at });
+    }
+    ops.extend(next.fold(event, now));
     (next, ops)
 }
 
@@ -190,7 +227,9 @@ impl TraceState {
                         attributes.insert(name.to_owned(), json!(count));
                     }
                 }
-                vec![self.end(&key, attributes, false, now)]
+                self.open.retain(|each| *each != key);
+                self.held = Some(Held { key, attributes, at: now, estimated: usage.estimated });
+                Vec::new()
             }
             AgentEvent::ToolCall { call } => {
                 let mut attributes = self.tool(&call.name, &call.call_id);

@@ -82,6 +82,16 @@ export type TraceState = {
   /** The keys of the open spans, in the order they started. */
   readonly open: readonly string[]
   readonly chat?: { readonly key: string; readonly at: number; readonly chunked: boolean }
+  /**
+   * The model call that just ended, its `end` held until the next event: a `run.error` right after
+   * it is the model call's own failure, as the metric fold reads it.
+   */
+  readonly held?: {
+    readonly key: string
+    readonly attributes: Attributes
+    readonly at: number
+    readonly estimated: boolean
+  }
   readonly tokens: { readonly input: number; readonly output: number }
 }
 
@@ -97,8 +107,29 @@ export function traceState(
   return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
 }
 
-/** Folds one event, observed at `now` in ms. */
+/** The run's own failures after a complete reply: the model call itself succeeded. */
+export const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
+
+/**
+ * Folds one event, observed at `now` in ms. A model call that ended just before is ended first:
+ * with status ERROR and `error.type` when the event is a `run.error` that is its own failure (the
+ * reply was incomplete, or its usage is an estimate, which the core charges for a model call that
+ * failed before its `finish`, and the error is not one the run raises after a complete reply).
+ */
 export function spans(state: TraceState, event: AgentEvent, now: number): Step {
+  const { held, ...rest } = state
+  if (held === undefined) return fold(state, event, now)
+  const error = event.type === 'run.error' ? (event.error.code ?? event.error.name) : undefined
+  const failed =
+    error !== undefined &&
+    (error === 'model_incomplete' || (held.estimated && !AFTER_REPLY.includes(error)))
+  const attributes = { ...held.attributes, ...(failed && { [ERROR_TYPE]: error }) }
+  const ended: SpanOp = { op: 'end', key: held.key, attributes, failed, at: held.at }
+  const next = fold(rest, event, now)
+  return { state: next.state, ops: [ended, ...next.ops] }
+}
+
+function fold(state: TraceState, event: AgentEvent, now: number): Step {
   const span = state.content === 'span'
   const start = (from: TraceState, key: string, name: string, attributes: Attributes): Step => ({
     state: { ...from, open: [...from.open, key] },
@@ -177,13 +208,10 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
       }
       // Each detail only when present and non-zero, as the conventions recommend.
       const details = DETAILS.flatMap(([key, name]) => (usage[key] ? [[name, usage[key]]] : []))
-      return end(
-        { ...rest, tokens },
-        chat.key,
-        { ...reported, ...Object.fromEntries(details) },
-        false,
-        now,
-      )
+      const attributes = { ...reported, ...Object.fromEntries(details) }
+      const open = state.open.filter((each) => each !== chat.key)
+      const held = { key: chat.key, attributes, at: now, estimated: estimated === true }
+      return { state: { ...rest, tokens, open, held }, ops: [] }
     }
     case 'tool.call': {
       const { callId, name, input } = event.call

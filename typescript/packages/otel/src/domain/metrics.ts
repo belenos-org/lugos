@@ -4,7 +4,7 @@
 // time it was observed, the same as the spans', give the measurements to record. The runtime
 // records them through the caller's `Meter`; this file knows nothing of OpenTelemetry's API.
 import type { AgentEvent } from '@lugos/core'
-import { codeOf, split } from './spans.ts'
+import { AFTER_REPLY, codeOf, split } from './spans.ts'
 
 // Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 const SECONDS = [
@@ -70,8 +70,6 @@ const COUNTERS = [
   ['reasoningTokens', 'reasoning.output_tokens'],
 ] as const
 const UNKNOWN = { 'gen_ai.token.modality': 'unknown' }
-/** The run's own failures after a complete reply: the model call itself succeeded. */
-const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
 
 /**
  * The fold of one execution: each call folds one event, observed at `now` in ms, into the

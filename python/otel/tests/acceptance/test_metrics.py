@@ -244,6 +244,8 @@ class MetricsTest(OfflineAsyncTestCase):
                 )
             ],
         )
+        self.assertEqual(chat.attributes["error.type"], "provider_unavailable")
+        self.assertEqual(chat.status, "error")
         tokens = [
             each for each in failed.measurements if each.name.startswith(M) and "token" in each.name
         ]

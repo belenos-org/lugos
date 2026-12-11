@@ -3,7 +3,7 @@
 //! GenAI metrics as a second fold over a run's events (ADR 0017, section 8): each event and the
 //! time it was observed, the same as the spans', give the measurements to record.
 
-use super::spans::{code_of, split};
+use super::spans::{AFTER_REPLY, code_of, split};
 use lugos_core::{AgentEvent, ToolResultKind};
 use std::collections::BTreeMap;
 
@@ -65,10 +65,6 @@ pub(crate) const INSTRUMENTS: &[Instrument] = &[
     ("gen_ai.invoke_agent.tool_calls", "{tool_call}", Some(CALLS)),
     ("gen_ai.execute_tool.duration", "s", Some(SECONDS)),
 ];
-
-/// The run's own failures after a complete reply: the model call itself succeeded.
-const AFTER_REPLY: [&str; 4] =
-    ["tool_call_missing", "output_invalid", "run_store_failed", "lease_lost"];
 
 /// The model call that just ended, held until the next event: its duration in seconds, its
 /// measured tokens, and whether its usage was estimated.

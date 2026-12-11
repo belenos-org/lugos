@@ -22,7 +22,7 @@ from lugos.core import (
     UsageReported,
 )
 
-from .spans import code_of, split
+from .spans import AFTER_REPLY, code_of, split
 
 # Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 SECONDS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
@@ -90,8 +90,6 @@ COUNTERS = (
     ("reasoning_tokens", "reasoning.output_tokens"),
 )
 UNKNOWN = {"gen_ai.token.modality": "unknown"}
-#: The run's own failures after a complete reply: the model call itself succeeded.
-AFTER_REPLY = ("tool_call_missing", "output_invalid", "run_store_failed", "lease_lost")
 
 
 @dataclass(slots=True, kw_only=True)

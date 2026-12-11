@@ -98,6 +98,9 @@ class EndOp:
 
 SpanOp = StartOp | SetOp | EndOp
 
+#: The run's own failures after a complete reply: the model call itself succeeded.
+AFTER_REPLY = ("tool_call_missing", "output_invalid", "run_store_failed", "lease_lost")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Chat:
@@ -106,6 +109,16 @@ class Chat:
     key: str
     at: int
     chunked: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Held:
+    """The model call that just ended, its `end` held until the next event."""
+
+    key: str
+    attributes: Attributes
+    at: int
+    estimated: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -126,6 +139,8 @@ class TraceState:
     #: The keys of the open spans, in the order they started.
     open: tuple[str, ...] = ()
     chat: Chat | None = None
+    #: The model call that just ended: a `run.error` right after it is its own failure.
+    held: Held | None = None
     tokens: tuple[int, int] = (0, 0)
 
 
@@ -133,7 +148,27 @@ Step = tuple[TraceState, list[SpanOp]]
 
 
 def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
-    """Fold one event, observed at `now` in ms."""
+    """Fold one event, observed at `now` in ms.
+
+    A model call that ended just before is ended first: with status ERROR and `error.type` when
+    the event is a `run.error` that is its own failure (the reply was incomplete, or its usage is
+    an estimate, which the core charges for a model call that failed before its `finish`, and the
+    error is not one the run raises after a complete reply).
+    """
+    held = state.held
+    if held is None:
+        return _fold(state, event, now)
+    error = (event.error.code or event.error.name) if isinstance(event, RunFailed) else None
+    failed = error is not None and (
+        error == "model_incomplete" or (held.estimated and error not in AFTER_REPLY)
+    )
+    attributes = {**held.attributes, ERROR_TYPE: error} if failed else held.attributes
+    ended = EndOp(key=held.key, attributes=attributes, failed=failed, at=held.at)
+    next_state, ops = _fold(replace(state, held=None), event, now)
+    return next_state, [ended, *ops]
+
+
+def _fold(state: TraceState, event: AgentEvent, now: int) -> Step:
     span = state.content == "span"
 
     def start(source: TraceState, key: str, name: str, attributes: Attributes) -> Step:
@@ -195,8 +230,10 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
                 count: int | None = getattr(usage, key)
                 if count:
                     reported[name] = count
-            ended = replace(state, tokens=tokens, chat=None)
-            return _end(ended, state.chat.key, reported, False, now)
+            key = state.chat.key
+            still = tuple(each for each in state.open if each != key)
+            held = Held(key=key, attributes=reported, at=now, estimated=usage.estimated)
+            return replace(state, tokens=tokens, chat=None, open=still, held=held), []
         case ToolCalled(call=call):
             attributes = _tool(state, call.name, call.call_id)
             if span:

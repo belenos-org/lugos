@@ -303,7 +303,7 @@ console.log(statusOf('invoke_agent looping')[0], loopingRun?.attributes['lugos.s
 ```
 
 - **A tool error** (`tool_failed`, `input_invalid`, `tool_timeout`…) sets `error.type` to its code and the tool span's status to ERROR. A denied tool call is not an error: it sets `lugos.tool.result: 'denied'`.
-- **`run.error`** ends every open span with status ERROR and `error.type`, the error's code (else its name).
+- **`run.error`** ends every open span with status ERROR and `error.type`, the error's code (else its name). The `chat` span of a model call that failed (an incomplete reply, or a provider error) ends the same way, though its usage was already reported.
 - **Stop reasons** (`max_steps`, `budget`, `denied`, `aborted`, `interrupted`) leave the status UNSET and are recorded as `lugos.stop_reason`. An interrupted run marks the waiting tool span `lugos.interrupted`; the resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
 - **No message text in statuses.** Status descriptions and span events are never built from error messages, which may hold content.
 - **Nothing traced.** If you see no span, check that you run the traced agent, not the inner one: lugos never uses a globally registered provider.
