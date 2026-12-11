@@ -85,23 +85,34 @@
         "acceptance_budgets::generated_budgets_hold",
         "acceptance_conversation::second_run_of_a_conversation",
         "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_conversation_media::conversations_of_parts",
         "acceptance_durable_runs::save_points_of_a_durable_run",
         "acceptance_elicitation::elicitation_interrupts",
+        "acceptance_history_budget::loaded_history_counts_toward_the_input_bound",
+        "acceptance_interrupt_resume_media::interrupt_and_resume_with_media",
+        "acceptance_media::a_run_takes_a_text_or_parts_and_a_conversation_keeps_the_parts",
         "acceptance_middleware::after_model_guide",
         "acceptance_per_run_model::each_run_started_carries_the_model_id",
-        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
-        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
         "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
         "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
         "acceptance_recovery::an_external_call_is_journaled",
         "acceptance_returned_ask::a_returned_ask",
+        "acceptance_shared_history::kept_requests_and_contexts_keep_their_history",
         "acceptance_text_run::events_and_result",
+        "acceptance_text_run_media::a_run_from_parts",
         "acceptance_tool_loop::untrusted_content_stays_out_of_system_messages",
+        "unit_interrupt_order::tool_phase_requests_in_call_order",
+        "unit_media_budget::media_bounds_and_runs_equal_the_references",
+        "unit_media_input::an_inline_image_in_the_input_counts_media_tokens",
         "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
         "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read",
         "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
         "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request",
+        "usage_send_an_image_or_a_pdf_to_a_model::a_run_input_of_parts_reaches_the_model_and_a_faulty_part_is_refused",
+        "usage_send_an_image_or_a_pdf_to_a_model::a_media_part_counts_media_tokens_toward_the_input_bound",
         "usage_transcribe_a_voice_message::the_model_receives_the_transcript_as_user_input"
       ]
     },
@@ -110,7 +121,11 @@
       "translates": "per-run-model-other-id-accepted",
       "guarantee": "A RunOptions::model with another id than the agent model gives a config_invalid LugosError.",
       "outcome": "caught",
-      "failures": ["usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id"]
+      "failures": [
+        "unit_run_checks::a_faulty_input_and_another_model_are_refused_for_the_model",
+        "unit_run_checks::a_state_of_another_version_and_another_model_are_refused_for_the_model",
+        "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id"
+      ]
     },
     {
       "id": "resume-new-run-id",
@@ -196,8 +211,8 @@
         "acceptance_structured_output::structured_output_valid_and_invalid",
         "usage_cancel_a_run::an_abort_while_a_hook_or_validator_waits_ends_the_run_at_once",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
-        "usage_return_structured_output::a_serde_type_checks_the_answer",
         "usage_return_structured_output::an_invalid_answer_fails_the_run",
+        "usage_return_structured_output::a_serde_type_checks_the_answer",
         "usage_return_structured_output::valid_json_becomes_the_typed_output"
       ]
     },
@@ -207,12 +222,15 @@
       "guarantee": "The run ends with max_steps after Budget::max_steps steps: no model call beyond max_steps.",
       "outcome": "caught",
       "failures": [
+        "acceptance_answers_and_tool_errors_media::tool_content_results",
         "acceptance_budgets::generated_budgets_hold",
         "acceptance_cancellation::exactly_one_terminal_event_last",
         "acceptance_conversation::only_runs_that_end_append",
         "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
         "acceptance_long_run::a_long_run_ends_with_max_steps",
         "acceptance_middleware::after_model_guide",
+        "acceptance_step_cost::the_step_cost_does_not_grow_with_the_run",
+        "acceptance_tool_content::tool_content_is_a_content_result_and_faulty_tool_content_fails_the_tool_call",
         "acceptance_tool_loop::max_steps_ends_the_run",
         "unit_machine::every_path_as_the_reference",
         "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
@@ -225,8 +243,8 @@
       "guarantee": "max_output_tokens is a total for the run: each request carries the output tokens left, and the run ends with budget once none are left.",
       "outcome": "caught",
       "failures": [
-        "acceptance_budgets::a_quota_policy_in_before_model",
         "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::a_quota_policy_in_before_model",
         "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_budgets::generated_budgets_hold",
         "acceptance_cancellation::exactly_one_terminal_event_last",
@@ -247,6 +265,10 @@
       "outcome": "caught",
       "failures": [
         "acceptance_budgets::input_tokens_bound_the_request",
+        "acceptance_history_budget::loaded_history_counts_toward_the_input_bound",
+        "unit_media_budget::media_bounds_and_runs_equal_the_references",
+        "unit_media_input::an_inline_image_in_tool_content_counts_media_tokens",
+        "unit_media_input::an_inline_image_in_the_input_counts_media_tokens",
         "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request"
       ]
     },
@@ -256,8 +278,8 @@
       "guarantee": "With an output limit, the ModelRequest carries the output tokens left as max_output_tokens.",
       "outcome": "caught",
       "failures": [
-        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_budgets::output_tokens_left_bound_the_next_request",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_budgets::generated_budgets_hold",
         "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
@@ -276,11 +298,11 @@
       "failures": [
         "acceptance_budgets::an_unsent_request_is_not_charged",
         "acceptance_budgets::a_failed_model_call_is_charged_its_worst_case",
-        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
-        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
         "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
         "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
         "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
@@ -306,8 +328,8 @@
         "acceptance_budgets::a_failed_model_call_is_charged_its_worst_case",
         "acceptance_budgets::an_unsent_request_is_not_charged",
         "acceptance_budgets::output_tokens_left_bound_the_next_request",
-        "acceptance_budgets::usage_events_and_their_sum",
         "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::usage_events_and_their_sum",
         "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_budgets::generated_budgets_hold",
         "acceptance_cancellation::abort_ends_the_run_at_once",
@@ -325,8 +347,8 @@
         "acceptance_middleware::before_tool_deny_and_guide",
         "acceptance_per_run_model::each_run_started_carries_the_model_id",
         "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
-        "acceptance_prepare_model::a_prepare_model_pipeline",
         "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
         "acceptance_recovery::an_external_call_is_journaled",
         "acceptance_returned_ask::a_returned_ask",
@@ -340,22 +362,29 @@
         "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
         "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
         "acceptance_usage_details::detail_counts_are_summed",
+        "unit_failed_save_usage::generated_runs_report_the_usage_they_charged",
+        "unit_interrupt_order::tool_phase_requests_in_call_order",
         "unit_machine::every_path_as_the_reference",
+        "unit_media_budget::media_bounds_and_runs_equal_the_references",
+        "unit_media_input::an_inline_image_in_tool_content_counts_media_tokens",
+        "unit_media_input::an_inline_image_in_the_input_counts_media_tokens",
         "unit_prepare_model::decision_hooks_only",
         "unit_run::result_alone_runs_the_run",
         "unit_transition::charges_a_failed_model_call",
+        "unit_unsaved_usage::a_failed_created_save_of_a_recovery_reports_its_held_usage",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
         "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
         "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
-        "usage_cancel_a_run::breaking_at_the_terminal_event_keeps_the_answer",
         "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once",
+        "usage_cancel_a_run::breaking_at_the_terminal_event_keeps_the_answer",
         "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read",
         "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
         "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
         "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
         "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error",
         "usage_limit_the_tokens_of_a_run::a_model_call_is_charged_only_once_its_request_was_sent",
-        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
         "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
+        "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
         "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
         "usage_make_a_run_durable::a_lost_model_call_is_charged_but_is_not_a_step",
         "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
@@ -397,8 +426,8 @@
       "outcome": "caught",
       "failures": [
         "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
-        "acceptance_budgets::usage_events_and_their_sum",
         "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::usage_events_and_their_sum",
         "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
         "acceptance_held_text::held_text_after_guide",
         "acceptance_middleware::after_model_guide",
@@ -407,14 +436,16 @@
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
         "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
         "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
-        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
         "acceptance_usage_details::detail_counts_are_summed",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "unit_failed_save_usage::generated_runs_report_the_usage_they_charged",
         "unit_run::result_folds_usage_and_output",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
         "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
         "usage_guard_steps_with_middleware::an_after_model_guide_drops_the_reply_but_charges_it",
         "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
-        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
         "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
+        "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
         "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
         "usage_stream_a_run_to_a_client::the_fold_sums_usage_and_keeps_the_state_and_the_error"
       ]
@@ -427,8 +458,8 @@
       "failures": [
         "acceptance_answer_channel::reply_order_across_a_resume",
         "acceptance_answer_channel::the_end_tool_ends_the_run",
-        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
         "acceptance_answers_and_tool_errors::denied_with_a_reason",
+        "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
         "acceptance_conversation::conversation_configuration",
         "acceptance_conversation::only_runs_that_end_append",
         "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
@@ -442,13 +473,15 @@
         "acceptance_returned_ask::a_returned_ask",
         "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
         "conformance_wire::the_result_folds_state_and_error",
+        "unit_interrupt_order::before_tool_request_first",
+        "unit_interrupt_order::tool_phase_requests_in_call_order",
         "usage_approve_a_tool_call_and_resume::a_before_model_interrupt_resumes_approved_or_denied",
         "usage_approve_a_tool_call_and_resume::a_before_tool_interrupt_carries_the_call_and_its_effect",
         "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
         "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
         "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
-        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
         "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
         "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
         "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
         "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
@@ -468,9 +501,10 @@
         "acceptance_conversation::only_runs_that_end_append",
         "acceptance_structured_output::structured_output_valid_and_invalid",
         "conformance_wire::the_result_folds_state_and_error",
-        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
         "usage_handle_a_run_that_stops_early::a_failed_model_call_is_a_serializable_error",
         "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error",
+        "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
         "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run",
         "usage_return_structured_output::an_invalid_answer_fails_the_run",
         "usage_rewrite_a_model_request_before_it_is_sent::a_changed_system_message_is_refused",
@@ -507,8 +541,8 @@
       "guarantee": "An incomplete reply is still charged: a usage event is emitted and counted.",
       "outcome": "caught",
       "failures": [
-        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
         "acceptance_incomplete_replies::an_incomplete_finish_reason_fails_the_run",
+        "acceptance_incomplete_replies::a_stream_without_a_finish_part_fails_the_run",
         "unit_machine::every_path_as_the_reference",
         "usage_handle_a_run_that_stops_early::a_stream_without_a_finish_part_is_charged_at_its_worst_case",
         "usage_handle_a_run_that_stops_early::a_reply_cut_short_by_its_output_limit_is_an_error"
@@ -570,9 +604,13 @@
       "outcome": "caught",
       "failures": [
         "acceptance_answers_and_tool_errors::coded_tool_errors",
+        "acceptance_answers_and_tool_errors_media::tool_content_results",
+        "acceptance_tool_content::tool_content_is_a_content_result_and_faulty_tool_content_fails_the_tool_call",
         "acceptance_tool_loop::tool_errors_go_back_to_the_model",
+        "conformance_media_parts::every_parts_case_gives_the_reference_verdict",
         "unit_machine::every_path_as_the_reference",
-        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results"
+        "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results",
+        "usage_return_an_image_from_a_tool::a_tool_returns_an_image_and_its_json_value"
       ]
     },
     {
@@ -602,6 +640,7 @@
       "guarantee": "ToolContext::idempotency_key is runId:step:index, unique per tool call of the run.",
       "outcome": "caught",
       "failures": [
+        "acceptance_answers_and_tool_errors_media::tool_content_results",
         "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
         "acceptance_recovery::an_external_call_is_journaled",
         "acceptance_recovery::a_retry_that_died_is_unknown_again",
@@ -672,8 +711,8 @@
         "acceptance_middleware::first_deny_short_circuits",
         "acceptance_middleware::before_model_deny",
         "unit_machine::every_path_as_the_reference",
-        "usage_guard_steps_with_middleware::a_before_model_deny_ends_the_run_without_a_model_call",
         "usage_guard_steps_with_middleware::the_first_decision_other_than_proceed_ends_the_chain",
+        "usage_guard_steps_with_middleware::a_before_model_deny_ends_the_run_without_a_model_call",
         "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model"
       ]
     },
@@ -756,20 +795,13 @@
         "acceptance_durable_runs::idempotency_keys_follow_the_run_step_and_index",
         "acceptance_elicitation::elicitation_answers",
         "acceptance_interrupt_resume::resume_approved",
-        "acceptance_interrupt_resume::interrupt_on_approval",
         "acceptance_interrupt_resume::resume_denied",
+        "acceptance_interrupt_resume::interrupt_on_approval",
+        "acceptance_interrupt_resume_media::interrupt_and_resume_with_media",
         "acceptance_per_run_model::each_run_started_carries_the_model_id",
         "acceptance_prepare_model::a_prepared_request_is_never_stored",
         "acceptance_provider_data::provider_data_survives_a_resume",
-        "acceptance_provider_data::provider_data_is_not_taken_as_a_call",
-        "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
-        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
-        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
-        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
-        "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
-        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
-        "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store",
-        "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id"
+        "acceptance_provider_data::provider_data_is_not_taken_as_a_call"
       ]
     },
     {
@@ -781,10 +813,12 @@
         "acceptance_elicitation::elicitation_interrupts",
         "acceptance_per_run_model::each_run_started_carries_the_model_id",
         "acceptance_returned_ask::a_returned_ask",
+        "unit_interrupt_order::before_tool_request_first",
+        "unit_interrupt_order::tool_phase_requests_in_call_order",
         "unit_machine::every_path_as_the_reference",
         "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
-        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
-        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry"
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool"
       ]
     },
     {
@@ -821,8 +855,8 @@
         "acceptance_interrupt_resume::resume_approved",
         "acceptance_per_run_model::each_run_started_carries_the_model_id",
         "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
-        "acceptance_recovery::a_retry_that_died_is_unknown_again",
         "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
         "acceptance_recovery::an_external_call_is_journaled",
         "acceptance_returned_ask::a_returned_ask_recovered",
         "acceptance_returned_ask::a_durable_returned_ask",
@@ -832,8 +866,8 @@
         "unit_ports::restoring_an_end_value",
         "usage_approve_a_tool_call_and_resume::a_resume_cannot_bypass_the_budget",
         "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
-        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again",
         "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human",
+        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again",
         "usage_make_a_run_durable::an_idempotent_call_runs_again_without_asking"
       ]
     },
@@ -869,8 +903,8 @@
         "acceptance_elicitation::elicitation_answers",
         "acceptance_returned_ask::a_durable_returned_ask",
         "acceptance_returned_ask::a_returned_ask",
-        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry",
-        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool"
+        "usage_ask_the_user_a_question::a_static_question_interrupts_and_the_answer_reaches_the_tool",
+        "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry"
       ]
     },
     {
@@ -879,8 +913,8 @@
       "guarantee": "A returned ask carries its carry in the ApprovalRequest and back as ToolContext::carry on resume.",
       "outcome": "caught",
       "failures": [
-        "acceptance_returned_ask::a_durable_returned_ask",
         "acceptance_returned_ask::a_returned_ask",
+        "acceptance_returned_ask::a_durable_returned_ask",
         "usage_ask_the_user_a_question::an_ask_from_execute_runs_again_with_the_answer_and_the_carry"
       ]
     },
@@ -921,8 +955,8 @@
       "guarantee": "With end_on (tool-only answer mode) no text.delta is ever emitted.",
       "outcome": "caught",
       "failures": [
-        "acceptance_answer_channel::answer_channel_configuration",
         "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_answer_channel::answer_channel_configuration",
         "acceptance_answer_channel::a_guided_text_reply",
         "acceptance_answer_channel::the_end_tool_ends_the_run",
         "unit_machine::every_path_as_the_reference",
@@ -979,8 +1013,21 @@
       "failures": [
         "acceptance_conversation::second_run_of_a_conversation",
         "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_conversation_media::conversations_of_parts",
+        "acceptance_history_budget::loaded_history_counts_toward_the_input_bound",
+        "acceptance_media::a_run_takes_a_text_or_parts_and_a_conversation_keeps_the_parts",
+        "unit_json_text::a_stored_output_is_its_json_stringify_text_in_the_history",
         "unit_machine::every_path_as_the_reference",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
+      ]
+    },
+    {
+      "id": "history-not-counted-in-input-budget",
+      "translates": "history-not-counted-in-input-budget",
+      "guarantee": "The input bound is request_byte_length of the request, loaded conversation history included; a run whose history makes it exceed max_input_tokens ends with budget and no model call.",
+      "outcome": "caught",
+      "failures": [
+        "acceptance_history_budget::loaded_history_counts_toward_the_input_bound"
       ]
     },
     {
@@ -990,6 +1037,7 @@
       "outcome": "caught",
       "failures": [
         "acceptance_conversation::second_run_of_a_conversation",
+        "unit_json_text::a_stored_output_is_its_json_stringify_text_in_the_history",
         "unit_machine::every_path_as_the_reference",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
       ]
@@ -1013,7 +1061,9 @@
         "acceptance_conversation::second_run_of_a_conversation",
         "acceptance_conversation::only_runs_that_end_append",
         "acceptance_conversation::loaded_history_and_store_failures",
+        "acceptance_conversation_media::conversations_of_parts",
         "acceptance_durable_runs::save_points_of_a_durable_run",
+        "acceptance_media::a_run_takes_a_text_or_parts_and_a_conversation_keeps_the_parts",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
       ]
     },
@@ -1025,7 +1075,9 @@
       "failures": [
         "acceptance_durable_runs::a_lost_lease_ends_the_run",
         "acceptance_recovery::a_lost_begin_ends_the_run_while_a_call_runs",
+        "unit_failed_save_usage::generated_runs_report_the_usage_they_charged",
         "unit_machine::every_path_as_the_reference",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
         "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run"
       ]
     },
@@ -1036,6 +1088,8 @@
       "outcome": "caught",
       "failures": [
         "acceptance_durable_runs::every_end_is_saved_once_and_a_failing_store_fails_the_run",
+        "unit_failed_save_usage::generated_runs_report_the_usage_they_charged",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
         "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run"
       ]
     },
@@ -1059,6 +1113,7 @@
         "acceptance_recovery::a_settled_entry_is_replayed",
         "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
         "unit_machine::every_path_as_the_reference",
+        "unit_unsaved_usage::a_failed_created_save_of_a_recovery_reports_its_held_usage",
         "usage_make_a_run_durable::a_saved_outcome_is_never_run_again"
       ]
     },
@@ -1100,17 +1155,17 @@
       "guarantee": "A checkpoint save carries a SerializedRunState with saved: { point }.",
       "outcome": "caught",
       "failures": [
-        "acceptance_durable_runs::save_points_of_a_durable_run",
         "acceptance_durable_runs::a_checkpoint_needs_durable_and_an_early_abort_saves_nothing",
+        "acceptance_durable_runs::save_points_of_a_durable_run",
         "acceptance_prepare_model::a_recovery_charges_the_untransformed_request",
         "acceptance_provider_data::provider_data_is_not_taken_as_a_call",
-        "acceptance_recovery::a_reply_checkpoint_resumes_without_a_model_call",
         "acceptance_recovery::a_created_checkpoint_loads_the_conversation",
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
+        "acceptance_recovery::a_retry_that_died_is_unknown_again",
         "acceptance_recovery::an_external_call_is_journaled",
         "acceptance_recovery::a_begun_entry_is_an_unknown_outcome",
-        "acceptance_recovery::a_retry_that_died_is_unknown_again",
         "acceptance_recovery::a_settled_entry_is_replayed",
+        "acceptance_recovery::a_reply_checkpoint_resumes_without_a_model_call",
         "acceptance_returned_ask::a_returned_ask_recovered",
         "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
         "acceptance_tool_usage::tool_usage_is_charged_once_across_a_recovery",
@@ -1118,8 +1173,8 @@
         "usage_make_a_run_durable::a_lost_lease_or_a_failed_store_ends_the_run",
         "usage_make_a_run_durable::a_call_that_may_have_run_asks_a_human",
         "usage_make_a_run_durable::an_idempotent_call_runs_again_without_asking",
-        "usage_make_a_run_durable::a_durable_run_saves_checkpoints_and_journals_write_calls",
-        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again"
+        "usage_make_a_run_durable::a_saved_outcome_is_never_run_again",
+        "usage_make_a_run_durable::a_durable_run_saves_checkpoints_and_journals_write_calls"
       ]
     },
     {
@@ -1139,8 +1194,8 @@
       "guarantee": "An aborted model call is still charged: its usage is counted.",
       "outcome": "caught",
       "failures": [
-        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
         "acceptance_cancellation::abort_ends_the_run_at_once",
+        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
         "unit_machine::every_path_as_the_reference",
         "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once"
       ]
@@ -1180,6 +1235,8 @@
       "guarantee": "request_byte_length equals the UTF-8 byte length of the request JSON, separators included.",
       "outcome": "caught",
       "failures": [
+        "unit_media_budget::media_bounds_and_runs_equal_the_references",
+        "unit_media_input::an_inline_image_in_the_input_counts_media_tokens",
         "usage_limit_the_tokens_of_a_run::request_byte_length_is_the_utf8_length_of_its_json"
       ]
     },
@@ -1198,8 +1255,8 @@
       "guarantee": "A config LugosError has the stable code config_invalid.",
       "outcome": "caught",
       "failures": [
-        "unit_errors::error_codes_are_the_reference_strings",
-        "unit_errors::a_lugos_error_has_the_reference_names_and_a_source"
+        "unit_errors::a_lugos_error_has_the_reference_names_and_a_source",
+        "unit_errors::error_codes_are_the_reference_strings"
       ]
     },
     {
@@ -1217,7 +1274,9 @@
       "translates": "thrown-error-code-dropped",
       "guarantee": "A hook or port that returns a LugosError ends the run with run.error carrying it, its code included.",
       "outcome": "caught",
-      "failures": ["acceptance_prepare_model::a_failing_or_aborted_prepare_model"]
+      "failures": [
+        "acceptance_prepare_model::a_failing_or_aborted_prepare_model"
+      ]
     },
     {
       "id": "random-ids-not-uuids",
@@ -1237,14 +1296,14 @@
       "outcome": "caught",
       "failures": [
         "acceptance_abort_hooks::a_hook_that_never_settles",
-        "acceptance_answer_channel::the_end_tool_ends_the_run",
         "acceptance_answer_channel::a_reply_without_tool_calls_fails",
+        "acceptance_answer_channel::the_end_tool_ends_the_run",
         "acceptance_answers_and_tool_errors::coded_tool_errors",
         "acceptance_answers_and_tool_errors::approved_with_an_edited_input",
-        "acceptance_budgets::output_tokens_left_bound_the_next_request",
         "acceptance_budgets::generated_budgets_hold",
-        "acceptance_budgets::a_quota_policy_in_before_model",
+        "acceptance_budgets::output_tokens_left_bound_the_next_request",
         "acceptance_budgets::usage_events_and_their_sum",
+        "acceptance_budgets::a_quota_policy_in_before_model",
         "acceptance_budgets::missing_or_invalid_counts_are_charged_their_worst_case",
         "acceptance_elicitation::elicitation_interrupts",
         "acceptance_incomplete_replies::complete_finish_reasons_proceed",
@@ -1256,8 +1315,8 @@
         "acceptance_middleware::before_tool_deny_and_guide",
         "acceptance_prepare_model::a_failing_or_aborted_prepare_model",
         "acceptance_prepare_model::a_prepared_request_is_never_stored",
-        "acceptance_prepare_model::a_prepare_model_pipeline",
         "acceptance_prepare_model::budgets_apply_to_the_prepared_request",
+        "acceptance_prepare_model::a_prepare_model_pipeline",
         "acceptance_prepare_model::prepared_tools_are_checked",
         "acceptance_recovery::a_model_checkpoint_charges_its_worst_case",
         "acceptance_recovery::an_external_call_is_journaled",
@@ -1271,16 +1330,20 @@
         "acceptance_tool_not_offered::a_tool_not_offered_is_refused",
         "acceptance_tool_usage::tool_usage_counts_against_the_budget",
         "acceptance_tool_usage::tool_usage_is_charged_when_the_call_settles",
-        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
         "acceptance_usage_details::detail_counts_are_summed",
+        "acceptance_usage_details::invalid_details_are_dropped_and_old_states_resume",
+        "unit_failed_save_usage::generated_runs_report_the_usage_they_charged",
+        "unit_interrupt_order::before_tool_request_first",
+        "unit_interrupt_order::tool_phase_requests_in_call_order",
+        "unit_unsaved_usage::a_failed_settle_save_reports_its_held_usage",
+        "usage_answer_with_a_tool::a_tool_error_reaches_the_model_and_the_run_goes_on",
         "usage_answer_with_a_tool::at_most_two_tools_run_at_once_and_results_follow_call_order",
         "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
-        "usage_answer_with_a_tool::a_tool_error_reaches_the_model_and_the_run_goes_on",
-        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
-        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
         "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
         "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
         "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
+        "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state",
         "usage_ask_the_user_a_question::only_a_tool_elicitation_asks",
         "usage_cancel_a_run::breaking_at_the_terminal_event_keeps_the_answer",
         "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once",
@@ -1292,9 +1355,9 @@
         "usage_handle_a_run_that_stops_early::a_model_that_keeps_asking_for_tools_ends_with_max_steps",
         "usage_handle_a_run_that_stops_early::model_mistakes_and_failing_tools_go_back_as_error_results",
         "usage_limit_the_tokens_of_a_run::input_tokens_bound_the_request",
+        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
         "usage_limit_the_tokens_of_a_run::output_tokens_left_bound_each_request",
         "usage_limit_the_tokens_of_a_run::unreported_counts_are_charged_at_their_worst_case",
-        "usage_limit_the_tokens_of_a_run::a_caller_quota_in_before_model",
         "usage_read_the_cache_and_reasoning_tokens_of_a_run::cache_and_reasoning_tokens_per_model_call_and_per_run",
         "usage_rewrite_a_model_request_before_it_is_sent::the_model_receives_the_rewritten_request",
         "usage_run_with_the_users_own_model::a_per_run_model_of_the_same_id",
@@ -1307,8 +1370,8 @@
       "guarantee": "Aborting a run during a model call drops (closes) the model stream.",
       "outcome": "caught",
       "failures": [
-        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
         "acceptance_cancellation::abort_ends_the_run_at_once",
+        "acceptance_cancellation::abort_does_not_wait_for_a_deaf_model",
         "usage_cancel_a_run::an_abort_during_the_model_stream_ends_the_run_at_once"
       ]
     },
@@ -1318,10 +1381,10 @@
       "guarantee": "needs_approval is asked with the input Tool::validate returned.",
       "outcome": "caught",
       "failures": [
-        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
         "usage_approve_a_tool_call_and_resume::an_unfit_resume_is_refused_before_anything_runs",
-        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
         "usage_approve_a_tool_call_and_resume::a_new_agent_instance_resumes_the_stored_state",
+        "usage_approve_a_tool_call_and_resume::a_denied_answer_sends_its_reason_to_the_model",
+        "usage_approve_a_tool_call_and_resume::an_edited_input_runs_and_the_model_receives_both",
         "usage_approve_a_tool_call_and_resume::the_transfer_waits_and_the_run_ends_interrupted_with_a_json_state"
       ]
     },
@@ -1330,7 +1393,9 @@
       "translates": "default-parallel-eight",
       "guarantee": "Without max_parallel_tools, at most 4 tool calls of a reply run at a time (AgentOptions::default).",
       "outcome": "caught",
-      "failures": ["usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"]
+      "failures": [
+        "usage_answer_with_a_tool::at_most_four_tools_run_at_once_by_default"
+      ]
     },
     {
       "id": "hook-not-abortable",
@@ -1345,7 +1410,9 @@
       "guarantee": "A durable run saves begin and settle around each external tool call too.",
       "outcome": "caught",
       "failures": [
+        "acceptance_answers_and_tool_errors_media::tool_content_results",
         "acceptance_recovery::an_external_call_is_journaled",
+        "acceptance_tool_content::tool_content_is_a_content_result_and_faulty_tool_content_fails_the_tool_call",
         "usage_make_a_run_durable::a_durable_run_saves_checkpoints_and_journals_write_calls"
       ]
     },
@@ -1367,6 +1434,7 @@
       "failures": [
         "acceptance_prepare_model::a_prepare_model_pipeline",
         "acceptance_provider_data::hooks_see_provider_data",
+        "acceptance_shared_history::kept_requests_and_contexts_keep_their_history",
         "usage_guard_steps_with_middleware::a_before_model_guide_adds_feedback_that_later_hooks_read"
       ]
     },
@@ -1395,9 +1463,12 @@
       "failures": [
         "acceptance_conversation::second_run_of_a_conversation",
         "acceptance_conversation::loaded_history_and_store_failures",
-        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
+        "acceptance_conversation_media::conversations_of_parts",
+        "acceptance_media::a_run_takes_a_text_or_parts_and_a_conversation_keeps_the_parts",
         "acceptance_prepare_model::a_prepare_model_pipeline",
+        "acceptance_prepare_model::generated_prepare_hooks_keep_the_system_messages",
         "acceptance_text_run::events_and_result",
+        "acceptance_text_run_media::a_run_from_parts",
         "usage_answer_with_a_tool::the_run_streams_the_tool_call_its_result_and_the_answer",
         "usage_continue_a_conversation::runs_continue_a_chat_kept_in_a_conversation_store"
       ]

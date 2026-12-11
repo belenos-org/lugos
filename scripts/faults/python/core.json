@@ -67,7 +67,7 @@
     "id": "user-input-sent-as-system",
     "translates": "user-input-sent-as-system",
     "file": "python/core/src/lugos/core/_runtime/agent.py",
-    "find": "messages: list[Message] = [UserMessage(content=(TextPart(text=input),))]",
+    "find": "messages: list[Message] = [UserMessage(content=input_parts(input))]",
     "replace": "messages: list[Message] = [SystemMessage(content=input)]",
     "guarantee": "User input travels in a UserMessage, never in the SystemMessage; instructions are the system message."
   },
@@ -547,8 +547,8 @@
     "id": "edited-result-not-wrapped",
     "translates": "edited-result-not-wrapped",
     "file": "python/core/src/lugos/core/_domain/transition.py",
-    "find": "output = {\"editedInput\": state.edits[call.call_id], \"output\": value}",
-    "replace": "output = value",
+    "find": "output = value if edited is UNSET else {\"editedInput\": edited, \"output\": value}\n            result = ToolResult(call_id=call.call_id, name=call.name, kind=\"value\", output=output)",
+    "replace": "output = value\n            result = ToolResult(call_id=call.call_id, name=call.name, kind=\"value\", output=output)",
     "guarantee": "The result of an edited tool call goes back to the model as {editedInput, output}."
   },
   {

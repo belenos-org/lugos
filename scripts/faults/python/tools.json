@@ -147,8 +147,8 @@
     "id": "output-validated-value-dropped",
     "translates": "output-validated-value-dropped",
     "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
-    "find": "return capped(validated.value)",
-    "replace": "return capped(result)",
+    "find": "            result = validated.value\n",
+    "replace": "",
     "guarantee": "A value the output validator accepts is replaced by the validated value (transforms and defaults applied)."
   },
   {
@@ -255,8 +255,8 @@
     "id": "ch-output-schema-skipped-for-nothing",
     "translates": "ch-output-schema-skipped-for-nothing",
     "file": "python/tools/src/lugos/tools/_runtime/define_tool.py",
-    "find": "        if output is None:\n",
-    "replace": "        if output is None or result is None:\n",
+    "find": "        if output is not None:\n",
+    "replace": "        if output is not None and result is not None:\n",
     "guarantee": "A value the output validator refuses, nothing (None) included, becomes output_invalid (FR-TL2)."
   },
   {
