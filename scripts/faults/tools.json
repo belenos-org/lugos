@@ -121,8 +121,8 @@
   {
     "id": "tool-error-checked-by-output-schema",
     "file": "packages/tools/src/runtime/define-tool.ts",
-    "find": "if (isToolError(value)) return value",
-    "replace": "if (isToolError(value) && !output) return value",
+    "find": "if (isToolError(returned)) return returned",
+    "replace": "if (isToolError(returned) && !output) return returned",
     "guarantee": "A toolError(code, message) returned by execute passes through unchanged, past the output schema (FR-RV1)."
   },
   {
@@ -303,8 +303,8 @@
   {
     "id": "ch-tool-error-truncated-by-cap",
     "file": "packages/tools/src/runtime/define-tool.ts",
-    "find": "if (isToolError(value)) return value",
-    "replace": "if (isToolError(value) && (maxResultBytes === undefined || utf8Length(JSON.stringify(value)) <= maxResultBytes)) return value",
+    "find": "if (isToolError(returned)) return returned",
+    "replace": "if (isToolError(returned) && (maxResultBytes === undefined || utf8Length(JSON.stringify(returned)) <= maxResultBytes)) return returned",
     "guarantee": "A toolError from execute passes unchanged past the output schema and the size cap (README execute row, FR-RV1): a long coded error is not truncated nor checked by the output schema; added in M10 T5 from the T4 challenge"
   }
 ]

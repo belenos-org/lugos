@@ -163,7 +163,7 @@
   {
     "id": "run-result-dropped",
     "file": "packages/ag-ui/src/domain/mapping.ts",
-    "find": "    ...(event.output === undefined ? {} : { result: event.output }),\n",
+    "find": "    ...(event.output === undefined || event.output === null ? {} : { result: event.output }),\n",
     "replace": "",
     "guarantee": "RUN_FINISHED carries the run's output as result (README, The mapping and What reaches the browser; FR-AG1)"
   },

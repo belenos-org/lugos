@@ -135,8 +135,8 @@
   {
     "id": "restart-loses-answered-records",
     "file": "packages/hitl/src/runtime/memory-store.ts",
-    "find": "records: [...records.values()],",
-    "replace": "records: [...records.values()].filter((record) => record.status === 'pending'),",
+    "find": "records: records.all().map((held) => ({ ...held.value, ...meta(held) })),",
+    "replace": "records: records\n        .all()\n        .filter((held) => held.value.status === 'pending')\n        .map((held) => ({ ...held.value, ...meta(held) })),",
     "guarantee": "memoryApprovalStore.fromJSON(toJSON()) restores every record, answered ones included."
   },
   {
