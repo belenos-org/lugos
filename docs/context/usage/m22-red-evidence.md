@@ -86,3 +86,29 @@ as an object or as its JSON text, to its key id, and leaves every other value as
 | The approval's sealed `requestReason` replaced by the JSON text `{"order":"4711"}` in clear | the new assertion | red: `Expected to not contain: "4711"` |
 | The approval's `input` envelope with `4711` at the start of its IV and its ciphertext, and its `requestReason` envelope (JSON text) with `4711` at the start of its ciphertext | the new assertion | green: 1 pass |
 | None (the run as it is) | the new assertion | green: 1 pass, 19 `expect()` calls |
+
+## The MCP client in Rust (T4, `lugos-lpi.3.4`)
+
+`lugos-mcp` (ADR 0027 §3 and §5). The tests ran with `cargo test --offline --locked -p lugos-mcp
+--test <file>` in the Rust 1.85.1 image, against a stub crate: the crate registered (member, lock
+entry, manifest, licences), its public types declared, a placeholder README, and `connect_mcp`
+returning an empty connection without sending anything. Each test was then turned green by the
+code, the README and the registrations of the same commit.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP5 | rust | `rust/mcp/tests/conformance_urls.rs` (`FR-RPP5:`, `fr_rpp5_the_reference_url_cases`) | the URL reader (`domain/url.rs`) and the connection | `a8dc14ed` | `assert_eq!` on the wrong cases: all 65 cases of `urls.json` (for example "an https URL" gives `{"code":null,"sent":[]}`, not `{"accepted":true}`) against `[]` |
+| FR-RPP6 | rust | `rust/mcp/tests/conformance_scenarios.rs` (`FR-RPP6:`, `fr_rpp6_the_scenarios_replayed`) | the wire, the listing and the tool calls | `a8dc14ed` | `assert_eq!` on the requests sent for `tools_call`: `[]` against the three recorded requests (`server/discover`, `tools/list`, `tools/call`) |
+| FR-RPP7 | rust | `rust/mcp/tests/acceptance_failures.rs` (`FR-RPP7:`, `fr_rpp7_what_connect_mcp_cannot_use`, `fr_rpp7_a_tool_call_aborted_in_flight`) | the failure mappings and the abort race | `a8dc14ed` | `assert_eq!` on the code of a connection whose transport fails: `None` against `Some("mcp_unavailable")`; the abort test failed its `assert!` that the `tools/call` request is in flight (nothing was sent) |
+| FR-RPP8 | rust | `rust/mcp/tests/acceptance_listing.rs` (`FR-RPP8:`, `fr_rpp8_the_listed_tools`) | the listing, effects, names and pagination | `a8dc14ed` | `assert_eq!` on the listed names and effects: `[]` against `[("shop_lookup", Read), ("shop_count", Read), ("shop_restock", External)]` |
+| FR-RPP11 | rust | `rust/mcp/tests/conformance_resume.rs` (`FR-RPP11:`, `fr_rpp11_the_reference_run_resumed`) | the rounds and the retry with `requestState` | `a8dc14ed` | `assert_eq!` on the requests the resume sent: `[]` against the three of `outgoing.json`, the retry carrying `requestState` `request-state-canary-5f1c` |
+| FR-RPP12 | rust | `rust/mcp/tests/unit_errors.rs` (`FR-RPP12:`, `fr_rpp12_errors_and_the_planted_token`) | `McpError`'s codes, names and messages at each failure | `a8dc14ed` | `assert_eq!` on the code and name of a connection whose transport fails: `None` against `Some(("mcp_unavailable", "LugosError"))` |
+| FR-RPP13 | rust | `rust/mcp/tests/unit_send.rs` (`FR-RPP13:`, `fr_rpp13_every_public_future_is_send`) | the futures run on another thread: the connection and a tool call | `a8dc14ed` | `assert_eq!` on the tools listed by a connection driven on another thread: `[]` against `["echo"]` (the compile-time `Send` assertions held on the stub) |
+| FR-RPP15 | rust | `rust/mcp/tests/unit_readme.rs` (`FR-RPP15:`, `fr_rpp15_the_readme_says_what_a_reader_must_know`) | the README: status line, install from the repository, the redirect and abort notes | `a8dc14ed` | `assert!` that the status line says "not published": the placeholder README had no status line (`""`); against the same placeholder, `readme-rust.test.ts` (FR-LANG41) and `rust-readme-status.test.ts` failed on `rust/mcp/README.md` |
+
+FR-RPP2's case in `scripts/test/parity-rust-wave4.test.ts` (T1's gate) read the real Rust map and
+failed once this task flipped the `mcp` rows: `toContain` of `conformance/parity/rust.md: wave 4:
+mcp: 0 of 18 counted usage entries ported`, against problems for ported rows that no module
+carried. Corrected here, with the coordinator's approval (decisions, "(agent) M22 T4"): the case
+plants a copy of the map with the `mcp` and `a2a` rows reset to pending; with the copy left
+unreset it fails again on the same assertion, so it is not vacuous.

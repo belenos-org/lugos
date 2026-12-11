@@ -445,6 +445,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lugos-mcp"
+version = "0.1.1"
+dependencies = [
+ "futures",
+ "lugos-core",
+ "lugos-hitl",
+ "lugos-testing",
+ "serde_json",
+]
+
+[[package]]
 name = "lugos-models"
 version = "0.1.1"
 dependencies = [

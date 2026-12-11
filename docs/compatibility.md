@@ -8,7 +8,7 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 |---|---|---|---|---|---|
 | TypeScript (reference) | 0.9.0 | npm | itself | — | — |
 | Python | 0.1.0 | PyPI | `91128970` | 996 of 1003 | D-49, D-53 |
-| Rust | 0.1.1 | crates.io | `a912c290` | 825 of 916 | D-3, D-7, D-10, D-34, D-35, D-36, D-53 |
+| Rust | 0.1.1 | crates.io | `a912c290` | 852 of 916 | D-3, D-7, D-10, D-34, D-35, D-36, D-53 |
 
 - **Version** is the version in the repository; a release on the registry carries the same number.
 - **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `010221ab`). The entries ported and the divergences are the repository's.

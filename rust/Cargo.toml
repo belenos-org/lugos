@@ -7,7 +7,7 @@
 # section 11, amended on 2026-12-09); the crates are published on crates.io (`lugos-6g4`).
 [workspace]
 resolver = "3"
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "mcp"]
 
 [workspace.package]
 version = "0.1.1"

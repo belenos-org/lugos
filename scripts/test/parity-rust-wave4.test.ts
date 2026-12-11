@@ -217,17 +217,28 @@ describe('Rust wave 4 in the parity check', () => {
     })
     expect(waveThresholds(rows(90), 4, guarded, {}, RUST_WAVE_4).problems).toEqual([])
 
-    // check-parity applies them to the Rust map once M22 is in exit, not before.
+    // check-parity applies them to the Rust map once M22 is in exit, not before. The map and
+    // modules are planted as before the ports: every wave-4 row of the real map reset to 0 / N
+    // with its `pending T4` (mcp) or `pending T5` (a2a) gaps, and no module porting them, so the
+    // case holds whatever the tasks have ported (corrected in M22 T4, approved by the
+    // coordinator: the test read the real map, which T4 must change).
     const usage = suite.filter((file) => file.path.startsWith('packages/mcp/test/usage/'))
     const counted = usage.reduce((sum, file) => sum + file.entries.length, 0)
-    const unported = rustModules.filter(
-      (module) => !module.ports.some((path) => path.startsWith('packages/mcp/')),
-    )
-    expect(check({ modules: unported, wave4Status: IN_EXIT })).toContain(
+    const wave4 = (path: string) => RUST_WAVE_4.some((name) => path.startsWith(`packages/${name}/`))
+    const unported = rustModules.filter((module) => !module.ports.some(wave4))
+    const pending = suite
+      .filter((file) => wave4(file.path) && rowOf(map, file.path) !== '')
+      .reduce((text, file) => {
+        const task = file.path.startsWith('packages/mcp/') ? 'T4' : 'T5'
+        const gaps = titlesOf(file.path).map((title) => gap(title, `pending ${task}`))
+        const row = `| \`${file.path}\` | 0 / ${gaps.length} | ${gaps.join('<br>')} |`
+        return text.replace(rowOf(text, file.path), row)
+      }, map)
+    expect(check({ map: pending, modules: unported, wave4Status: IN_EXIT })).toContain(
       `${MAP}: wave 4: mcp: 0 of ${counted} counted usage entries ported`,
     )
     expect(
-      check({ modules: unported, wave4Status: 'in progress' }).filter((problem) =>
+      check({ map: pending, modules: unported, wave4Status: 'in progress' }).filter((problem) =>
         problem.includes('wave 4:'),
       ),
     ).toEqual([])

@@ -32,7 +32,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 
 ## Install
 
-Each crate is on crates.io and is added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. The crates are versioned together: take the same version of each.
+The crates released at 0.1.1 are on crates.io and are added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. `lugos-mcp` is not published yet: it installs from the repository (`cargo add --git https://github.com/belenos-org/lugos lugos-mcp`). The crates are versioned together: take the same version of each.
 
 ## Example
 

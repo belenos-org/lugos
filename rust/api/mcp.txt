@@ -1,0 +1,43 @@
+#[must_use] pub fn lugos_mcp::McpError::code(&self) -> &'static str
+#[must_use] pub fn lugos_mcp::McpError::message(&self) -> &str
+#[must_use] pub fn lugos_mcp::McpError::name(&self) -> &'static str
+#[non_exhaustive] pub struct lugos_mcp::McpOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_mcp::McpToolInfo { … }
+impl Clone for McpError
+impl Clone for McpToolInfo
+impl Debug for McpError
+impl Debug for McpToolInfo
+impl Default for McpToolInfo
+impl Display for McpError
+impl Eq for McpError
+impl Error for McpError
+impl PartialEq for McpError
+impl PartialEq for McpToolInfo
+impl StructuralPartialEq for McpError
+impl StructuralPartialEq for McpToolInfo
+pub async fn lugos_mcp::connect_mcp<C: Send + Sync + 'static>(options: McpOptions<C>) -> Result<McpConnection<C>, McpError>
+pub field lugos_mcp::McpConnection::tools: Vec<Arc<dyn Tool<C>>>
+pub field lugos_mcp::McpOptions::effects: BTreeMap<String, Effect>
+pub field lugos_mcp::McpOptions::headers: Option<HeadersFn>
+pub field lugos_mcp::McpOptions::ids: Arc<dyn IdGen>
+pub field lugos_mcp::McpOptions::include: Option<InfoFn>
+pub field lugos_mcp::McpOptions::max_rounds: u32
+pub field lugos_mcp::McpOptions::meta: Option<MetaFn<C>>
+pub field lugos_mcp::McpOptions::needs_approval: Option<ApprovalFn<C>>
+pub field lugos_mcp::McpOptions::prefix: String
+pub field lugos_mcp::McpOptions::transport: Arc<dyn HttpTransport>
+pub field lugos_mcp::McpOptions::trust: Option<InfoFn>
+pub field lugos_mcp::McpOptions::url: String
+pub field lugos_mcp::McpToolInfo::annotations: Map<String, Value>
+pub field lugos_mcp::McpToolInfo::description: Option<String>
+pub field lugos_mcp::McpToolInfo::name: String
+pub field lugos_mcp::McpToolInfo::title: Option<String>
+pub fn lugos_mcp::McpConnection::close(&self)
+pub fn lugos_mcp::McpOptions::new(url: impl Into<String>, transport: Arc<dyn HttpTransport>) -> Self
+pub struct lugos_mcp::McpConnection<C = ()> { … }
+pub struct lugos_mcp::McpError { … }
+pub type lugos_mcp::ApprovalFn<C> = Arc<dyn Fn(&McpToolInfo) -> NeedsApproval<C> + Send + Sync>
+pub type lugos_mcp::HeadersFn = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>
+pub type lugos_mcp::InfoFn = Arc<dyn Fn(&McpToolInfo) -> bool + Send + Sync>
+pub type lugos_mcp::MetaFn<C> = Arc<dyn Fn(&ToolContext<C>) -> Vec<(String, String)> + Send + Sync>
+pub type lugos_mcp::NeedsApproval<C> = Arc<dyn Fn(&Value, &ToolContext<C>) -> bool + Send + Sync>
