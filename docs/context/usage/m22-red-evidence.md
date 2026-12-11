@@ -112,3 +112,25 @@ mcp: 0 of 18 counted usage entries ported`, against problems for ported rows tha
 carried. Corrected here, with the coordinator's approval (decisions, "(agent) M22 T4"): the case
 plants a copy of the map with the `mcp` and `a2a` rows reset to pending; with the copy left
 unreset it fails again on the same assertion, so it is not vacuous.
+
+## The A2A client (T5, `lugos-lpi.3.5`)
+
+`lugos-a2a` (ADR 0027 §4 and §5, D-55). The crate's tests ran with `cargo test --offline --locked
+-p lugos-a2a --test <file>` in the Rust 1.85.1 image. A first draft of the crate was written in
+this session before the tests (the session was interrupted and resumed), so the reds were
+observed against a stub put in its place: `connect_a2a` returning
+`Err(A2aError::Unavailable(String::new()))` before reading anything, the URL reader's `read`
+refusing every string (`Refused::Invalid`), and the README's install line removed, the draft kept
+aside unchanged and restored once every row below was red. FR-RPP13's rule held already, so it ran
+against a mutant: `connect_a2a` holding an `Rc` across an `await`.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP5 | rust | `rust/a2a/tests/conformance_urls.rs` (`FR-RPP5:`, `urls_as_the_reference`) | `connect_a2a` and the URL reader's `read` as stubs | `a8dc14ed` | `assert_eq!` on the first case's `agent` verdict: `{"refused": "a2a_unavailable"}` against `{"accepted": true}`; `parts_urls_as_the_core` failed its `assert_eq!` on the first accepted URL of `parts.json`: `false` against `true` |
+| FR-RPP9 | rust | `rust/a2a/tests/conformance_exchanges.rs` (`FR-RPP9:`, `replays_every_exchange`) | `connect_a2a` as a stub | `a8dc14ed` | `expect("connected")` on the first exchange's connection: `Unavailable("")` |
+| FR-RPP10 | rust | `rust/a2a/tests/acceptance_boundaries.rs` (`FR-RPP10:`, `refusals`) | `connect_a2a` as a stub | `a8dc14ed` | `assert_eq!` on the requests of the card without a JSON-RPC interface: `[]` against `[("GET", "http://agent.test/.well-known/agent-card.json")]`; `dropped_redirect_and_exact_ids` failed its `assert!` that the 3xx's unread body was dropped |
+| FR-RPP11 | rust | `rust/a2a/tests/conformance_resume.rs` (`FR-RPP11:`, `resumes_the_reference_run`) | `connect_a2a` as a stub | `a8dc14ed` | `expect("connected")` on the second process's connection: `Unavailable("")` |
+| FR-RPP12 | rust | `rust/a2a/tests/unit_errors.rs` (`FR-RPP12:`, `codes_names_and_no_header_value`) | `connect_a2a` as a stub | `a8dc14ed` | `assert_eq!` on the 3xx card's `(code, name, message)`: `("a2a_unavailable", "LugosError", "")` against the reference's message naming the redirect |
+| FR-RPP13 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP13:`, `every_public_future_is_send`) | a mutant `connect_a2a` holding an `Rc<()>` across an `await` | `a8dc14ed` | the compile-time assertion `send(connect_a2a(options))`: E0277, `` `Rc<()>` cannot be sent between threads safely `` |
+| FR-RPP14 | rust | `rust/a2a/tests/unit_wire.rs` (`FR-RPP14:`, `replies_the_sdk_refuses`) | `connect_a2a` as a stub; before this test, `src/domain/jsonrpc.rs` was covered at 70.7 % of lines and 58.5 % of regions (the crate at 95.8 % and 91.3 %) | `a8dc14ed` | `expect("connected")` in `support::connect_with`: `Unavailable("")` |
+| FR-RPP15 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP15:`, `the_readme_is_the_documentation`) | the README's install line (`cargo add --git https://github.com/belenos-org/lugos lugos-a2a`) | `a8dc14ed` | `assert!` that the install section installs from the repository: the section without the line |

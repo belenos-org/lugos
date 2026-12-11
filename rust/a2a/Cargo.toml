@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-a2a"
+description = "A remote A2A 1.0 agent as one lugos tool, over JSON-RPC and the caller's HTTP transport."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+repository.workspace = true
+# What the crate ships: its sources, tests, licences, README, and the SBOM rs-pack writes, which
+# git ignores (ADR 0018, amendment of 2026-12-08).
+include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
+
+[dependencies]
+lugos-core = { path = "../core", version = "0.1.1" }
+serde_json = { workspace = true }
+futures = { workspace = true }
+
+[dev-dependencies]
+lugos-hitl = { path = "../hitl", version = "0.1.1" }
+lugos-testing = { path = "../testing", version = "0.1.1" }
+serde = { workspace = true }
+futures = { workspace = true, features = ["executor"] }
+
+# The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
+# with the pin.
+[package.metadata.lugos]
+reference = "010221ab"

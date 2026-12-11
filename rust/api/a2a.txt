@@ -1,0 +1,57 @@
+#[must_use] pub fn lugos_a2a::A2aError::code(&self) -> &'static str
+#[must_use] pub fn lugos_a2a::A2aError::message(&self) -> &str
+#[must_use] pub fn lugos_a2a::A2aError::name(&self) -> &'static str
+#[non_exhaustive] pub enum lugos_a2a::A2aError
+#[non_exhaustive] pub struct lugos_a2a::A2aCardInfo { … }
+#[non_exhaustive] pub struct lugos_a2a::A2aConnection<C = ()> { … }
+#[non_exhaustive] pub struct lugos_a2a::A2aEndpoint { … }
+#[non_exhaustive] pub struct lugos_a2a::A2aOptions<C = ()> { … }
+#[non_exhaustive] pub struct lugos_a2a::A2aSkill { … }
+impl Clone for A2aCardInfo
+impl Clone for A2aEndpoint
+impl Clone for A2aError
+impl Clone for A2aSkill
+impl Debug for A2aCardInfo
+impl Debug for A2aEndpoint
+impl Debug for A2aError
+impl Debug for A2aSkill
+impl Display for A2aError
+impl Eq for A2aCardInfo
+impl Eq for A2aEndpoint
+impl Eq for A2aError
+impl Eq for A2aSkill
+impl Error for A2aError
+impl PartialEq for A2aCardInfo
+impl PartialEq for A2aEndpoint
+impl PartialEq for A2aError
+impl PartialEq for A2aSkill
+impl StructuralPartialEq for A2aCardInfo
+impl StructuralPartialEq for A2aEndpoint
+impl StructuralPartialEq for A2aError
+impl StructuralPartialEq for A2aSkill
+pub async fn lugos_a2a::connect_a2a<C: 'static>(options: A2aOptions<C>) -> Result<A2aConnection<C>, A2aError>
+pub field lugos_a2a::A2aCardInfo::description: Option<String>
+pub field lugos_a2a::A2aCardInfo::endpoint: A2aEndpoint
+pub field lugos_a2a::A2aCardInfo::name: String
+pub field lugos_a2a::A2aCardInfo::skills: Vec<A2aSkill>
+pub field lugos_a2a::A2aCardInfo::version: Option<String>
+pub field lugos_a2a::A2aConnection::card: A2aCardInfo
+pub field lugos_a2a::A2aConnection::tool: Arc<dyn Tool<C>>
+pub field lugos_a2a::A2aEndpoint::protocol_version: String
+pub field lugos_a2a::A2aEndpoint::tenant: Option<String>
+pub field lugos_a2a::A2aEndpoint::url: String
+pub field lugos_a2a::A2aOptions::effect: Effect
+pub field lugos_a2a::A2aOptions::headers: Option<Headers>
+pub field lugos_a2a::A2aOptions::max_rounds: u32
+pub field lugos_a2a::A2aOptions::name: Option<String>
+pub field lugos_a2a::A2aOptions::needs_approval: Option<NeedsApproval<C>>
+pub field lugos_a2a::A2aOptions::origins: Vec<String>
+pub field lugos_a2a::A2aOptions::transport: Arc<dyn HttpTransport>
+pub field lugos_a2a::A2aOptions::url: String
+pub field lugos_a2a::A2aSkill::description: Option<String>
+pub field lugos_a2a::A2aSkill::name: String
+pub fn lugos_a2a::A2aOptions::new(url: impl Into<String>, transport: Arc<dyn HttpTransport>) -> Self
+pub type lugos_a2a::Headers = Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>
+pub type lugos_a2a::NeedsApproval<C> = Arc<dyn Fn(&Value, &ToolContext<C>) -> bool + Send + Sync>
+pub variant lugos_a2a::A2aError::ConfigInvalid(String)
+pub variant lugos_a2a::A2aError::Unavailable(String)

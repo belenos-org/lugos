@@ -19,12 +19,14 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 | `lugos-context` | [`context/`](context/README.md) | Compaction, tool selection and redaction of model requests, as middleware on the `prepare_model` hook (wave 3) |
 | `lugos-models` | [`models/`](models/README.md) | Model combinators (fallback, routing, cached replies, rate limiting) and a prompt cache, over the caller's stores and limiters (wave 3) |
 | `lugos-governance` | [`governance/`](governance/README.md) | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and stores sealed with AES-256-GCM under the caller's keys (wave 3) |
+| `lugos-mcp` | [`mcp/`](mcp/README.md) | Tools of a remote MCP server, over Streamable HTTP and the caller's transport (wave 4, milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md); not published yet) |
+| `lugos-a2a` | [`a2a/`](a2a/README.md) | A remote A2A 1.0 agent as one tool, over JSON-RPC and the caller's transport (wave 4, milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md); not published yet) |
 
 ## What is the same, and what is Rust's
 
 - **The behaviour and the JSON forms are the reference's.** Events, messages, tool calls and results, run states and run records serialize with serde to the reference's JSON, so a run interrupted, killed or aborted in Rust resumes in TypeScript or Python and the reverse (the `interop` stage checks it).
 - **No async runtime, no HTTP client.** A run is a `futures` `Stream` of `AgentEvent` with an awaitable result, which any executor polls; the tests use `futures::executor::block_on`. Waiting (a retry's sleep, a tool's time limit) and HTTP are the caller's, through `HttpTransport`, `RetryPolicy::sleep` and `timeout_signal`.
-- **An abort ends the run at once, and lugos never cancels a running tool.** The tool calls still running when a run ends are in `RunHandle::residual()`, a future the caller drives or drops: driving it lets them settle (their outcomes are discarded), and dropping it, or the handle, drops them. Take it before awaiting the result.
+- **An abort ends the run at once, and lugos never cancels a running tool.** The tool calls still running when a run ends are in `RunHandle::residual()`, a future the caller drives or drops: driving it lets them settle (their outcomes are discarded), and dropping it, or the handle, drops them. Take it before awaiting the result. An A2A tool call drops its request as soon as the run's signal fires, and sends nothing more.
 - **Images and files.** A run input (`RunInput`) may hold image parts and PDF file parts, inline as base64 or by an `https:` URL that the provider's server fetches (lugos never does), and a tool may return them as tool content (`tool_content`), with the reference's rules, refusals and JSON forms ([`lugos-core`](core/README.md#images-and-files), [`lugos-provider-http`](provider-http/README.md#images-and-files), [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)). A record holding them resumes in the three languages from this repository's code; the published 0.1.1 predates this port and refuses it ([compatibility](../docs/compatibility.md)). The port changes some signatures (`Agent::run` and the wrappers' `run` take `impl Into<RunInput>`, `RunCase::input` is a `RunInput`): each crate's README lists what breaks since 0.1.1.
 - **Evolution.** Enums that will grow and option structs are `#[non_exhaustive]`; option structs implement `Default`, so a caller starts from `default()` and assigns fields.
 - **Errors are values.** Fallible functions return `Result<_, LugosError>`, whose `ErrorCode` is stable; nothing panics outside tests.
@@ -32,7 +34,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 
 ## Install
 
-The crates released at 0.1.1 are on crates.io and are added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. `lugos-mcp` is not published yet: it installs from the repository (`cargo add --git https://github.com/belenos-org/lugos lugos-mcp`). The crates are versioned together: take the same version of each.
+The crates released at 0.1.1 are on crates.io and are added as usual, for example `cargo add lugos-core@0.1.1 lugos-testing@0.1.1`. `lugos-mcp` and `lugos-a2a` are not published yet: they install from this repository (`cargo add --git https://github.com/belenos-org/lugos lugos-mcp`, and likewise `lugos-a2a`). The crates are versioned together: take the same version of each.
 
 ## Example
 
@@ -48,7 +50,7 @@ Each crate's public API, one line per item, is in [`rust/api/`](api/), generated
 - No background work: a cached model's writes and a prompt cache's revalidations wait for the caller to drive `flush()` and `refresh()` (ADR 0021, section 4).
 - No cancellation of a running tool on abort: the run ends at once, and the caller decides what happens to the tool calls in `RunHandle::residual()`.
 - No language binding or shared native core: this is a separate implementation of the same specification.
-- Protocols and web adapters have no Rust implementation.
+- Web adapters, and the protocols other than MCP and A2A, have no Rust implementation.
 
 ## Working on it
 
