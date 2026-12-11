@@ -1,6 +1,6 @@
 # @lugos/rag
 
-> **Status: pre-alpha, not published.** Milestone M2: retrieval, chunking and indexing. Milestone M3: the grounding guard.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M2: retrieval, chunking and indexing. Milestone M3: the grounding guard.
 
 **Guide:** [Answering from your documents](https://github.com/belenos-org/lugos/blob/main/docs/guides/rag.md), a task-oriented walk-through with a complete program.
 
@@ -17,7 +17,7 @@
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/rag

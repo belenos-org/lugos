@@ -1,6 +1,6 @@
 # @lugos/testing
 
-> **Status: pre-alpha, not published.** Milestones M1 to M5; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`; M5 adds `runStoreContract`, the `ConversationStore` case for a repeated `runId` and the `ApprovalStore` case for `outcomeUnknown`; M12 adds `promptSourceContract` and `memoryPromptSource`; M14 (in exit) adds the lifecycle contracts of managed stores, `opaqueFieldContract` and the managed `memoryConversationStore({ clock })`; M20 adds an exchange whose input is a list of content parts to the `ConversationStore` contract.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestones M1 to M5; M3 adds the `ApprovalStore` contract case for `effect` and `requestReason`; M5 adds `runStoreContract`, the `ConversationStore` case for a repeated `runId` and the `ApprovalStore` case for `outcomeUnknown`; M12 adds `promptSourceContract` and `memoryPromptSource`; M14 adds the lifecycle contracts of managed stores, `opaqueFieldContract` and the managed `memoryConversationStore({ clock })`; M20 adds an exchange whose input is a list of content parts to the `ConversationStore` contract.
 
 **Guide:** [Testing an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/testing.md), a task-oriented walk-through with a complete program.
 
@@ -12,7 +12,7 @@ Deterministic test helpers for lugos and for code built on it. This release prov
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add -d @lugos/testing

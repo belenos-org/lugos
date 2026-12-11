@@ -1,6 +1,6 @@
 # @lugos/a2a
 
-> **Status: pre-alpha, not published.** Milestone M7: `connectA2a` reads a remote A2A 1.0 agent's card once and returns the agent as one lugos tool, over JSON-RPC; a remote task that needs input becomes an interrupt that a resume answers.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M7: `connectA2a` reads a remote A2A 1.0 agent's card once and returns the agent as one lugos tool, over JSON-RPC; a remote task that needs input becomes an interrupt that a resume answers.
 
 **Guide:** [Delegating to a remote agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2a.md), a task-oriented walk-through with a complete program.
 
@@ -17,7 +17,7 @@ Uses a remote A2A 1.0 agent from a lugos agent, through the official A2A JavaScr
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/a2a

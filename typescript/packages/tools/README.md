@@ -1,6 +1,6 @@
 # @lugos/tools
 
-> **Status: pre-alpha, not published.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`; M13 adds `todoTool` and `agentTool`; M20 lets a tool return tool content.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M2; M5 adds `idempotent`; M12 adds `retrying`; M13 adds `todoTool` and `agentTool`; M20 lets a tool return tool content.
 
 **Guide:** [Tools from a schema](https://github.com/belenos-org/lugos/blob/main/docs/guides/tools.md), a task-oriented walk-through with a complete program.
 
@@ -12,7 +12,7 @@ Defines a tool from a schema once: the model sees its JSON Schema, its input and
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/tools @lugos/core

@@ -1,6 +1,6 @@
 # @lugos/context
 
-> **Status: pre-alpha, not published.** Milestone M13: `compaction` keeps a long run inside the model's context window by replacing its oldest steps with your own summarizer's summary, `toolSelection` offers the model only the tools a step needs, with your own selection rule, and `redaction` replaces what must not leave the process in each model request, with your own redaction function. Each is a middleware over the core's `prepareModel` hook: it rewrites the request a model call sends, never the run's transcript. M20: images and files (ADR 0025) weigh `mediaTokens` each in compaction's trigger, and redaction walks the text of tool content.
+> **Status: pre-alpha, not on npm yet: it is published with the next release.** Milestone M13: `compaction` keeps a long run inside the model's context window by replacing its oldest steps with your own summarizer's summary, `toolSelection` offers the model only the tools a step needs, with your own selection rule, and `redaction` replaces what must not leave the process in each model request, with your own redaction function. Each is a middleware over the core's `prepareModel` hook: it rewrites the request a model call sends, never the run's transcript. M20: images and files (ADR 0025) weigh `mediaTokens` each in compaction's trigger, and redaction walks the text of tool content.
 
 **Guide:** [Compacting, selecting tools and redacting model requests](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md), a task-oriented walk-through with a complete program.
 
@@ -17,10 +17,13 @@ Controls what each model call sends, without forking the agent loop ([ADR 0016](
 
 ## Install
 
-Not published yet. Once it is published:
+Not on npm yet: it is published with the next release. Until then, use it from a clone of the repository, where the Bun workspace links `@lugos/context` and the packages it depends on:
 
 ```sh
-bun add @lugos/context
+git clone https://github.com/belenos-org/lugos
+cd lugos
+bun install
+bun run build
 ```
 
 ## Minimal example

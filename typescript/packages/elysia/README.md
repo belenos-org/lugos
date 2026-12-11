@@ -1,6 +1,6 @@
 # @lugos/elysia
 
-> **Status: pre-alpha, not published.** Milestone M4: the plugin, its two routes, approvals and elicitations answered through an AG-UI resume, and server-side conversations.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M4: the plugin, its two routes, approvals and elicitations answered through an AG-UI resume, and server-side conversations.
 
 **Guide:** [Serving an agent over HTTP](https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md), a task-oriented walk-through with a complete program.
 
@@ -17,7 +17,7 @@ Answers are written only by a resume, after every check passed; there is no sepa
 
 ## Install
 
-Not published yet. Once it is published, install it with its peer, Elysia 1.4 (`>=1.4.32 <2`):
+Version 0.9.0 is on npm; install it with its peer, Elysia 1.4 (`>=1.4.32 <2`):
 
 ```sh
 bun add @lugos/elysia elysia
@@ -93,7 +93,7 @@ const queue = await app.handle(
 console.log(queue.status, await queue.json()) // 200 []
 ```
 
-In a real application, `app.listen(3000)` serves the same routes, and a front end runs them with the official AG-UI client (`HttpAgent`).
+In a real application, `app.listen({ port: 3000, idleTimeout: 255 })` serves the same routes, and a front end runs them with the official AG-UI client (`HttpAgent`); see [Deployment notes](#deployment-notes) for `idleTimeout`.
 
 ## Routes and status codes
 
@@ -166,6 +166,11 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 - **A stranded new run is the application's to recover.** A new run has no resume entries, and the plugin keeps no run registry, so it has no route to recover one: call `desk.resumeOptions(runId, { agent })` and run `agent.run(undefined, { resume, approvals, durable })` with the same per-run `context` and `model` the run started with. A run answered `missing` never saved anything; start it again from its input only once the first process is known to be dead, otherwise its work may run twice under different keys.
 - **Interrupts saved but not recorded are recorded again.** When a process dies between an interrupt's save and its recording, a resend records the requests through `actor` and `assign`, as after a run that interrupts; nothing is denied for lack of a record. A re-recorded elicitation is bound to the actor who resent the resume, who may differ from the original resumer when several actors answered the first interrupt; nothing already recorded is re-assigned. That is the application's policy, applied through `assign` and `canAnswer`.
 - **Aborting a durable run ends it for good.** A client that disconnects from a new run aborts it, and the aborted run ends and is never recovered; a graceful shutdown must not abort its runs. A resumed run is detached and is never aborted by the plugin. A hung run store blocks an abort, like a hung append.
+
+## Deployment notes
+
+- **Set `idleTimeout` when you call `listen`.** Elysia's Bun adapter passes `idleTimeout: 30` to `Bun.serve` (whose own default is 10 s), so a connection silent for 30 s is closed. A run's stream is silent while a model call or a tool call runs, and the plugin sends no keep-alive comment: when the connection closes, `request.signal` aborts and the run stops as aborted. Set it above the longest silent gap of a run, in seconds: `app.listen({ port: 3000, idleTimeout: 255 })`; 255 is Bun's maximum and 0 turns the timeout off.
+- **A proxy must not buffer the response**: configure it to pass `text/event-stream` through as it arrives.
 
 ## Security notes
 

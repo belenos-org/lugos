@@ -1,6 +1,6 @@
 # @lugos/provider-http
 
-> **Status: pre-alpha, not published.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats. Milestone M13: cache hints documented and tested as `body` fields. Milestone M20: images and PDFs in the three formats, the `mapping_unsupported` refusal, and no HTTP redirect followed.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestones M1 and M2: chat, embeddings, transcription and authentication modes. Milestone M7: an Open Responses model. Milestone M8: a Messages API model, the `body` option and the base URL's query; the provider serves three wire formats. Milestone M13: cache hints documented and tested as `body` fields. Milestone M20: images and PDFs in the three formats, the `mapping_unsupported` refusal, and no HTTP redirect followed.
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
@@ -12,7 +12,7 @@ An adapter for HTTP inference endpoints, in three wire formats. It turns a chat-
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/core @lugos/provider-http

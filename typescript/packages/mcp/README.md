@@ -1,6 +1,6 @@
 # @lugos/mcp
 
-> **Status: pre-alpha, not published.** Milestone M6: `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers. Milestone M14 (in exit): `meta` sets keys in each `tools/call` request's `_meta`, such as the run's trace context.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M6: `connectMcp` lists an MCP 2026-07-28 server's tools as lugos tools, with annotations mapped to effects, and a server's questions during a tool call become interrupts that a resume answers. Milestone M14: `meta` sets keys in each `tools/call` request's `_meta`, such as the run's trace context.
 
 **Guide:** [Using tools from an MCP server](https://github.com/belenos-org/lugos/blob/main/docs/guides/mcp.md), a task-oriented walk-through with a complete program.
 
@@ -19,7 +19,7 @@ Uses the tools of an MCP 2026-07-28 server from a lugos agent, through the offic
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/mcp
