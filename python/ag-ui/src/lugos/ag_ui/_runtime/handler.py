@@ -8,6 +8,7 @@ event, and failures are `RUN_ERROR`.
 
 import asyncio
 import contextlib
+import contextvars
 import inspect
 import json
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
@@ -64,18 +65,23 @@ _NOT_RECORDED = RunFailed(
 # A failure of the run's own stream, which the core never produces on purpose.
 _BROKEN = RunFailed(error=SerializableError(name="Error", message="broken"))
 
-# The runs being served: each pump is kept until it ends, even when nobody reads its frames.
-_PUMPS: set["asyncio.Task[None]"] = set()
+Pumps = set["asyncio.Task[None]"]
+
+# The runs being served: each pump is kept until it ends, even when nobody reads its frames. A
+# pump joins the set `PUMPS` names where it starts, else `_PUMPS`, so that `asgi_app` drains its
+# own runs only.
+_PUMPS: Pumps = set()
+PUMPS: contextvars.ContextVar[Pumps] = contextvars.ContextVar("lugos_ag_ui_pumps")
 
 
-async def drain() -> None:
-    """Wait until every run being served ends, those that start meanwhile included.
+async def drain(pumps: Pumps) -> None:
+    """Wait until every run of `pumps` ends, those that start meanwhile included.
 
     It sets no bound of its own: a resumed run is detached, so only its tools and its budget end
     it, or the caller cancels the wait.
     """
-    while _PUMPS:
-        await asyncio.wait(tuple(_PUMPS))
+    while pumps:
+        await asyncio.wait(tuple(pumps))
 
 
 async def settle(value: MaybeAwaitable[_T]) -> _T:
@@ -206,8 +212,9 @@ def _stream(
     """Stream the run's events as SSE frames, pumped from now on by a task of their own."""
     frames = _Frames(on_close)
     task = asyncio.ensure_future(_pump(run, ctx, hooks, frames.write))
-    _PUMPS.add(task)
-    task.add_done_callback(_PUMPS.discard)
+    pumps = PUMPS.get(_PUMPS)
+    pumps.add(task)
+    task.add_done_callback(pumps.discard)
     task.add_done_callback(lambda _: frames.queue.put_nowait(None))
     return frames
 

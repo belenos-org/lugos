@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from lugos.core import AbortController, HttpRequest
 
-from .handler import drain
+from .handler import PUMPS, Pumps, drain
 from .options import Serve
 
 Scope: TypeAlias = Mapping[str, object]
@@ -97,16 +97,17 @@ async def _body(receive: Receive) -> bytes | None:
             return b"".join(chunks)
 
 
-async def _lifespan(receive: Receive, send: Send) -> None:
+async def _lifespan(receive: Receive, send: Send, pumps: Pumps) -> None:
     """Answer lifespan startup and shutdown; there is nothing to start.
 
-    Shutdown completes once every run being served has ended, so that a detached resumed run is
-    not cut off halfway (services-py-01); the server's own limit, if any, bounds the wait.
+    Shutdown completes once every run this application serves has ended, so that a detached
+    resumed run is not cut off halfway (services-py-01); the server's own limit, if any, bounds
+    the wait. Runs another application of the process serves are not waited for (lugos-4h9).
     """
     while True:
         kind = (await receive()).get("type")
         if kind == "lifespan.shutdown":
-            await drain()
+            await drain(pumps)
         if kind in ("lifespan.startup", "lifespan.shutdown"):
             await send({"type": f"{kind}.complete"})
         if kind == "lifespan.shutdown":
@@ -144,11 +145,12 @@ def asgi_app(serve: Serve) -> AsgiApp:
     goes on with its frames dropped. It answers lifespan startup and shutdown, and closes a
     websocket; any other scope type gets nothing.
     """
+    pumps: Pumps = set()
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         kind = scope.get("type")
         if kind == "lifespan":
-            return await _lifespan(receive, send)
+            return await _lifespan(receive, send, pumps)
         if kind == "websocket":
             await receive()
             return await send({"type": "websocket.close"})
@@ -161,7 +163,11 @@ def asgi_app(serve: Serve) -> AsgiApp:
         gone = asyncio.Event()
         watcher = asyncio.ensure_future(_watch(receive, gone, client))
         try:
-            response = await serve(_request(scope, body), client.signal)
+            own = PUMPS.set(pumps)
+            try:
+                response = await serve(_request(scope, body), client.signal)
+            finally:
+                PUMPS.reset(own)
             chunks = response.body
             try:
                 headers = [
