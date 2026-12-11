@@ -129,7 +129,8 @@ fn domain(host: &str) -> bool {
     }
 }
 
-/// An IPv4 address part as WHATWG reads it: decimal, `0x` hexadecimal or `0` octal.
+/// An IPv4 address part as WHATWG reads it: decimal, `0x` hexadecimal or `0` octal; a part too
+/// large for `u64` is still a number, read as `u64::MAX`, which no address allows.
 fn ipv4_number(part: &str) -> Option<u64> {
     let (radix, digits) = match part.get(..2) {
         Some("0x" | "0X") => (16, &part[2..]),
@@ -139,7 +140,7 @@ fn ipv4_number(part: &str) -> Option<u64> {
     if part.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
         return None;
     }
-    if digits.is_empty() { Some(0) } else { u64::from_str_radix(digits, radix).ok() }
+    Some(if digits.is_empty() { 0 } else { u64::from_str_radix(digits, radix).unwrap_or(u64::MAX) })
 }
 
 /// `host` with each `%` and two hex digits decoded, if the bytes are UTF-8.

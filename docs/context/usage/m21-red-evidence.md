@@ -355,6 +355,23 @@ adds).
 | FR-PMD3 | python | `python/core/tests/conformance/test_media_parts.py` (`FR-PMD3:`) | the IPv4, IPv6, Punycode, percent-decoding and tab rules of WHATWG's host parser in `_url_rule` | `5bc7dd7d` | `assertEqual` on the verdict, subtest `url https://1.2.3.256/a.png` first: `{'accepted': True}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL"; for the tab and the newline, that error against `{'accepted': True}` |
 | FR-PMD3 | rust | `rust/core/tests/conformance_media_parts.rs` (`FR-PMD3:`) | the IPv4, IPv6, Punycode and percent-decoding rules of WHATWG's host parser in `url_rule` | `5bc7dd7d` | `assert_eq!` on the case "url https://1.2.3.256/a.png": `{"accepted": true}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL" |
 
+### N1 (`lugos-8op.22`): an IPv4 part too large for 64 bits
+
+The delta judgment of the F1 fix found that Rust read a hexadecimal IPv4 part that overflows
+`u64` as a name, so it accepted `https://0x10000000000000000/a.png` and
+`https://1.0x10000000000000000/a.png`, which the reference refuses. The generator gained five
+run-input cases, the overflow in hexadecimal, decimal and octal (`0x10000000000000000`,
+`1.0x10000000000000000`, `99999999999999999999`, `1.2.3.099999999999999999999`,
+`0777777777777777777777777`); `parts.json` was regenerated in the pinned Bun image (82 → 87
+cases), each verdict the reference's: refused, "run input part 1: url must be an absolute https:
+URL". Python's fixture test, its count set to 87, passed before any code changed; Rust failed on
+the two hexadecimal cases (the second found by running again without the first), then passed once
+a part of valid digits that overflows is read as a number too large for any address.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD3 | rust | `rust/core/tests/conformance_media_parts.rs` (`FR-PMD3:`) | `ipv4_number` in `url_rule` read a part whose digits overflow `u64` as no number, so the host was a name | `3fd87248` | `assert_eq!` on the case "url https://0x10000000000000000/a.png": `{"accepted": true}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL" |
+
 ## T16 fixes (`lugos-8op.19` to `lugos-8op.21`)
 
 The independent judgment of M21 (T15) found F3, F4, S3 and S4 (row "Maintainer: M21 D-53 ratified;

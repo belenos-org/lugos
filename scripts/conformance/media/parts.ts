@@ -125,6 +125,12 @@ const CASES: readonly Case[] = [
     'https://ex%FFample.test/a.png',
     'https://exa\tmple.test/a.png',
     'https://exa\nmple.test/a.png',
+    // M21 T16 (N1): an IPv4 part too large for 64 bits, in hexadecimal, decimal and octal.
+    'https://0x10000000000000000/a.png',
+    'https://1.0x10000000000000000/a.png',
+    'https://99999999999999999999/a.png',
+    'https://1.2.3.099999999999999999999/a.png',
+    'https://0777777777777777777777777/a.png',
   ].map((value) => input(`url ${value}`, url(value))),
   input('a url that is not a string', image('image/png', { url: 1 })),
   input(
