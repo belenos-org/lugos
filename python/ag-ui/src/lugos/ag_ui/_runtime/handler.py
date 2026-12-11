@@ -100,6 +100,19 @@ def refusal(status: int, text: str) -> HttpResponse:
     return HttpResponse(status=status, headers=headers, body=once(text.encode()))
 
 
+def _is_json(request: HttpRequest) -> bool:
+    """Return whether the body is declared `application/json`.
+
+    A browser sends any other type that a page may set without a CORS preflight, so the check
+    keeps another site from posting a run with the user's cookies (ADR 0006, amendment
+    2026-12-12).
+    """
+    for name, value in request.headers.items():
+        if name.lower() == "content-type":
+            return value.split(";", 1)[0].strip().lower() == "application/json"
+    return False
+
+
 def _refuse_constant(name: str) -> NoReturn:
     raise ValueError(f"{name} is not JSON")
 
@@ -282,8 +295,9 @@ def agui_handler(
 ) -> Serve:
     """Serve `agent` over AG-UI: a request whose body is a `RunAgentInput` gets the run's events.
 
-    An invalid body gets 400; a hook's `HttpResponse` is sent as is; a hook that raises gets 500
-    with a generic text; otherwise the response streams the run's AG-UI events as SSE frames.
+    A content type other than `application/json` gets 415; an invalid body gets 400; a hook's
+    `HttpResponse` is sent as is; a hook that raises gets 500 with a generic text; otherwise the
+    response streams the run's AG-UI events as SSE frames.
 
     - `start` decides whether and how a new run starts.
     - `resume` handles a body with `resume` entries; without it, such a body gets 400. It gives
@@ -302,6 +316,8 @@ def agui_handler(
     hooks = (interrupts, activities)
 
     async def serve(request: HttpRequest, signal: AbortSignal) -> HttpResponse:
+        if not _is_json(request):
+            return refusal(415, "The content type must be application/json.")
         try:
             value: JsonValue = json.loads(request.body, parse_constant=_refuse_constant)
         except (ValueError, RecursionError):

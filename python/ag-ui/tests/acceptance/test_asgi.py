@@ -205,7 +205,8 @@ class AsgiTest(OfflineAsyncTestCase):
             ("/lugos/agents/a%41/runs", None, "/lugos", percent),
         ]
         for path, raw, root, url in cases:
-            scope = {**http_scope(path, root), "headers": [(b"host", b"lugos.test")]}
+            headers = [(b"host", b"lugos.test"), (b"content-type", b"application/json")]
+            scope = {**http_scope(path, root), "headers": headers}
             if raw is None:
                 del scope["raw_path"]
             else:

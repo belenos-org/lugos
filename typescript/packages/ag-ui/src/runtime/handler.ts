@@ -183,8 +183,16 @@ async function* releasing(run: AsyncIterable<AgentEvent>, resumed: AguiResume<un
 }
 
 /**
+ * Whether the body is declared `application/json`. A browser sends any other type that a page may
+ * set without a CORS preflight, so the check keeps another site from posting a run with the
+ * user's cookies (ADR 0006, amendment 2026-12-12).
+ */
+const isJson = ({ headers }: Request) =>
+  headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() === 'application/json'
+
+/**
  * Serves `agent` over AG-UI: takes a `Request` whose body is a `RunAgentInput`, returns a
- * `Response`. An invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
+ * `Response`. A content type other than `application/json` gets 415, an invalid body gets 400, a hook's `Response` is sent as is, a hook that throws
  * gets 500 with a generic body; otherwise the response streams the run's AG-UI events.
  * - A new run stops when the request's signal aborts or the reader cancels the body.
  * - A resumed run is detached: it runs to its end whatever the client does, since an approved
@@ -195,6 +203,7 @@ export function aguiHandler<Context = unknown>(
   options: AguiHandlerOptions<Context>,
 ): (request: Request) => Promise<Response> {
   return async (request) => {
+    if (!isJson(request)) return refusal(415, 'The content type must be application/json.')
     const body = readRunInput(await request.json().catch(() => undefined))
     if (body === undefined) return refusal(400, 'The body is not a valid RunAgentInput.')
     const resume = body.resume !== undefined && body.resume.length > 0 ? options.resume : null
