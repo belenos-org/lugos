@@ -85,10 +85,20 @@ fn refusals() {
         ("unreachable", unreachable()),
         ("a 307 to the card", redirecting()),
     ];
-    for (label, answer) in unavailable {
+    // The reference's texts (M22 T9, judgment S6), read from the reference run on the same cards;
+    // an unreachable agent's text holds the transport's own error (D-1).
+    let none = "the agent card at http://agent.test/ declares no JSON-RPC interface at A2A 1.0";
+    let moved = format!(
+        "the agent card under http://agent.test/ cannot be read: Error: GET {CARD_URL} was answered with a redirect (307), which lugos does not follow"
+    );
+    let texts = [Some(none.to_owned()), Some(none.to_owned()), None, Some(moved)];
+    for ((label, answer), text) in unavailable.into_iter().zip(texts) {
         let wire = TestTransport::new(answer);
         let error = connect(&wire, |_| {}).err().unwrap_or_else(|| panic!("{label} connected"));
         assert_eq!((error.code(), error.name()), ("a2a_unavailable", "LugosError"), "{label}");
+        if let Some(text) = text {
+            assert_eq!(error.message(), text, "{label}");
+        }
         assert_eq!(calls(&wire), [("GET".to_owned(), CARD_URL.to_owned())], "{label}");
     }
 
@@ -99,7 +109,10 @@ fn refusals() {
         TestTransport::new(a2a_server(other.clone(), TckExecutor::new(), None, AGENT_URL));
     let refused = connect(&elsewhere, |_| {}).err().expect("refused");
     assert_eq!((refused.code(), refused.name()), ("config_invalid", "LugosConfigError"));
-    assert!(refused.to_string().contains("http://elsewhere.test"), "{refused}");
+    assert_eq!(
+        refused.message(),
+        "the agent card's endpoint is on http://elsewhere.test, not http://agent.test: list it in origins to allow it"
+    );
     assert_eq!(elsewhere.requests().iter().map(|r| r.url.clone()).collect::<Vec<_>>(), [CARD_URL]);
 
     // The listed origin passes; the SendMessage goes there.
@@ -118,6 +131,11 @@ fn refusals() {
             .err()
             .expect("refused");
         assert_eq!(error.code(), "config_invalid", "{entry}");
+        if !entry.starts_with("ftp:") {
+            // An ftp: entry is D-55's; the others are the reference's texts.
+            let text = format!("origins holds \"{entry}\", which is not an origin");
+            assert_eq!(error.message(), text, "{entry}");
+        }
         assert!(quiet.requests().is_empty(), "{entry}");
     }
 
@@ -129,9 +147,12 @@ fn refusals() {
     assert_eq!(results.len(), 1);
     assert_eq!(results[0]["kind"], "error");
     assert_eq!(results[0]["output"]["code"], "tool_failed");
-    assert!(
-        results[0]["output"]["message"].as_str().unwrap_or_default().contains("307"),
-        "{results:?}"
+    assert_eq!(
+        results[0]["output"]["message"],
+        format!(
+            "the remote agent weather: Error: POST {RPC_URL} was answered with a redirect (307), which lugos does not follow"
+        ),
+        "D-50"
     );
     let expected =
         [("GET".to_owned(), CARD_URL.to_owned()), ("POST".to_owned(), RPC_URL.to_owned())];
@@ -146,7 +167,7 @@ fn refusals() {
         .err()
         .expect("refused");
         assert_eq!(error.code(), "config_invalid", "{name}");
-        assert!(error.to_string().contains(name), "{error}");
+        assert_eq!(error.message(), format!("headers returns {name}, which lugos sets itself"));
         assert!(quiet.requests().is_empty(), "{name}");
     }
 
@@ -157,7 +178,12 @@ fn refusals() {
     controller.abort();
     let mut ctx = ToolContext::new(Arc::new(()), 1, "call-1".to_owned(), "run-1:1:0".to_owned());
     ctx.signal = controller.signal();
-    assert!(block_on(tool.execute(json!({ "message": "tck-complete-task" }), ctx)).is_err());
+    let aborted = block_on(tool.execute(json!({ "message": "tck-complete-task" }), ctx)).err();
+    // lugos's text: a Rust signal carries no reason to reject with (D-3).
+    assert_eq!(
+        aborted.map(|error| error.to_string()).as_deref(),
+        Some("the A2A tool call was aborted: the run's signal fired")
+    );
     assert_eq!(sending.requests().iter().map(|r| r.method.clone()).collect::<Vec<_>>(), ["GET"]);
 }
 

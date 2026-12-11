@@ -11,7 +11,7 @@ use crate::domain::tools::{
     Declaration, McpToolInfo, check_names, effect_of, failed, header_declarations, output_of,
     reserved,
 };
-use crate::domain::url::valid_url;
+use crate::domain::url::serialised;
 use futures::future::{self, BoxFuture, Either, FutureExt};
 use lugos_core::{
     BoxError, Effect, HttpTransport, IdGen, RandomIds, Tool, ToolContext, ToolError, ToolErrorCode,
@@ -114,11 +114,12 @@ pub async fn connect_mcp<C: Send + Sync + 'static>(
         )));
     }
     let url = options.url.clone();
-    if !valid_url(&url, false) {
+    // Sent as the reference's URL serialises it; the messages name the URL as the caller gave it.
+    let Some(target) = serialised(&url, false) else {
         return Err(McpError::config(format!("the MCP server URL {url} is invalid")));
-    }
+    };
     let wire = Arc::new(Wire {
-        url: url.clone(),
+        url: target,
         transport: options.transport.clone(),
         headers: options.headers.clone(),
         tag: format!("lugos-{}:", options.ids.next_id()),
@@ -276,6 +277,10 @@ impl<C> Call<C> {
                     keys.into_iter().map(|(key, value)| (key, json!(value))).collect();
                 params.insert("_meta".to_owned(), Value::Object(keys));
             }
+            // The SDK throws before it sends when the signal has already fired, at every round.
+            if ctx.signal.is_aborted() {
+                return failed("the tool call was aborted");
+            }
             let headers = param_headers(&self.declared, &input);
             let id = self.wire.request_id();
             let result = match self.wire.request("tools/call", params, id, headers).await {
@@ -331,7 +336,7 @@ impl<C: Send + Sync + 'static> Tool<C> for McpTool<C> {
         let call = self.call.clone();
         async move {
             if call.wire.closed.load(Ordering::SeqCst) {
-                return Ok(failed("the MCP connection is closed"));
+                return Ok(failed("Not connected"));
             }
             if !input.is_object() {
                 let error =

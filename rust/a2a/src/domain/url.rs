@@ -5,8 +5,10 @@
 //! reference's verdicts it follows.
 //!
 //! Same rule as lugos-core `content.rs` (M21): `domain`, `ipv4_number`, `percent_decode`,
-//! `ipv6_address` and `ipv6_pieces` are copies of the core's; change both together. The scheme is
-//! widened from `https` to `http` and `https`. Divergence D-55 comes first: a scheme other than
+//! `ipv6_address` and `ipv6_pieces` are copies of the core's; change both together. The
+//! serialisation (`name_text`, `ipv6_text`, `encoded`, `userinfo_text`, `path_text`) is copied in
+//! lugos-mcp's url.rs (M22 T9); change both together. The scheme is widened from `https` to
+//! `http` and `https`. Divergence D-55 comes first: a scheme other than
 //! `http` or `https`, and a host that is not ASCII or has a label beginning `xn--` in any case
 //! after percent-decoding, are refused before anything else is read.
 
@@ -74,8 +76,10 @@ pub(crate) fn read(url: &str) -> Result<Url, Refused> {
     let (authority, tail) = rest.split_at(end);
     let (userinfo, host_port) = authority.rsplit_once('@').unwrap_or(("", authority));
     let (host, port) = match host_port.strip_prefix('[') {
+        // After the bracket, nothing or a colon and the port: `[::1]80` is no URL.
         Some(ipv6) => match ipv6.split_once(']') {
-            Some((address, port)) => (address, port.strip_prefix(':').unwrap_or(port)),
+            Some((address, "")) => (address, ""),
+            Some((address, port)) => (address, port.strip_prefix(':').ok_or(Refused::Invalid)?),
             None => return Err(Refused::Invalid),
         },
         None => host_port.split_once(':').unwrap_or((host_port, "")),
@@ -100,16 +104,65 @@ pub(crate) fn read(url: &str) -> Result<Url, Refused> {
         _ => String::new(),
     };
     let origin = format!("{scheme}://{host}{port}");
-    let userinfo = userinfo.trim_end_matches(':');
-    let at = if userinfo.is_empty() { String::new() } else { format!("{userinfo}@") };
+    let at = userinfo_text(userinfo);
     let split = tail.find(['?', '#']).unwrap_or(tail.len());
-    let path = tail[..split].replace('\\', "/");
+    let rest = &tail[split..];
+    let (query, fragment) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
     Ok(Url {
         prefix: format!("{scheme}://{at}{host}{port}"),
         origin,
-        path: if path.is_empty() { "/".to_owned() } else { path },
-        rest: tail[split..].to_owned(),
+        path: path_text(&tail[..split]),
+        rest: format!("{}{}", encoded(query, " \"#<>'"), encoded(fragment, " \"<>`")),
     })
+}
+
+/// `part` with each control, each code point above `~` and each one of `set` percent-encoded as
+/// UTF-8, as WHATWG encodes a path, a query or a fragment.
+fn encoded(part: &str, set: &str) -> String {
+    let mut text = String::new();
+    for c in part.chars() {
+        if c <= '\u{1f}' || c >= '\u{7f}' || set.contains(c) {
+            let mut bytes = [0; 4];
+            c.encode_utf8(&mut bytes)
+                .bytes()
+                .for_each(|byte| text.push_str(&format!("%{byte:02X}")));
+        } else {
+            text.push(c);
+        }
+    }
+    text
+}
+
+/// A userinfo as WHATWG serialises it, with its `@`: the user, and `:` and the password when there
+/// is one, each encoded.
+fn userinfo_text(userinfo: &str) -> String {
+    let (user, password) = userinfo.split_once(':').unwrap_or((userinfo, ""));
+    let set = " \"#<>?^`{}/:;=@[\\]|";
+    let password =
+        if password.is_empty() { String::new() } else { format!(":{}", encoded(password, set)) };
+    let text = format!("{}{password}", encoded(user, set));
+    if text.is_empty() { text } else { format!("{text}@") }
+}
+
+/// A path as WHATWG serialises it: `\\` read as `/`, the dot segments `.` and `..` (also
+/// percent-encoded) removed, each other segment encoded.
+fn path_text(path: &str) -> String {
+    let segments: Vec<&str> = path.get(1..).unwrap_or_default().split(['/', '\\']).collect();
+    let mut kept: Vec<String> = Vec::new();
+    for (index, segment) in segments.iter().enumerate() {
+        let dots = segment.to_ascii_lowercase().replace("%2e", ".");
+        if dots == ".." {
+            kept.pop();
+        }
+        if dots == "." || dots == ".." {
+            if index + 1 == segments.len() {
+                kept.push(String::new());
+            }
+            continue;
+        }
+        kept.push(encoded(segment, " \"#<>?^`{}"));
+    }
+    format!("/{}", kept.join("/"))
 }
 
 /// A name lower-cased, or an IPv4 address in dotted decimal; `domain` has accepted it.

@@ -5,7 +5,11 @@
 //! `conformance/fixtures/media/parts.json` gives the fixture's verdict, except the hosts D-55
 //! refuses, which the core accepts (D-54).
 
-use super::url::valid_url;
+use super::url::serialised;
+
+fn valid_url(url: &str, media: bool) -> bool {
+    serialised(url, media).is_some()
+}
 use serde_json::Value;
 
 #[test]

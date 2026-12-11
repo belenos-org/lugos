@@ -83,7 +83,7 @@ pub(crate) fn task_outcome(task: &Value, name: &str, round: u64, max_rounds: u32
             value.insert("contextId".to_owned(), json!(context_id));
             Value::Object(value).into()
         }
-        "TASK_STATE_INPUT_REQUIRED" if round + 1 > u64::from(max_rounds) => {
+        "TASK_STATE_INPUT_REQUIRED" if round >= u64::from(max_rounds) => {
             failed(format!("the remote agent {name} asked for input more than {max_rounds} times"))
         }
         "TASK_STATE_INPUT_REQUIRED" => {

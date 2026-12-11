@@ -2257,6 +2257,136 @@
       }
     },
     {
+      "name": "an IPv6 address and a port without its colon",
+      "url": "http://[::1]80/mcp",
+      "parse": {
+        "canParse": false
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [],
+          "error": {
+            "name": "LugosConfigError",
+            "code": "config_invalid",
+            "message": "the MCP server URL http://[::1]80/mcp is invalid"
+          }
+        },
+        "rust": {
+          "refused": "config_invalid"
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the A2A agent URL http://[::1]80/mcp is invalid"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"http://[::1]80/mcp\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card at http://agent.test/ declares an interface URL that is not absolute"
+            }
+          },
+          "rust": {
+            "refused": "a2a_unavailable"
+          }
+        },
+        "listed": null
+      }
+    },
+    {
+      "name": "an https IPv6 address and digits without a colon",
+      "url": "https://[::1]443/a.png",
+      "parse": {
+        "canParse": false
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [],
+          "error": {
+            "name": "LugosConfigError",
+            "code": "config_invalid",
+            "message": "the MCP server URL https://[::1]443/a.png is invalid"
+          }
+        },
+        "rust": {
+          "refused": "config_invalid"
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the A2A agent URL https://[::1]443/a.png is invalid"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://[::1]443/a.png\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card at http://agent.test/ declares an interface URL that is not absolute"
+            }
+          },
+          "rust": {
+            "refused": "a2a_unavailable"
+          }
+        },
+        "listed": null
+      }
+    },
+    {
       "name": "an IPv4 address",
       "url": "http://127.0.0.1/mcp",
       "parse": {
@@ -2937,6 +3067,796 @@
           }
         },
         "listed": null
+      }
+    },
+    {
+      "name": "a dot-dot segment",
+      "url": "https://agent.test/a/../",
+      "parse": {
+        "canParse": true,
+        "origin": "https://agent.test"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://agent.test/"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://agent.test/a/../: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://agent.test/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://agent.test/a/../\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://agent.test, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "dot segments in the path",
+      "url": "https://mcp.example/a/./b/../mcp",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/a/mcp"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/a/./b/../mcp: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/a/mcp/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/a/mcp/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/a/./b/../mcp\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "percent-encoded dot segments",
+      "url": "https://mcp.example/a/%2e%2E/mcp",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/mcp"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/a/%2e%2E/mcp: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/mcp/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/mcp/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/a/%2e%2E/mcp\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a trailing dot segment",
+      "url": "https://mcp.example/./mcp/.",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/mcp/"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/./mcp/.: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/mcp/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/mcp/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/./mcp/.\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a space in the path",
+      "url": "https://mcp.example/my mcp",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/my%20mcp"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/my mcp: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/my%20mcp/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/my%20mcp/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/my mcp\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "code points the path encodes",
+      "url": "https://mcp.example/a\"<>`{}^|\\x/é",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/a%22%3C%3E%60%7B%7D%5E|/x/%C3%A9"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/a\"<>`{}^|\\x/é: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/a%22%3C%3E%60%7B%7D%5E|/x/%C3%A9/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/a%22%3C%3E%60%7B%7D%5E|/x/%C3%A9/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/a\"<>`{}^|\\x/é\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "a delete in the path",
+      "url": "https://mcp.example/ab",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/a%7Fb"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/ab: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/a%7Fb/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/a%7Fb/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/ab\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "code points the query and fragment encode",
+      "url": "https://mcp.example/p?q=a b\"<>'`{}é#f g\"<>`{}é",
+      "parse": {
+        "canParse": true,
+        "origin": "https://mcp.example"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://mcp.example/p?q=a%20b%22%3C%3E%27`{}%C3%A9#f%20g%22%3C%3E%60{}%C3%A9"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://mcp.example/p?q=a b\"<>'`{}é#f g\"<>`{}é: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://mcp.example/p/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://mcp.example/p/?q=a%20b%22%3C%3E%27`{}%C3%A9#f%20g%22%3C%3E%60{}%C3%A9 cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://mcp.example/p?q=a b\"<>'`{}é#f g\"<>`{}é\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://mcp.example, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "code points the userinfo encodes",
+      "url": "https://us er:p@ss:w@agent.test/a2a",
+      "parse": {
+        "canParse": true,
+        "origin": "https://agent.test"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://us%20er:p%40ss%3Aw@agent.test/a2a"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://us er:p@ss:w@agent.test/a2a: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://us%20er:p%40ss%3Aw@agent.test/a2a/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://us%20er:p%40ss%3Aw@agent.test/a2a/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://us er:p@ss:w@agent.test/a2a\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://agent.test, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
+      }
+    },
+    {
+      "name": "more code points the userinfo encodes",
+      "url": "https://é{|}:x;=[]^@agent.test/a2a",
+      "parse": {
+        "canParse": true,
+        "origin": "https://agent.test"
+      },
+      "d55": [],
+      "mcp": {
+        "reference": {
+          "sent": [
+            "https://%C3%A9%7B%7C%7D:x%3B%3D%5B%5D%5E@agent.test/a2a"
+          ],
+          "error": {
+            "name": "LugosError",
+            "code": "mcp_unavailable",
+            "message": "MCP server https://é{|}:x;=[]^@agent.test/a2a: Version negotiation probe failed: the URL fixture sends nothing"
+          }
+        },
+        "rust": {
+          "accepted": true
+        }
+      },
+      "a2a": {
+        "agent": {
+          "reference": {
+            "sent": [
+              "https://%C3%A9%7B%7C%7D:x%3B%3D%5B%5D%5E@agent.test/a2a/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosError",
+              "code": "a2a_unavailable",
+              "message": "the agent card under https://%C3%A9%7B%7C%7D:x%3B%3D%5B%5D%5E@agent.test/a2a/ cannot be read: TypeError: the URL fixture sends nothing"
+            }
+          },
+          "rust": {
+            "accepted": true
+          }
+        },
+        "origins": {
+          "reference": {
+            "sent": [],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "origins holds \"https://é{|}:x;=[]^@agent.test/a2a\", which is not an origin"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "endpoint": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ],
+            "error": {
+              "name": "LugosConfigError",
+              "code": "config_invalid",
+              "message": "the agent card's endpoint is on https://agent.test, not http://agent.test: list it in origins to allow it"
+            }
+          },
+          "rust": {
+            "refused": "config_invalid"
+          }
+        },
+        "listed": {
+          "reference": {
+            "sent": [
+              "http://agent.test/.well-known/agent-card.json"
+            ]
+          },
+          "rust": {
+            "accepted": true
+          }
+        }
       }
     },
     {

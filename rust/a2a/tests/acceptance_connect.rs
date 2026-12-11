@@ -143,10 +143,26 @@ fn connect_refusals() {
         ),
         ("a rejecting transport", rejecting),
     ];
-    for (label, answer) in unusable {
+    // The reference's texts (M22 T9, judgment S6), read from the reference run on the same cards.
+    let at = "the agent card at http://agent.test/";
+    let texts: Vec<Option<String>> = vec![
+        Some(format!("{at} declares no JSON-RPC interface at A2A 1.0")),
+        Some(format!("{at} declares no JSON-RPC interface at A2A 1.0")),
+        None,
+        None,
+        Some(format!("{at} is not a JSON object with a name")),
+        Some(format!("{at} is not a JSON object with a name")),
+        Some(format!("{at} has no supportedInterfaces")),
+        Some(format!("{at} declares an interface URL that is not absolute")),
+        None,
+    ];
+    for ((label, answer), text) in unusable.into_iter().zip(texts) {
         let wire = TestTransport::new(answer);
         let failed = connect(&wire, AGENT_URL, |_| {}).err().expect(label);
         assert_eq!((failed.code(), failed.name()), ("a2a_unavailable", "LugosError"), "{label}");
+        if let Some(text) = text {
+            assert_eq!(failed.message(), text, "{label}");
+        }
         // Nothing follows the redirect, nor any other card.
         let sent: Vec<(String, String)> =
             wire.requests().into_iter().map(|r| (r.method, r.url)).collect();
@@ -161,9 +177,14 @@ fn connect_refusals() {
         Box::new(|options| options.origins = vec!["https://elsewhere.test/a2a".to_owned()]),
         Box::new(|options| options.max_rounds = 0),
     ];
-    for configure in invalid {
+    let texts = [
+        "the A2A agent URL agent.test is invalid",
+        "origins holds \"https://elsewhere.test/a2a\", which is not an origin",
+        "maxRounds must be a positive integer, not 0",
+    ];
+    for (configure, text) in invalid.into_iter().zip(texts) {
         let refused = connect(&quiet, AGENT_URL, configure).err().expect("refused");
-        assert_eq!(refused.code(), "config_invalid");
+        assert_eq!((refused.code(), refused.message()), ("config_invalid", text));
     }
     assert_eq!(quiet.requests().len(), 0);
 

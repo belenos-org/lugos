@@ -2,7 +2,11 @@
 
 Each criterion's first test is written before the code it drives, and run while that code does
 not exist yet or is a stub returning an empty value (or, for a rule that already holds, a mutant
-that drops it), so that it fails on its own assertion. Each row is written before the code.
+that drops it), so that it fails on its own assertion. Each row is written before the code, but
+where its section says otherwise: T5's reds were observed against a stub put in place of a draft
+written before the tests (its section says how), and some first reds were a setup failure rather
+than the criterion's own assertion, which T9 re-observed with a mutant (dated notes below each
+section, and the T9 section).
 `scripts/test/m22-evidence.test.ts` (`FR-RPP16:`) checks that each row names a criterion of M22 in
 one of its languages (`gates` for a gate test under `scripts/test/`, `rust` for a crate's test), a
 first test that exists and carries the criterion's ID, its base commit and its first failing
@@ -106,6 +110,11 @@ code, the README and the registrations of the same commit.
 | FR-RPP13 | rust | `rust/mcp/tests/unit_send.rs` (`FR-RPP13:`, `fr_rpp13_every_public_future_is_send`) | the futures run on another thread: the connection and a tool call | `a8dc14ed` | `assert_eq!` on the tools listed by a connection driven on another thread: `[]` against `["echo"]` (the compile-time `Send` assertions held on the stub) |
 | FR-RPP15 | rust | `rust/mcp/tests/unit_readme.rs` (`FR-RPP15:`, `fr_rpp15_the_readme_says_what_a_reader_must_know`) | the README: status line, install from the repository, the redirect and abort notes | `a8dc14ed` | `assert!` that the status line says "not published": the placeholder README had no status line (`""`); against the same placeholder, `readme-rust.test.ts` (FR-LANG41) and `rust-readme-status.test.ts` failed on `rust/mcp/README.md` |
 
+Re-observed in T9 (2026-12-11): FR-RPP13's `Send` property, which held on the stub, was observed
+failing with a mutant `connect_mcp` holding an `Rc<()>` across the `await` of its listing: the
+compile-time assertion `send(connect_mcp(…))` of `rust/mcp/tests/unit_send.rs` failed with E0277,
+`` `Rc<()>` cannot be sent between threads safely ``; the mutant was then removed.
+
 FR-RPP2's case in `scripts/test/parity-rust-wave4.test.ts` (T1's gate) read the real Rust map and
 failed once this task flipped the `mcp` rows: `toContain` of `conformance/parity/rust.md: wave 4:
 mcp: 0 of 18 counted usage entries ported`, against problems for ported rows that no module
@@ -134,6 +143,17 @@ against a mutant: `connect_a2a` holding an `Rc` across an `await`.
 | FR-RPP13 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP13:`, `every_public_future_is_send`) | a mutant `connect_a2a` holding an `Rc<()>` across an `await` | `a8dc14ed` | the compile-time assertion `send(connect_a2a(options))`: E0277, `` `Rc<()>` cannot be sent between threads safely `` |
 | FR-RPP14 | rust | `rust/a2a/tests/unit_wire.rs` (`FR-RPP14:`, `replies_the_sdk_refuses`) | `connect_a2a` as a stub; before this test, `src/domain/jsonrpc.rs` was covered at 70.7 % of lines and 58.5 % of regions (the crate at 95.8 % and 91.3 %) | `a8dc14ed` | `expect("connected")` in `support::connect_with`: `Unavailable("")` |
 | FR-RPP15 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP15:`, `the_readme_is_the_documentation`) | the README's install line (`cargo add --git https://github.com/belenos-org/lugos lugos-a2a`) | `a8dc14ed` | `assert!` that the install section installs from the repository: the section without the line |
+
+Re-observed in T9 (2026-12-11): the first reds of FR-RPP9, FR-RPP11 and FR-RPP14 above were the
+setup `expect("connected")` against the stub's `Unavailable("")`, not the criterion's own
+assertion. Each was observed again on its assertion with a mutant of the code, run with `cargo test
+--offline --locked -p lugos-a2a --test <file>` in the Rust 1.85.1 image and removed: FR-RPP9's
+`replays_every_exchange` failed its `assert_eq!` on the first exchange's requests
+(`conformance_exchanges.rs:139`) with the `SendMessage` body's `configuration` mutated to `{"x":1}`;
+FR-RPP11's `resumes_the_reference_run` failed its `assert_eq!` on the outgoing requests
+(`conformance_resume.rs:187`) with the retry's `taskId` mutated to `<taskId>-other`; FR-RPP14's
+`replies_the_sdk_refuses` failed its `assert_eq!` on the `-32001` text
+(`TaskMissingError: No.` against `TaskNotFoundError: No.`) with that error name mutated.
 
 ## The documents (T6, `lugos-lpi.3.6`)
 
@@ -168,3 +188,43 @@ what was observed, nothing reconstructed.
 With M22's status set to *in exit*, `FR-RPP16:` failed before the row above was written, on its
 `toEqual`: `[]` against `docs/context/usage/m22-red-evidence.md: no row for FR-RPP13 (gates)`, the
 only criterion and language without a row; with it, the record is complete.
+
+## The findings of the independent judgment (T9, `lugos-lpi.3.9`)
+
+The fixes of M22's independent judgment (T8): F1, S1 to S4, S6, S8, N1, N3 and N7 change code or
+tests, each test observed red on its assertion before the code. The crates' tests ran with `cargo
+test --offline --locked -p <crate> --test <file>` in the Rust 1.85.1 image; the URL fixture was
+regenerated with `bun scripts/conformance/generate.ts` in the pinned Bun image (65 to 77 cases), and
+the reference's texts quoted below were read by running the built reference on the same replies.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP7 | rust | `rust/mcp/tests/acceptance_aborts_and_carries.rs` (`FR-RPP7:`, `fr_rpp7_an_aborted_signal_sends_nothing`, `fr_rpp7_a_tool_call_after_close_sends_nothing`, `fr_rpp7_a_round_lugos_cannot_have_written`) | F1: no check of the signal before a round's `tools/call`; S6: the SDK's "Not connected" after `close()`; S1: a carry's round read with a saturating cast and `round + 1` | `b41b32e5` | `assert_eq!` on the pre-aborted tool call: `[{"type":"text","text":"ok"}]` (one `tools/call` sent) against `tool_failed` "the tool call was aborted"; on the call after `close()`: "the MCP connection is closed" against "Not connected"; the round `1e20` panicked with "attempt to add with overflow" (`rounds.rs:121`), then, with the limit compared as `round >= max_rounds`, failed its `assert_eq!`: the round-limit text against "the MCP call’s carry is not one lugos wrote"; with a guard before the `select` only, the signal fired during the first round failed its `assert_eq!`: "the MCP server asked for input more than 10 times" against "the tool call was aborted" (the guard then moved before each round) |
+| FR-RPP11 | rust | `rust/a2a/tests/acceptance_carried_rounds.rs` (`FR-RPP11:`, `fr_rpp11_a_round_that_does_not_fit`) | S1: a carry's round of `1e20` saturated to `u64::MAX`, and `round + 1` in the round limit | `b41b32e5` | `assert_eq!` on the round `1e20`: "the remote agent weather: Error: HTTP error for SendMessage! Status: 404…" (the message was sent) against "the A2A call’s carry is not one lugos wrote"; with the round refused, the round `u64::MAX` panicked with "attempt to add with overflow" (`reply.rs:86`) before the limit compared `round >= max_rounds` |
+| FR-RPP5 | rust | `rust/mcp/tests/conformance_urls.rs` (`FR-RPP5:`, `fr_rpp5_the_reference_url_cases`) | S2: `http://[::1]80/mcp` accepted; S3: the URL sent as given, not as WHATWG serialises it; S4: the probe's failure without the SDK's prefix (the test now compares `sent` and the message with the fixture's `reference`) | `b41b32e5` | `assert_eq!` on the wrong cases: 40 problems against `[]`, among them "an IPv6 address and a port without its colon" accepted, "an IPv4 address in hexadecimal parts" sent as `http://0x7f.0.0.1/mcp`, not `http://127.0.0.1/mcp`, "a dot-dot segment" sent as `https://agent.test/a/../`, not `https://agent.test/`; then, with the userinfo cases added, "code points the userinfo encodes" sent as `https://us er:p@ss:w@…`, not `https://us%20er:p%40ss%3Aw@…` |
+| FR-RPP5 | rust | `rust/a2a/tests/conformance_urls.rs` (`FR-RPP5:`, `urls_as_the_reference`) | S2: `http://[::1]80/mcp` accepted; S3: the path, the query, the fragment and the userinfo kept as written | `b41b32e5` | `assert_eq!` on "an IPv6 address and a port without its colon agent": `{"accepted":true}` against `{"refused":"config_invalid"}`; then on "code points the userinfo encodes agent": the card URL with the userinfo as written against `https://us%20er:p%40ss%3Aw@agent.test/a2a/.well-known/agent-card.json`; the path rule, observed with T8's path code as a mutant, failed on "a dot-dot segment agent": `https://agent.test/a/../.well-known/agent-card.json` against `https://agent.test/.well-known/agent-card.json` |
+| FR-RPP7 | rust | `rust/mcp/tests/acceptance_failures.rs` (`FR-RPP7:`, `fr_rpp7_what_connect_mcp_cannot_use`) | S4: the SDK's prefix of a failed discovery probe, `Version negotiation probe failed: ` | `b41b32e5` | `assert_eq!` on the unreachable server's message: "MCP server http://tools.test/mcp: connection refused" against "MCP server http://tools.test/mcp: Version negotiation probe failed: connection refused" |
+| FR-RPP12 | rust | `rust/mcp/tests/unit_errors.rs` (`FR-RPP12:`, `fr_rpp12_errors_and_the_planted_token`) | S4: as above | `b41b32e5` | `assert_eq!` on the `Display`: "mcp_unavailable: MCP server http://tools.test/mcp: connection refused" against the same with the SDK's prefix |
+| FR-RPP7 | rust | `rust/mcp/tests/unit_event_stream_lines.rs` (`FR-RPP7:`, `fr_rpp7_a_crlf_split_between_chunks`) | N7: a CR ending one chunk and the LF beginning the next read as two line ends | `b41b32e5` | `assert_eq!` on the tool call's output: `tool_failed` "the MCP server sent an event that is not JSON: EOF while parsing a value at line 1 column 69" against `[{"type":"text","text":"whole"}]` (observed again with the fix mutated off once the test's result gained its `resultType`) |
+| FR-RPP11 | rust | `rust/mcp/tests/unit_question_order.rs` (`FR-RPP11:`, `fr_rpp11_questions_in_utf16_order`) | N3: the questions in the map's order (UTF-8 byte order), not the reference's `sort()` (UTF-16 code units) | `b41b32e5` | `assert_eq!` on the first question asked: "Second?" (the key `｡`) against "First?" (the key `😀`), observed with the explicit sort mutated off |
+| FR-RPP12 | rust | `rust/a2a/tests/unit_wire.rs` (`FR-RPP12:`, `the_sdk_texts_of_odd_replies`) | N1: a JSON-RPC error message absent, `null`, an object or an array, and an error body's `jsonrpc` of `""` or `0`, read otherwise than the SDK | `b41b32e5` | `assert_eq!` on an error without a message: "TaskNotFoundError: undefined" against the SDK's "TaskNotFoundError: An unexpected error occurred."; `replies_the_sdk_refuses` failed on its object message: `TaskNotFoundError: {"why":1}` against "TaskNotFoundError: [object Object]" |
+| FR-RPP15 | rust | `rust/mcp/tests/unit_guide.rs` (`FR-RPP15:`, `fr_rpp15_the_guide_block_compiles`) | S8: no check compiled the guide's Rust block | `b41b32e5` | written green with the block; observed red both ways and restored: the guide's `connection.close()` edited to `connection.shut()` failed the `assert_eq!` of the two blocks, and the compiled copy edited the same way failed to build (E0599, no method `shut` on `McpConnection`) |
+| FR-RPP15 | rust | `rust/a2a/tests/unit_guide.rs` (`FR-RPP15:`, `fr_rpp15_the_guide_block_compiles`) | S8: as above, for the A2A guide | `b41b32e5` | written green with the block, the same file as the MCP one but for its guide and credential function |
+
+Outside M22's criteria, the same findings changed two tests whose titles carry earlier criteria:
+
+| Finding | Test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| S2 | `rust/core/tests/conformance_media_urls.rs` (`FR-PMD3:`, `https_urls_as_the_reference_parses_them`), new: the media rule on the `https:` cases of `urls.json` without a userinfo or a D-54 or D-55 host, against the reference's `URL.canParse`. `media/parts.json` does not gain the case, since `python/core/tests/conformance/test_media_parts.py` counts its cases and M22 changes no Python file | the core's media rule accepted digits after an IPv6 address's bracket without a colon | `b41b32e5` | `assert_eq!` on the wrong cases: `["\"https://[::1]443/a.png\": accepted true, canParse false"]` against `[]`, the one wrong case of the 27 read |
+| S4 | `rust/mcp/tests/usage_handle_an_unavailable_server.rs` (`fr_mcp9_an_unavailable_server`) | as in FR-RPP7 above | `b41b32e5` | `assert_eq!` on the message: "MCP server http://mcp.test/mcp: getaddrinfo ENOTFOUND mcp.test" against the same with the SDK's prefix |
+
+S6's other tightenings change assertions only, with the texts the reference gives (read by running
+it on the same cards and options) or the texts D-50 and the code document: the A2A card refusals
+(no JSON-RPC interface, protocol version 2.0 or 0.3, a JSON array, no name, no
+`supportedInterfaces`, a relative URL), the endpoint on an unlisted origin, the `origins` entries
+that are not origins, `maxRounds` 0, the agent URL `agent.test` and the reserved headers
+(`acceptance_boundaries.rs`, `acceptance_connect.rs`), the redirect answering `SendMessage` (D-50's
+text), the already-aborted A2A tool call (lugos's text: a Rust signal has no reason, D-3), and the
+MCP approved answer without content ("the answer does not fit the form: content must be an
+object"); each passed at once, as the judgment expected (the code's texts already matched).
+

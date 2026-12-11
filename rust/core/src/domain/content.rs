@@ -79,10 +79,13 @@ fn url_rule(url: &str) -> Option<&'static str> {
     let authority = rest.split(['/', '\\', '?', '#']).next().unwrap_or_default();
     let (userinfo, host_port) = authority.rsplit_once('@').unwrap_or(("", authority));
     let (host_read, port) = match host_port.strip_prefix('[') {
+        // After the bracket, nothing or a colon and the port: `[::1]80` is no URL.
         Some(ipv6) => match ipv6.split_once(']') {
-            Some((address, port)) => {
-                (ipv6_address(address), port.strip_prefix(':').unwrap_or(port))
-            }
+            Some((address, "")) => (ipv6_address(address), ""),
+            Some((address, port)) => match port.strip_prefix(':') {
+                Some(port) => (ipv6_address(address), port),
+                None => return absolute,
+            },
             None => return absolute,
         },
         None => {

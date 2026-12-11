@@ -108,7 +108,12 @@ fn fr_mcp9_an_unavailable_server() {
         .err()
         .expect("refused");
     assert_eq!(down.code(), "mcp_unavailable");
-    assert_eq!(down.message(), format!("MCP server {URL}: getaddrinfo ENOTFOUND mcp.test"));
+    assert_eq!(
+        down.message(),
+        format!(
+            "MCP server {URL}: Version negotiation probe failed: getaddrinfo ENOTFOUND mcp.test"
+        )
+    );
     assert!(unreachable.attempts.load(Ordering::SeqCst) > 0);
 
     // No timer, and nothing reaches the network but through the caller's transport.

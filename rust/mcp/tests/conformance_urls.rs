@@ -43,7 +43,7 @@ fn fr_rpp5_the_reference_url_cases() {
     let fixture: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("readable")).expect("JSON");
     let cases = fixture["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 65);
+    assert_eq!(cases.len(), 77);
     let mut wrong = Vec::new();
     for case in cases {
         let url = case["url"].as_str().expect("a URL");
@@ -52,7 +52,7 @@ fn fr_rpp5_the_reference_url_cases() {
         let error = block_on(connect_mcp(McpOptions::<()>::new(url, transport.clone()))).err();
         let sent = transport.0.lock().expect("unpoisoned").clone();
         let verdict = match error.as_ref().map(lugos_mcp::McpError::code) {
-            Some("mcp_unavailable") if sent == [url] => serde_json::json!({ "accepted": true }),
+            Some("mcp_unavailable") if sent.len() == 1 => serde_json::json!({ "accepted": true }),
             Some("config_invalid") if sent.is_empty() => {
                 serde_json::json!({ "refused": "config_invalid" })
             }
@@ -60,6 +60,18 @@ fn fr_rpp5_the_reference_url_cases() {
         };
         if &verdict != expected {
             wrong.push(format!("{}: {url:?} gives {verdict}, not {expected}", case["name"]));
+        }
+        if verdict["accepted"] == true {
+            // What the reference sent and threw, amended in M22 T9 (judgment S3 and S4): the URL
+            // as WHATWG serialises it, and the SDK's text for a failed discovery probe.
+            let reference = &case["mcp"]["reference"];
+            if serde_json::json!(sent) != reference["sent"] {
+                wrong.push(format!("{}: sent {sent:?}, not {}", case["name"], reference["sent"]));
+            }
+            let message = error.as_ref().map(|error| error.message().to_owned());
+            if message.as_deref() != reference["error"]["message"].as_str() {
+                wrong.push(format!("{}: {message:?}", case["name"]));
+            }
         }
         if verdict["refused"] == "config_invalid" {
             let message = error.map(|error| error.message().to_owned()).unwrap_or_default();

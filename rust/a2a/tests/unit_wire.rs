@@ -86,7 +86,46 @@ fn replies_the_sdk_refuses() {
     }
     let odd =
         json!({ "jsonrpc": "2.0", "id": 1, "error": { "code": -32001, "message": { "why": 1 } } });
-    assert_eq!(json_failure(200, &odd), said("TaskNotFoundError: {\"why\":1}"));
+    assert_eq!(json_failure(200, &odd), said("TaskNotFoundError: [object Object]"));
     let silent = json!({ "jsonrpc": "2.0", "id": 1, "error": { "code": -32001 } });
-    assert_eq!(json_failure(200, &silent), said("TaskNotFoundError: undefined"));
+    assert_eq!(
+        json_failure(200, &silent),
+        said("TaskNotFoundError: An unexpected error occurred.")
+    );
+}
+
+/// FR-RPP12: given JSON-RPC errors whose message is absent, null, empty, an array or a large
+/// number, error bodies whose jsonrpc is "", 0 or 1, and ids that are null or an array, when a
+/// tool call reads each, then its text is the reference's, read from the reference run on each
+/// reply (M22 T9, judgment N1), but for the HTTP status text, which HttpResponse does not carry
+#[test]
+fn the_sdk_texts_of_odd_replies() {
+    let said = |text: &str| json!(format!("the remote agent weather: {text}"));
+    let error = |message: Option<Value>| {
+        let mut error = json!({ "code": -32001 });
+        if let Some(message) = message {
+            error["message"] = message;
+        }
+        json!({ "jsonrpc": "2.0", "id": 1, "error": error })
+    };
+    let unexpected = said("TaskNotFoundError: An unexpected error occurred.");
+    assert_eq!(json_failure(200, &error(None)), unexpected);
+    assert_eq!(json_failure(200, &error(Some(Value::Null))), unexpected);
+    assert_eq!(json_failure(200, &error(Some(json!("")))), said("TaskNotFoundError: "));
+    let list = error(Some(json!([1, null, "a", [2, 3]])));
+    assert_eq!(json_failure(200, &list), said("TaskNotFoundError: 1,,a,2,3"));
+    let large = json!({ "jsonrpc": "2.0", "id": 1, "error": { "code": -32000, "message": 1e21 } });
+    assert_eq!(json_failure(200, &large), said("JsonRpcTransportError: 1e+21"));
+    for jsonrpc in [json!(""), json!(0)] {
+        let body = json!({ "jsonrpc": jsonrpc, "error": { "code": -32001, "message": "No." } });
+        let shown = format!("Error: HTTP error for SendMessage! Status: 500. Response: {body}");
+        assert_eq!(json_failure(500, &body), said(&shown), "{jsonrpc}");
+    }
+    let one = json!({ "jsonrpc": 1, "error": { "code": -32001, "message": "No." } });
+    assert_eq!(json_failure(500, &one), said("TaskNotFoundError: No."));
+    let mismatch = "Error: JSON-RPC response ID mismatch for method SendMessage. Expected 1, got";
+    let null = json!({ "jsonrpc": "2.0", "id": null, "result": {} });
+    assert_eq!(json_failure(200, &null), said(&format!("{mismatch} null.")));
+    let array = json!({ "jsonrpc": "2.0", "id": [1, null], "result": {} });
+    assert_eq!(json_failure(200, &array), said(&format!("{mismatch} 1,.")));
 }

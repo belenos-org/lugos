@@ -41,12 +41,27 @@ pub(crate) fn send_message(id: u64, message: Value, tenant: Option<&str>) -> Vec
     envelope.to_string().into_bytes()
 }
 
-/// A value as the SDK's texts show it: a string as it is, anything else as JSON.
+/// A value as the SDK's texts show it, as ECMAScript's `String` does: a string as it is, an
+/// array's items joined by commas (a `null` item empty), an object `[object Object]`.
 fn shown(value: Option<&Value>) -> String {
+    let item = |value: &Value| if value.is_null() { String::new() } else { shown(Some(value)) };
     match value {
         Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(items)) => items.iter().map(item).collect::<Vec<_>>().join(","),
+        Some(Value::Object(_)) => "[object Object]".to_owned(),
         Some(value) => json_text(value),
         None => "undefined".to_owned(),
+    }
+}
+
+/// Whether ECMAScript reads `value` as true.
+fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(value) => *value,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => !text.is_empty(),
+        _ => true,
     }
 }
 
@@ -65,16 +80,17 @@ fn rpc_error(error: &Value) -> String {
         Some(-32600.0 | -32601.0 | -32602.0 | -32700.0) => "RequestMalformedError",
         _ => "JsonRpcTransportError",
     };
-    format!("{name}: {}", shown(error.get("message")))
+    // The SDK's error class falls back to its own text when the message is absent or `null`.
+    let message = error.get("message").filter(|message| !message.is_null());
+    let message = message.map_or("An unexpected error occurred.".to_owned(), |m| shown(Some(m)));
+    format!("{name}: {message}")
 }
 
 /// The task or the message a `SendMessage` reply holds, or the SDK's error text.
 pub(crate) fn read_reply(status: u16, text: &str, id: u64) -> Result<Reply, String> {
     let body: Option<Value> = serde_json::from_str(text).ok();
     if !(200..300).contains(&status) {
-        let error = body
-            .as_ref()
-            .filter(|body| body.get("jsonrpc").is_some_and(|v| !v.is_null() && v != false));
+        let error = body.as_ref().filter(|body| body.get("jsonrpc").is_some_and(truthy));
         if let Some(error) = error.and_then(|body| body.get("error")).filter(|e| e.is_object()) {
             return Err(rpc_error(error));
         }

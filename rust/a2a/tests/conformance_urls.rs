@@ -96,7 +96,7 @@ fn endpoint_card(endpoint: &str) -> Value {
 #[test]
 fn urls_as_the_reference() {
     let cases = fixture("urls/urls.json")["cases"].as_array().cloned().unwrap_or_default();
-    assert_eq!(cases.len(), 65);
+    assert_eq!(cases.len(), 77);
     for case in cases {
         let (name, url) =
             (case["name"].as_str().unwrap_or_default(), case["url"].as_str().unwrap_or_default());

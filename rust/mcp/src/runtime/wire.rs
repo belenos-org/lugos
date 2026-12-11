@@ -65,8 +65,14 @@ impl Wire {
             headers: headers.into_iter().collect(),
             body,
         };
-        let response =
-            self.transport.send(request).await.map_err(|error| RpcError::new(error.to_string()))?;
+        // The SDK reports a transport failure of the discovery probe with its own prefix.
+        let probe =
+            if method == "server/discover" { "Version negotiation probe failed: " } else { "" };
+        let response = self
+            .transport
+            .send(request)
+            .await
+            .map_err(|error| RpcError::new(format!("{probe}{error}")))?;
         let status = response.status;
         let kind =
             response.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case("content-type"));
@@ -116,11 +122,20 @@ async fn text_of(mut body: HttpBody) -> Result<String, RpcError> {
 /// The first message of an SSE stream that answers `id`; the stream is dropped after it.
 async fn sse_answer(mut body: HttpBody, id: &Value) -> Result<Value, RpcError> {
     let (mut buffer, mut data) = (Vec::<u8>::new(), Vec::<String>::new());
+    // A CR that ended the last chunk: an LF beginning the next one ends the same line.
+    let mut after_cr = false;
     while let Some(chunk) = body.next().await {
         buffer.extend(chunk.map_err(|error| RpcError::new(error.to_string()))?);
+        if after_cr && !buffer.is_empty() {
+            after_cr = false;
+            if buffer[0] == b'\n' {
+                buffer.remove(0);
+            }
+        }
         while let Some(end) = buffer.iter().position(|byte| *byte == b'\n' || *byte == b'\r') {
             let line = String::from_utf8_lossy(&buffer[..end]).into_owned();
             let crlf = buffer[end] == b'\r' && buffer.get(end + 1) == Some(&b'\n');
+            after_cr = buffer[end] == b'\r' && end + 1 == buffer.len();
             buffer.drain(..end + 1 + usize::from(crlf));
             if let Some(field) = line.strip_prefix("data:") {
                 data.push(field.strip_prefix(' ').unwrap_or(field).to_owned());

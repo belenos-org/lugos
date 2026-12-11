@@ -88,7 +88,7 @@ fn fr_rpp7_what_connect_mcp_cannot_use() {
     assert_eq!(error.as_ref().map(McpError::code), Some("mcp_unavailable"));
     assert_eq!(
         error.map(|e| e.message().to_owned()),
-        Some(format!("MCP server {URL}: connection refused"))
+        Some(format!("MCP server {URL}: Version negotiation probe failed: connection refused"))
     );
     assert_eq!(unreachable.0.lock().expect("unpoisoned").len(), 1);
 
@@ -307,6 +307,8 @@ fn rounds() {
     let output = block_on(connection.tools[0].execute(json!({}), ctx)).expect("an output");
     let ToolOutput::Error(error) = output else { panic!("an error, not {output:?}") };
     assert_eq!(serde_json::to_value(error.code).expect("JSON"), "input_invalid");
+    // The reference's text, with lugos-hitl's issue for an absent answer (M22 T9, judgment S6).
+    assert_eq!(error.message, "the answer does not fit the form: content must be an object");
     assert_eq!(server.calls("tools/call").len(), 1);
 
     // max_rounds exceeded: the reference's round-limit result.

@@ -108,6 +108,9 @@ const CASES: readonly (readonly [string, string])[] = [
   ['an IPv6 address ending in IPv4', 'http://[::ffff:192.0.2.1]/mcp'],
   ['an IPv6 address with two ::', 'http://[1::2::3]/mcp'],
   ['an IPv6 address with a zone', 'http://[::1%25eth0]/mcp'],
+  // Added in M22 T9 (judgment S2): digits after the bracket without the port's colon.
+  ['an IPv6 address and a port without its colon', 'http://[::1]80/mcp'],
+  ['an https IPv6 address and digits without a colon', 'https://[::1]443/a.png'],
   // IPv4 addresses in hexadecimal, octal, decimal and short forms; invalid ones.
   ['an IPv4 address', 'http://127.0.0.1/mcp'],
   ['an IPv4 address in hexadecimal parts', 'http://0x7f.0.0.1/mcp'],
@@ -118,6 +121,18 @@ const CASES: readonly (readonly [string, string])[] = [
   ['an IPv4 address in three parts', 'http://127.0.1/mcp'],
   ['an IPv4 address with a part above 255', 'http://1.2.3.256/mcp'],
   ['an IPv4 address with five parts', 'http://1.2.3.4.5/mcp'],
+  // Paths, queries and fragments as WHATWG serialises them (M22 T9, judgment S3): dot segments
+  // removed, and the code points each part's percent-encode set holds encoded.
+  ['a dot-dot segment', 'https://agent.test/a/../'],
+  ['dot segments in the path', 'https://mcp.example/a/./b/../mcp'],
+  ['percent-encoded dot segments', 'https://mcp.example/a/%2e%2E/mcp'],
+  ['a trailing dot segment', 'https://mcp.example/./mcp/.'],
+  ['a space in the path', 'https://mcp.example/my mcp'],
+  ['code points the path encodes', 'https://mcp.example/a"<>`{}^|\\x/é'],
+  ['a delete in the path', 'https://mcp.example/a\x7fb'],
+  ['code points the query and fragment encode', 'https://mcp.example/p?q=a b"<>\'`{}é#f g"<>`{}é'],
+  ['code points the userinfo encodes', 'https://us er:p@ss:w@agent.test/a2a'],
+  ['more code points the userinfo encodes', 'https://é{|}:x;=[]^@agent.test/a2a'],
   // Internationalised hosts (D-55, class 1).
   ['a non-ASCII host', 'http://bücher.de/'],
   ['a percent-encoded non-ASCII host', 'http://b%C3%BCcher.de/'],

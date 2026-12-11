@@ -37,16 +37,26 @@ fn ask(question: &Value, carry: Object) -> Step {
     ))
 }
 
+/// A JSON number that is a whole count from 0 to `u64::MAX`, such as `3` or `3.0`; any other
+/// round is a tampered carry (D-56).
+fn whole(round: &Value) -> Option<u64> {
+    let float = round
+        .as_f64()
+        .filter(|float| float.fract() == 0.0 && (0.0..1.8446744073709552e19).contains(float));
+    round.as_u64().or(float.map(|float| float as u64))
+}
+
 fn carry_of(value: &Value) -> Option<Object> {
     let pending = value.get("pending")?.as_array()?;
     let kept: Option<Vec<Value>> = pending.iter().map(question_of).collect();
     let kept = kept.filter(|kept| !kept.is_empty())?;
     let collected = value.get("collected")?.as_object()?;
-    let round = value.get("round").filter(|round| round.is_number())?;
+    // A round lugos wrote is a whole count that fits `u64`; any other number was not written by it.
+    let round = value.get("round").and_then(whole)?;
     let mut carry = Object::new();
     carry.insert("pending".to_owned(), Value::Array(kept));
     carry.insert("collected".to_owned(), Value::Object(collected.clone()));
-    carry.insert("round".to_owned(), round.clone());
+    carry.insert("round".to_owned(), json!(round));
     if let Some(state) = value.get("requestState") {
         carry.insert("requestState".to_owned(), Value::String(state.as_str()?.to_owned()));
     }
@@ -86,10 +96,8 @@ pub(crate) fn start_of(carried: Option<&Value>, answer: Option<&Value>) -> Step 
         .into_iter()
         .map(|(key, content)| (key, json!({ "action": "accept", "content": content })))
         .collect();
-    let round = carry["round"].as_f64().unwrap_or_default();
     Step::Send {
-        // The round is a count lugos wrote: a JSON number read back as a whole one.
-        round: if round > 0.0 { round as u64 } else { 0 },
+        round: carry["round"].as_u64().unwrap_or_default(),
         input_responses: Some(Value::Object(responses)),
         request_state: state_of(&carry),
     }
@@ -118,15 +126,19 @@ fn question_from(key: &str, request: &Value) -> Result<Value, String> {
 /// What follows the server's input-required result in round `round`: an immediate retry when it
 /// asks nothing, else an ask for its first question in key order; past `max_rounds`, an error.
 pub(crate) fn next_of(result: &Object, round: u64, max_rounds: u32) -> Step {
-    if round + 1 > u64::from(max_rounds) {
+    if round >= u64::from(max_rounds) {
         return Step::Done(failed(format!(
             "the MCP server asked for input more than {max_rounds} times"
         )));
     }
     let asked = result.get("inputRequests").and_then(Value::as_object).cloned().unwrap_or_default();
+    // The reference's `Object.keys(…).sort()`: UTF-16 code-unit order, whatever order the map
+    // keeps (a `preserve_order` feature elsewhere in the graph keeps insertion order).
+    let mut keys: Vec<&String> = asked.keys().collect();
+    keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
     let mut questions = Vec::new();
-    for (key, request) in &asked {
-        match question_from(key, request) {
+    for key in keys {
+        match question_from(key, &asked[key]) {
             Ok(question) => questions.push(question),
             Err(why) => return Step::Done(failed(why)),
         }

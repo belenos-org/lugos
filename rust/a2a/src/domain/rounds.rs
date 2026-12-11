@@ -32,9 +32,13 @@ pub(crate) fn start_of(
         return Ok(Send { round: 0, text: message.to_owned(), task: None });
     };
     let string = |key: &str| carry.get(key).and_then(Value::as_str).map(str::to_owned);
-    let round = carry.get("round").and_then(Value::as_f64).filter(|round| round.fract() == 0.0);
+    // A round lugos wrote is a whole count that fits `u64`: a larger one is refused, not
+    // saturated (D-56).
+    let float = carry.get("round").and_then(Value::as_f64).filter(|round| round.fract() == 0.0);
+    let float = float.filter(|round| *round < 1.8446744073709552e19).map(|round| round as u64);
+    let round = carry.get("round").and_then(Value::as_u64).or(float);
     let (Some(task_id), Some(context_id), Some(round)) =
-        (string("taskId"), string("contextId"), round.filter(|round| *round >= 1.0))
+        (string("taskId"), string("contextId"), round.filter(|round| *round >= 1))
     else {
         return Err(failed("the A2A call’s carry is not one lugos wrote".to_owned()));
     };
@@ -42,5 +46,5 @@ pub(crate) fn start_of(
     let Some(text) = reply.and_then(|reply| reply.get("reply")).and_then(Value::as_str) else {
         return Err(invalid("the answer must be an object holding only a string reply"));
     };
-    Ok(Send { round: round as u64, text: text.to_owned(), task: Some((task_id, context_id)) })
+    Ok(Send { round, text: text.to_owned(), task: Some((task_id, context_id)) })
 }

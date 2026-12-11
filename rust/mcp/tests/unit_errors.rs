@@ -64,7 +64,12 @@ fn fr_rpp12_errors_and_the_planted_token() {
         Some(("mcp_unavailable", "LugosError"))
     );
     let error = error.expect("refused");
-    assert_eq!(error.to_string(), format!("mcp_unavailable: MCP server {URL}: connection refused"));
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "mcp_unavailable: MCP server {URL}: Version negotiation probe failed: connection refused"
+        )
+    );
     assert!(!texts(&error).contains(TOKEN));
 
     // A 3xx at connection, and a JSON-RPC error at connection.

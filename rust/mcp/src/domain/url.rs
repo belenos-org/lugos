@@ -1,49 +1,187 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! The URL reader (ADR 0027, section 5): the WHATWG reading of an `http:` or `https:` URL, with
-//! `std` alone. Same rule as lugos-core content.rs (M21); change both together. The verdicts follow
+//! The URL reader (ADR 0027, section 5): the WHATWG reading of an `http:` or `https:` URL and its
+//! serialisation, with `std` alone. Same rule as lugos-core content.rs (M21), and the same
+//! serialisation as lugos-a2a's url.rs (`name_text`, `ipv6_text`, `encoded`, `userinfo_text`,
+//! `path_text`, M22 T9); change them together. The verdicts and the URLs sent follow
 //! `conformance/fixtures/urls/urls.json`, the reference's, except D-55's two classes: a host that is
 //! not ASCII or has an `xn--` label after percent-decoding, and a scheme other than `http` and
 //! `https`, both refused.
 
-/// Whether lugos-mcp sends to `url`: surrounding spaces and controls trimmed, tabs and newlines
-/// removed, the scheme `http` or `https` in any case, any slashes or backslashes before the
-/// authority, any userinfo, a host that is a bracketed IPv6 address or an ASCII name `domain`
-/// accepts without an `xn--` label, and a port of digits. With `media`, the core's media rule
-/// instead: `https` alone, and no userinfo.
-pub(crate) fn valid_url(url: &str, media: bool) -> bool {
+/// The URL lugos-mcp sends to, as WHATWG serialises `url`, or `None` when it does not read it:
+/// surrounding spaces and controls trimmed, tabs and newlines removed, the scheme `http` or `https`
+/// in any case, any slashes or backslashes before the authority, any userinfo, a host that is a
+/// bracketed IPv6 address or an ASCII name `domain` accepts without an `xn--` label, and a port of
+/// digits after a colon. With `media`, the core's media rule instead: `https` alone, and no
+/// userinfo.
+pub(crate) fn serialised(url: &str, media: bool) -> Option<String> {
     let url: String =
         url.trim_matches(|c: char| c <= ' ').chars().filter(|c| !"\t\n\r".contains(*c)).collect();
-    let rest = match url.split_once(':') {
-        Some((scheme, rest))
-            if scheme.eq_ignore_ascii_case("https")
-                || !media && scheme.eq_ignore_ascii_case("http") =>
-        {
-            rest
-        }
-        _ => return false,
-    };
+    let (scheme, rest) = url.split_once(':')?;
+    let scheme = scheme.to_ascii_lowercase();
+    if scheme != "https" && (media || scheme != "http") {
+        return None;
+    }
     let rest = rest.trim_start_matches(['/', '\\']);
-    let authority = rest.split(['/', '\\', '?', '#']).next().unwrap_or_default();
+    let (authority, tail) = rest.split_at(rest.find(['/', '\\', '?', '#']).unwrap_or(rest.len()));
     let (userinfo, host_port) = authority.rsplit_once('@').unwrap_or(("", authority));
     if media && !userinfo.is_empty() && userinfo != ":" {
-        return false;
+        return None;
     }
-    let (host_read, port) = match host_port.strip_prefix('[') {
-        Some(ipv6) => match ipv6.split_once(']') {
-            Some((address, port)) => {
-                (ipv6_address(address), port.strip_prefix(':').unwrap_or(port))
-            }
-            None => return false,
+    let (host, port, ipv6) = match host_port.strip_prefix('[') {
+        // After the bracket, nothing or a colon and the port: `[::1]80` is no URL.
+        Some(ipv6) => match ipv6.split_once(']')? {
+            (address, "") => (address, "", true),
+            (address, port) => (address, port.strip_prefix(':')?, true),
         },
         None => {
             let (name, port) = host_port.split_once(':').unwrap_or((host_port, ""));
-            (domain(name), port)
+            (name, port, false)
         }
     };
-    host_read
-        && port.chars().all(|c| c.is_ascii_digit())
-        && (port.is_empty() || port.parse::<u16>().is_ok())
+    if !(if ipv6 { ipv6_address(host) } else { domain(host) })
+        || !port.chars().all(|c| c.is_ascii_digit())
+        || !port.is_empty() && port.parse::<u16>().is_err()
+    {
+        return None;
+    }
+    let host =
+        if ipv6 { format!("[{}]", ipv6_text(host)) } else { name_text(&percent_decode(host)?) };
+    let port = match port.parse::<u16>() {
+        Ok(number) if number != if scheme == "http" { 80 } else { 443 } => format!(":{number}"),
+        _ => String::new(),
+    };
+    let userinfo = userinfo_text(userinfo);
+    let split = tail.find(['?', '#']).unwrap_or(tail.len());
+    Some(format!(
+        "{scheme}://{userinfo}{host}{port}{}{}",
+        path_text(&tail[..split]),
+        rest_text(&tail[split..])
+    ))
+}
+
+/// `part` with each control, each code point above `~` and each one of `set` percent-encoded as
+/// UTF-8, as WHATWG encodes a path, a query or a fragment.
+fn encoded(part: &str, set: &str) -> String {
+    let mut text = String::new();
+    for c in part.chars() {
+        if c <= '\u{1f}' || c >= '\u{7f}' || set.contains(c) {
+            let mut bytes = [0; 4];
+            c.encode_utf8(&mut bytes)
+                .bytes()
+                .for_each(|byte| text.push_str(&format!("%{byte:02X}")));
+        } else {
+            text.push(c);
+        }
+    }
+    text
+}
+
+/// A userinfo as WHATWG serialises it, with its `@`: the user, and `:` and the password when there
+/// is one, each encoded.
+fn userinfo_text(userinfo: &str) -> String {
+    let (user, password) = userinfo.split_once(':').unwrap_or((userinfo, ""));
+    let set = " \"#<>?^`{}/:;=@[\\]|";
+    let password =
+        if password.is_empty() { String::new() } else { format!(":{}", encoded(password, set)) };
+    let text = format!("{}{password}", encoded(user, set));
+    if text.is_empty() { text } else { format!("{text}@") }
+}
+
+/// A path as WHATWG serialises it: `\` read as `/`, the dot segments `.` and `..` (also
+/// percent-encoded) removed, each other segment encoded.
+fn path_text(path: &str) -> String {
+    let segments: Vec<&str> = path.get(1..).unwrap_or_default().split(['/', '\\']).collect();
+    let mut kept: Vec<String> = Vec::new();
+    for (index, segment) in segments.iter().enumerate() {
+        let dots = segment.to_ascii_lowercase().replace("%2e", ".");
+        if dots == ".." {
+            kept.pop();
+        }
+        if dots == "." || dots == ".." {
+            if index + 1 == segments.len() {
+                kept.push(String::new());
+            }
+            continue;
+        }
+        kept.push(encoded(segment, " \"#<>?^`{}"));
+    }
+    format!("/{}", kept.join("/"))
+}
+
+/// The query and the fragment, each with its `?` or `#`, encoded as WHATWG encodes them.
+fn rest_text(rest: &str) -> String {
+    let (query, fragment) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
+    format!("{}{}", encoded(query, " \"#<>'"), encoded(fragment, " \"<>`"))
+}
+
+/// A name lower-cased, or an IPv4 address in dotted decimal; `domain` has accepted it.
+fn name_text(name: &str) -> String {
+    let mut labels: Vec<&str> = name.split('.').collect();
+    if labels.len() > 1 && labels.last() == Some(&"") {
+        labels.pop();
+    }
+    let last = labels.last().copied().unwrap_or_default();
+    let digits = !last.is_empty() && last.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits && ipv4_number(last).is_none() {
+        return name.to_ascii_lowercase();
+    }
+    let numbers: Vec<u64> = labels.iter().filter_map(|part| ipv4_number(part)).collect();
+    let (last, head) = numbers.split_last().unwrap_or((&0, &[]));
+    let address =
+        head.iter().enumerate().fold(*last, |sum, (index, byte)| sum + (byte << (8 * (3 - index))));
+    let bytes = u32::try_from(address).unwrap_or_default().to_be_bytes();
+    format!("{}.{}.{}.{}", bytes[0], bytes[1], bytes[2], bytes[3])
+}
+/// An IPv6 address compressed and lower-cased, as WHATWG serialises it; `ipv6_address` has
+/// accepted it.
+fn ipv6_text(address: &str) -> String {
+    let values = |part: &str| -> Vec<u16> {
+        let pieces = part.split(':').filter(|piece| !piece.is_empty());
+        pieces
+            .flat_map(|piece| {
+                let octets: Vec<u16> = piece.split('.').filter_map(|x| x.parse().ok()).collect();
+                let octet = |index: usize| octets.get(index).copied().unwrap_or_default();
+                if piece.contains('.') {
+                    vec![(octet(0) << 8) | octet(1), (octet(2) << 8) | octet(3)]
+                } else {
+                    vec![u16::from_str_radix(piece, 16).unwrap_or_default()]
+                }
+            })
+            .collect()
+    };
+    let mut pieces = match address.split_once("::") {
+        Some((head, tail)) => {
+            let (mut head, tail) = (values(head), values(tail));
+            head.resize(8 - tail.len(), 0);
+            head.extend(tail);
+            head
+        }
+        None => values(address),
+    };
+    pieces.resize(8, 0);
+    let (mut best, mut run) = ((0, 0), (0, 0));
+    for (index, piece) in pieces.iter().enumerate() {
+        run = if *piece == 0 { (run.0, run.1 + 1) } else { (index + 1, 0) };
+        if run.1 > best.1 {
+            best = run;
+        }
+    }
+    let mut text = String::new();
+    let mut index = 0;
+    while index < 8 {
+        if best.1 > 1 && index == best.0 {
+            text.push_str(if index == 0 { "::" } else { ":" });
+            index += best.1;
+            continue;
+        }
+        text.push_str(&format!("{:x}", pieces[index]));
+        if index < 7 {
+            text.push(':');
+        }
+        index += 1;
+    }
+    text
 }
 
 /// Whether the WHATWG URL parser reads `host` as a name, and it is ASCII without an `xn--` label
