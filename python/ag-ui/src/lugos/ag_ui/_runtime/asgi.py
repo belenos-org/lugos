@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 from lugos.core import AbortController, HttpRequest
 
+from .handler import drain
 from .options import Serve
 
 Scope: TypeAlias = Mapping[str, object]
@@ -97,9 +98,15 @@ async def _body(receive: Receive) -> bytes | None:
 
 
 async def _lifespan(receive: Receive, send: Send) -> None:
-    """Answer lifespan startup and shutdown; there is nothing to start."""
+    """Answer lifespan startup and shutdown; there is nothing to start.
+
+    Shutdown completes once every run being served has ended, so that a detached resumed run is
+    not cut off halfway (services-py-01); the server's own limit, if any, bounds the wait.
+    """
     while True:
         kind = (await receive()).get("type")
+        if kind == "lifespan.shutdown":
+            await drain()
         if kind in ("lifespan.startup", "lifespan.shutdown"):
             await send({"type": f"{kind}.complete"})
         if kind == "lifespan.shutdown":
