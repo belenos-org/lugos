@@ -3,7 +3,7 @@
 //! GenAI metrics as a second fold over a run's events (ADR 0017, section 8): each event and the
 //! time it was observed, the same as the spans', give the measurements to record.
 
-use super::spans::{code_of, split};
+use super::spans::{AFTER_REPLY, OTHER_TOOL, code_of, refused_name, split};
 use lugos_core::{AgentEvent, ToolResultKind};
 use std::collections::BTreeMap;
 
@@ -66,10 +66,6 @@ pub(crate) const INSTRUMENTS: &[Instrument] = &[
     ("gen_ai.execute_tool.duration", "s", Some(SECONDS)),
 ];
 
-/// The run's own failures after a complete reply: the model call itself succeeded.
-const AFTER_REPLY: [&str; 4] =
-    ["tool_call_missing", "output_invalid", "run_store_failed", "lease_lost"];
-
 /// The model call that just ended, held until the next event: its duration in seconds, its
 /// measured tokens, and whether its usage was estimated.
 #[derive(Debug)]
@@ -115,7 +111,8 @@ fn with(mut base: MetricAttributes, extra: &MetricAttributes) -> MetricAttribute
 impl MetricFold {
     /// Folds `event`, observed at `now` in ms, into the measurements to record.
     pub(crate) fn fold(&mut self, event: &AgentEvent, now: u64) -> Vec<Measurement> {
-        let since = |at: u64| (now - at) as f64 / 1000.0;
+        // A clock that steps back gives 0, never a negative or wrapped duration.
+        let since = |at: u64| now.saturating_sub(at) as f64 / 1000.0;
         let error = match event {
             AgentEvent::RunError { error } => {
                 Some(error.code.clone().unwrap_or(error.name.clone()))
@@ -229,8 +226,14 @@ impl MetricFold {
                 }
                 self.tools += 1;
                 let agent = self.agent.get("gen_ai.agent.name").cloned().unwrap_or_default();
+                // A name the model made up is model output: `_OTHER` keeps the series bounded.
+                let name = if refused_name(result.kind, &result.output) {
+                    OTHER_TOOL
+                } else {
+                    &result.name
+                };
                 let mut attributes =
-                    set(&[("gen_ai.tool.name", &result.name), ("gen_ai.agent.name", &agent)]);
+                    set(&[("gen_ai.tool.name", name), ("gen_ai.agent.name", &agent)]);
                 if result.kind == ToolResultKind::Error {
                     attributes.extend(set(&[("error.type", &code_of(&result.output))]));
                 }

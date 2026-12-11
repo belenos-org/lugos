@@ -23,8 +23,8 @@
   {
     "id": "chat-span-kind-internal",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "kind: key.startsWith('chat:') ? 'client' : 'internal',",
-    "replace": "kind: 'internal',",
+    "find": "const kind = key.startsWith('chat:') ? 'client' : 'internal'",
+    "replace": "const kind = 'internal'",
     "guarantee": "A chat span (one per model call) has kind CLIENT"
   },
   {
@@ -86,15 +86,15 @@
   {
     "id": "input-recorded-by-default",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "const input = span &&",
-    "replace": "const input = state.content !== undefined &&",
+    "find": "span && given !== undefined &&",
+    "replace": "state.content !== undefined && given !== undefined &&",
     "guarantee": "With the default content 'none', the run's input is never recorded (no gen_ai.input.messages)"
   },
   {
     "id": "input-messages-missing-in-span-mode",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "state.input !== undefined && { [INPUT_MESSAGES]",
-    "replace": "state.input === undefined && { [INPUT_MESSAGES]",
+    "find": "given !== undefined && content(INPUT_MESSAGES, () => [userMessage(state, given)])",
+    "replace": "given === undefined && content(INPUT_MESSAGES, () => [userMessage(state, given!)])",
     "guarantee": "With content 'span', the agent span holds gen_ai.input.messages, the run's input"
   },
   {
@@ -142,8 +142,8 @@
   {
     "id": "first-chunk-in-milliseconds",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "(now - chat.at) / 1000",
-    "replace": "now - chat.at",
+    "find": "Math.max(0, now - chat.at) / 1000",
+    "replace": "Math.max(0, now - chat.at)",
     "guarantee": "gen_ai.response.time_to_first_chunk is in seconds"
   },
   {
@@ -198,15 +198,15 @@
   {
     "id": "tool-arguments-recorded-by-default",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "...(span && { [TOOL_ARGUMENTS]: parsed(input) }),",
-    "replace": "...{ [TOOL_ARGUMENTS]: parsed(input) },",
+    "find": "...(span &&\n          content(TOOL_ARGUMENTS,",
+    "replace": "...(\n          content(TOOL_ARGUMENTS,",
     "guarantee": "With the default content 'none', a tool call's arguments are never recorded"
   },
   {
     "id": "tool-arguments-left-as-text",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "[TOOL_ARGUMENTS]: parsed(input)",
-    "replace": "[TOOL_ARGUMENTS]: input",
+    "find": "redacted(state, parsed(input), ",
+    "replace": "redacted(state, input, ",
     "guarantee": "With content 'span', gen_ai.tool.call.arguments holds the structured arguments, not their JSON text"
   },
   {
@@ -226,29 +226,29 @@
   {
     "id": "tool-span-named-after-call-id",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "return start(state, `tool:${callId}`, `execute_tool ${name}`, attributes)",
-    "replace": "return start(state, `tool:${callId}`, `execute_tool ${callId}`, attributes)",
+    "find": "refused ? 'execute_tool' : `execute_tool ${given}`",
+    "replace": "refused ? 'execute_tool' : `execute_tool ${callId}`",
     "guarantee": "A tool span is named `execute_tool {tool}`"
   },
   {
     "id": "tool-span-misses-shared-attributes",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "return { [OPERATION]: 'execute_tool', ...call, ...state.shared }",
-    "replace": "return { [OPERATION]: 'execute_tool', ...call }",
+    "find": "return { [OPERATION]: 'execute_tool', ...call, ...state.shared, ...more }",
+    "replace": "return { [OPERATION]: 'execute_tool', ...call, ...more }",
     "guarantee": "A tool span carries gen_ai.agent.name, gen_ai.agent.id and gen_ai.conversation.id"
   },
   {
     "id": "tool-error-status-unset",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "const ended = end(resumed.state, key, attributes, kind === 'error', now)",
-    "replace": "const ended = end(resumed.state, key, attributes, false, now)",
+    "find": "failed: kind === 'error', at: now }",
+    "replace": "failed: false, at: now }",
     "guarantee": "A tool error sets the tool span's status to ERROR"
   },
   {
     "id": "denied-tool-status-error",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "attributes, kind === 'error', now)",
-    "replace": "attributes, kind !== 'value', now)",
+    "find": "failed: kind === 'error', at: now }",
+    "replace": "failed: kind !== 'value', at: now }",
     "guarantee": "A denied tool call is not an error: its span's status stays UNSET"
   },
   {
@@ -268,29 +268,29 @@
   {
     "id": "tool-result-recorded-by-default",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "{ ...(span && { [TOOL_RESULT]: output }) }",
-    "replace": "{ [TOOL_RESULT]: output }",
+    "find": "...(span && content(TOOL_RESULT,",
+    "replace": "...(content(TOOL_RESULT,",
     "guarantee": "With the default content 'none', a tool call's result is never recorded"
   },
   {
     "id": "resumed-flag-missing",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "            [RESUMED]: true,\n",
-    "replace": "",
+    "find": "tool(state, name, callId, { [RESUMED]: true })",
+    "replace": "tool(state, name, callId)",
     "guarantee": "The tool call a resumed run completes has lugos.resumed true"
   },
   {
     "id": "resumed-call-no-span",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "const resumed = state.open.includes(key)",
-    "replace": "const resumed = true",
+    "find": "return { state: { ...state, pending }, ops: [start, end] }",
+    "replace": "return { state: { ...state, pending }, ops: called ? [start, end] : [] }",
     "guarantee": "The tool call a resumed run completes gets an execute_tool span with its gen_ai.tool.call.id"
   },
   {
     "id": "interrupt-marks-chat-not-tool",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "const tools = state.open.filter((key) => key.startsWith('tool:'))",
-    "replace": "const tools = state.open.filter((key) => key.startsWith('chat:'))",
+    "find": "attributes: { ...call.attributes, [INTERRUPTED]: true } }",
+    "replace": "attributes: { ...call.attributes, ...(key.startsWith('chat:') && { [INTERRUPTED]: true }) } }",
     "guarantee": "An interrupted run marks the waiting tool span lugos.interrupted"
   },
   {
@@ -303,15 +303,15 @@
   {
     "id": "stop-reason-other-than-end-is-error",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "...messages }, undefined, now)",
-    "replace": "...messages }, stopReason === 'end' ? undefined : stopReason, now)",
+    "find": "return endAll(state, { [STOP_REASON]: stopReason, ...messages }, now)",
+    "replace": "return endAll(state, { [STOP_REASON]: stopReason, ...messages }, now, stopReason === 'end' ? undefined : stopReason)",
     "guarantee": "Stop reasons are values: a run ending max_steps, budget, denied, aborted or interrupted has status UNSET"
   },
   {
     "id": "output-messages-missing-in-span-mode",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "output !== undefined && { [OUTPUT_MESSAGES]",
-    "replace": "output === undefined && { [OUTPUT_MESSAGES]",
+    "find": "output !== undefined &&\n        content(OUTPUT_MESSAGES",
+    "replace": "output === undefined &&\n        content(OUTPUT_MESSAGES",
     "guarantee": "With content 'span', the agent span holds gen_ai.output.messages, the run's output"
   },
   {
@@ -324,8 +324,8 @@
   {
     "id": "run-error-type-is-name",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "event.error.code ?? event.error.name",
-    "replace": "event.error.name",
+    "find": "return endAll(state, {}, now, event.error.code ?? event.error.name)",
+    "replace": "return endAll(state, {}, now, event.error.name)",
     "guarantee": "run.error sets error.type to the error's code, else its name"
   },
   {
@@ -338,15 +338,15 @@
   {
     "id": "run-end-leaves-children-open",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "const ops = state.open.toReversed().map(",
-    "replace": "const ops = state.open.filter((key) => key === 'agent').map(",
+    "find": "const ops = open.toReversed().map(",
+    "replace": "const ops = open.filter((key) => key === 'agent').map(",
     "guarantee": "The run's end (run.finished or run.error) ends every open span: no span is left open"
   },
   {
     "id": "run-end-parent-before-children",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "state.open.toReversed()",
-    "replace": "[...state.open]",
+    "find": "open.toReversed()",
+    "replace": "[...open]",
     "guarantee": "Spans end children first, the agent span last"
   },
   {
@@ -394,8 +394,8 @@
   {
     "id": "end-time-ignores-clock",
     "file": "packages/otel/src/runtime/traced.ts",
-    "find": "span?.end(hr(op.at))",
-    "replace": "span?.end()",
+    "find": "span.end(hr(op.at))",
+    "replace": "span.end()",
     "guarantee": "A span ends at the clock's reading when its ending event was pulled, not at the system time"
   },
   {
@@ -408,15 +408,15 @@
   {
     "id": "error-status-on-successful-spans",
     "file": "packages/otel/src/runtime/traced.ts",
-    "find": "if (op.failed) span?.setStatus",
-    "replace": "if (!op.failed) span?.setStatus",
+    "find": "if (op.failed) quietly",
+    "replace": "if (!op.failed) quietly",
     "guarantee": "Only failed spans (tool error, run.error) have status ERROR; the others stay UNSET"
   },
   {
     "id": "end-attributes-dropped",
     "file": "packages/otel/src/runtime/traced.ts",
-    "find": "span?.setAttributes(op.attributes)",
-    "replace": "if (op.op === 'set') span?.setAttributes(op.attributes)",
+    "find": "quietly(() => span.setAttributes(op.attributes))",
+    "replace": "if (op.op === 'set') quietly(() => span.setAttributes(op.attributes))",
     "guarantee": "Attributes known at a span's end (usage, stop reason, error.type) are recorded on it"
   },
   {
@@ -513,8 +513,8 @@
   {
     "id": "ch-chat-end-time-at-start",
     "file": "packages/otel/src/domain/spans.ts",
-    "find": "return end({ ...rest, tokens }, chat.key, { ...reported }, false, now)",
-    "replace": "return end({ ...rest, tokens }, chat.key, { ...reported }, false, chat.at)",
+    "find": "const held = { key: chat.key, attributes, at: now, estimated: estimated === true }",
+    "replace": "const held = { key: chat.key, attributes, at: chat.at, estimated: estimated === true }",
     "guarantee": "A chat span runs from step.started to the step's usage, timed by the caller's clock (README span table; guide step 3); added in M10 T5 from the T4 challenge"
   },
   {

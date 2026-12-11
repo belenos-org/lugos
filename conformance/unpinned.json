@@ -22,6 +22,87 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "packages/otel/src/domain/metrics.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.6",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/src/domain/spans.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.7",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.6",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/src/runtime/traced.ts": [
+      {
+        "task": "lugos-9tm.7",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/acceptance/adapter-exceptions.test.ts": [
+      {
+        "task": "lugos-9tm.7",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/acceptance/metrics.test.ts": [
+      {
+        "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/acceptance/tool-name-cardinality.test.ts": [
+      {
+        "task": "lugos-9tm.6",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/unit/clock-steps-back.test.ts": [
+      {
+        "task": "lugos-9tm.2",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/usage/find-the-failed-model-call-in-spans.test.ts": [
+      {
+        "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/provider-http/src/transport/http.ts": [
       {
         "task": "lugos-9tm.8",

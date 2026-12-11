@@ -64,14 +64,15 @@ if (result.stopReason !== 'end' || names.join() !== 'chat small-model,invoke_age
 Returns an agent with the same name whose runs re-yield every event of the inner agent unchanged and record spans. Its handle behaves like any run handle:
 
 - a consumer that breaks out of the events aborts the run (the inner agent gets a signal of its own, joined to `options.signal`), and the traced agent still reads the rest of the events, so that every span ends;
-- a caller that only awaits `result` is traced too; `result` is the inner agent's.
+- a caller that only awaits `result` is traced too; `result` is the inner agent's;
+- an exception of the caller's `tracer`, of one of its spans, of `meter` or of one of its instruments drops that one operation, never the run: `result` still resolves and every span the tracer started is still ended.
 
 `options` (`TraceOptions`):
 
 | Option | Default | Meaning |
 |---|---|---|
 | `tracer` | required | The application's tracer, from its own provider |
-| `clock` | the system time | A lugos `Clock` that times the spans |
+| `clock` | the system time | A lugos `Clock` that times the spans and metrics. It should be monotonic: the system time can step back (an NTP correction); a duration computed across such a step is recorded as 0, never negative |
 | `parent` | none: the agent span is a root | An OpenTelemetry context holding the agent span's parent |
 | `content` | `'none'` | `'span'` records message content on the spans (see below) |
 | `agentId` | none | The caller's stable agent id, recorded as `gen_ai.agent.id` on every span of the agent's runs; lugos never generates one |
@@ -81,7 +82,7 @@ Returns an agent with the same name whose runs re-yield every event of the inner
 | `meter` | none: no metric | The application's `Meter`, from its own provider: the GenAI metrics of the same conventions are recorded through it (see below); its 14 instruments are created once, when `tracedAgent` is called |
 | `carrier` | none: nothing propagated | `(options: RunOptions) => TraceCarrier \| undefined`: the run's trace carrier, for example from its context; the run's spans fill it (see below) |
 
-**`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`), each text part of it when the input is a list of parts; each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value`, and the `output` of tool content (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
+**`redact`.** It receives each text with where it comes from (`RedactWhere`): the run's input (`'user'`), each text part of it when the input is a list of parts; each tool call's arguments (`'tool.arguments'`), parsed then walked, or as one text when they are not JSON; each tool result of kind `value`, and the `output` of tool content (`'tool.result'`), walked; and the run's output (`'assistant'`), a string as one text and a structured output walked. Object keys, numbers and booleans are never passed. The function is yours and synchronous: lugos ships no detector. A `redact` that throws leaves that content attribute out (fail closed) and the run goes on. `@lugos/context`'s `redaction` takes the same shape, so one function redacts model requests and spans alike.
 
 ### `Redact`, `RedactWhere`
 
@@ -111,9 +112,9 @@ The spans of one run:
 |---|---|---|---|
 | `invoke_agent {agent}` | INTERNAL | `run.started` to `run.finished` or `run.error` | the caller's `runAttributes`, `gen_ai.operation.name`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.request.model`, `gen_ai.conversation.id` when the run has a conversation, `lugos.run.id`, the run's `gen_ai.usage.input_tokens` and `output_tokens` (the only usage attributes the conventions list for it: no detail count), `lugos.stop_reason` |
 | `chat {model}` | CLIENT, child of the agent span | `step.started` to the step's `usage` | `gen_ai.provider.name` and `gen_ai.request.model` (the model id split on its first `:`; an id without `:` gives both the whole id), `gen_ai.request.stream`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.conversation.id`, `lugos.step`, `gen_ai.response.time_to_first_chunk`, `gen_ai.prompt.name` and `gen_ai.prompt.version` with `prompt`, the step's usage unless it is estimated, and its detail counts `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens` and `gen_ai.usage.reasoning.output_tokens`, each only when the model call reports it non-zero |
-| `execute_tool {tool}` | INTERNAL, child of the agent span | `tool.call` to its `tool.result` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.type: 'function'`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.conversation.id`; `lugos.interrupted` when the run is interrupted while it waits; `lugos.resumed` for the call a resumed run completes |
+| `execute_tool {tool}` | INTERNAL, child of the agent span | `tool.call` to its `tool.result` | `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.type: 'function'`, `gen_ai.agent.name`, `gen_ai.agent.id` with `agentId`, `gen_ai.conversation.id`; `lugos.interrupted` when the run is interrupted while it waits; `lugos.resumed` for the call a resumed run completes. The span is started at its result, with the time of its `tool.call`. A call refused as `unknown_tool` or `tool_not_offered` names a tool the model made up: its span is named `execute_tool` with `gen_ai.tool.name: '_OTHER'`, and the name the model gave is recorded as `lugos.tool.requested_name` only with `content: 'span'` |
 
-Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
+Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `aborted` or `interrupted` has status UNSET. A tool error sets `error.type` to its code and status ERROR; a denied tool call sets `lugos.tool.result: 'denied'`, status UNSET; `run.error` ends the open spans with `error.type` (its code, else its name) and status ERROR. A model call that fails (an incomplete reply, or a provider error after which the core charges an estimated usage) ends its `chat` span with the same `error.type` and status ERROR, as its `gen_ai.client.inference.duration` measurement says. Status descriptions and span events are never built from error messages, which may hold content. A resumed run is a new `invoke_agent` span with the same `lugos.run.id`.
 
 **Metrics.** With `meter`, a second fold over the same events records the instruments of `v0.1.0`, timed by the same clock as the spans, so that a duration equals its span's. Instruments are created with the conventions' bucket advice. The attribute sets are *inference* (`gen_ai.operation.name: 'chat'`, `gen_ai.provider.name`, `gen_ai.request.model`, the values of the step's `chat` span), *agent* (`gen_ai.operation.name: 'invoke_agent'`, `gen_ai.agent.name`, `gen_ai.request.model`) and *tool* (`gen_ai.tool.name`, `gen_ai.agent.name`). No metric attribute holds a run id, a conversation id or a `runAttributes` value: those stay on spans.
 
@@ -127,7 +128,7 @@ Stop reasons are values: a run that ends `max_steps`, `budget`, `denied`, `abort
 | `gen_ai.client.inference.usage.reasoning.output_tokens` | counter, `{token}` | each strictly positive exact count | inference |
 | `gen_ai.invoke_agent.duration` | histogram, `s` | per run, as long as its agent span | agent, plus `error.type` on `run.error` |
 | `gen_ai.invoke_agent.inference_calls`, `.tool_calls` | histograms | per run: its model calls; its tool calls executed (a denied one is not) | agent |
-| `gen_ai.execute_tool.duration` | histogram, `s` | per tool call started in the run, as long as its span | tool, plus `error.type` (the error code) for an error result |
+| `gen_ai.execute_tool.duration` | histogram, `s` | per tool call started in the run, as long as its span | tool, plus `error.type` (the error code) for an error result; `gen_ai.tool.name` is `_OTHER` for a call refused as `unknown_tool` or `tool_not_offered`, so that the series stay bounded |
 
 ### `traceCarrier(propagator): TraceCarrier`
 

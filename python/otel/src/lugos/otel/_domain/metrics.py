@@ -22,7 +22,7 @@ from lugos.core import (
     UsageReported,
 )
 
-from .spans import code_of, split
+from .spans import AFTER_REPLY, OTHER_TOOL, code_of, refused_name, split
 
 # Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 SECONDS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
@@ -90,8 +90,6 @@ COUNTERS = (
     ("reasoning_tokens", "reasoning.output_tokens"),
 )
 UNKNOWN = {"gen_ai.token.modality": "unknown"}
-#: The run's own failures after a complete reply: the model call itself succeeded.
-AFTER_REPLY = ("tool_call_missing", "output_invalid", "run_store_failed", "lease_lost")
 
 
 @dataclass(slots=True, kw_only=True)
@@ -134,7 +132,8 @@ def metric_fold() -> Callable[[AgentEvent, int], list[Measurement]]:
         nonlocal agent, inference, started, steps, tools, chat, ended
 
         def since(at: int) -> float:
-            return (now - at) / 1000
+            # A clock that steps back gives 0, never a negative duration.
+            return max(0, now - at) / 1000
 
         def measure(name: str, value: float, attributes: Labels | None = None) -> Measurement:
             given = inference if attributes is None else attributes
@@ -202,8 +201,10 @@ def metric_fold() -> Callable[[AgentEvent, int], list[Measurement]]:
                 if result.kind == "denied":
                     return measurements
                 tools += 1
+                # A name the model made up is model output: `_OTHER` keeps the series bounded.
+                refused = refused_name(result.kind, result.output)
                 labels = {
-                    "gen_ai.tool.name": result.name,
+                    "gen_ai.tool.name": OTHER_TOOL if refused else result.name,
                     "gen_ai.agent.name": agent.get("gen_ai.agent.name", ""),
                 }
                 if result.kind == "error":

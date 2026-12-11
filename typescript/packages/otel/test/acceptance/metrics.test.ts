@@ -12,6 +12,7 @@ import {
   toolError,
 } from '@lugos/core'
 import { fakeModel, fixedClock, memoryConversationStore, sequentialIds } from '@lugos/testing'
+import { SpanStatusCode } from '@opentelemetry/api'
 import type { ReadableSpan } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
 import { tracedAgent } from '../../src/index.ts'
@@ -198,6 +199,8 @@ describe('FR-GOV21 to FR-GOV23 GenAI metrics', () => {
         attributes: { ...INFERENCE, 'error.type': 'provider_unavailable' },
       },
     ])
+    expect(chat.attributes['error.type']).toBe('provider_unavailable')
+    expect(chat.status).toEqual({ code: SpanStatusCode.ERROR })
     expect(
       failed.measurements.filter((each) => each.name.startsWith(M) && each.name.includes('token')),
     ).toEqual([])

@@ -98,6 +98,9 @@ class EndOp:
 
 SpanOp = StartOp | SetOp | EndOp
 
+#: The run's own failures after a complete reply: the model call itself succeeded.
+AFTER_REPLY = ("tool_call_missing", "output_invalid", "run_store_failed", "lease_lost")
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Chat:
@@ -106,6 +109,36 @@ class Chat:
     key: str
     at: int
     chunked: bool = False
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Pending:
+    """A tool call's span, not started yet: its name, attributes and start time."""
+
+    name: str
+    attributes: Attributes
+    at: int
+
+
+#: The refusals of a tool name the model gave: model output, recorded only with content.
+REFUSED = ("unknown_tool", "tool_not_offered")
+OTHER_TOOL = "_OTHER"
+"""The value of `gen_ai.tool.name` for a name that is none of the agent's tools."""
+
+
+def refused_name(kind: str, output: JsonValue) -> bool:
+    """Return whether a tool result refuses its tool's name: model output, not a tool's."""
+    return kind == "error" and code_of(output) in REFUSED
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Held:
+    """The model call that just ended, its `end` held until the next event."""
+
+    key: str
+    attributes: Attributes
+    at: int
+    estimated: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -126,6 +159,11 @@ class TraceState:
     #: The keys of the open spans, in the order they started.
     open: tuple[str, ...] = ()
     chat: Chat | None = None
+    #: The model call that just ended: a `run.error` right after it is its own failure.
+    held: Held | None = None
+    #: The tool calls whose span waits for their result, by span key: the result tells whether
+    #: the name is one of the agent's tools, and so whether the span may carry it.
+    pending: tuple[tuple[str, Pending], ...] = ()
     tokens: tuple[int, int] = (0, 0)
 
 
@@ -133,7 +171,27 @@ Step = tuple[TraceState, list[SpanOp]]
 
 
 def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
-    """Fold one event, observed at `now` in ms."""
+    """Fold one event, observed at `now` in ms.
+
+    A model call that ended just before is ended first: with status ERROR and `error.type` when
+    the event is a `run.error` that is its own failure (the reply was incomplete, or its usage is
+    an estimate, which the core charges for a model call that failed before its `finish`, and the
+    error is not one the run raises after a complete reply).
+    """
+    held = state.held
+    if held is None:
+        return _fold(state, event, now)
+    error = (event.error.code or event.error.name) if isinstance(event, RunFailed) else None
+    failed = error is not None and (
+        error == "model_incomplete" or (held.estimated and error not in AFTER_REPLY)
+    )
+    attributes = {**held.attributes, ERROR_TYPE: error} if failed else held.attributes
+    ended = EndOp(key=held.key, attributes=attributes, failed=failed, at=held.at)
+    next_state, ops = _fold(replace(state, held=None), event, now)
+    return next_state, [ended, *ops]
+
+
+def _fold(state: TraceState, event: AgentEvent, now: int) -> Step:
     span = state.content == "span"
 
     def start(source: TraceState, key: str, name: str, attributes: Attributes) -> Step:
@@ -155,7 +213,8 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
                 attributes[MODEL] = model[1]
             attributes["lugos.run.id"] = run_id
             if span and state.input is not None:
-                attributes["gen_ai.input.messages"] = [_user_message(state, state.input)]
+                given = state.input
+                _put(attributes, "gen_ai.input.messages", lambda: [_user_message(state, given)])
             return start(
                 replace(state, shared=shared, model=model or state.model),
                 "agent",
@@ -178,7 +237,7 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
             chat = state.chat
             if chat is None or chat.chunked:
                 return state, []
-            first = {"gen_ai.response.time_to_first_chunk": (now - chat.at) / 1000}
+            first = {"gen_ai.response.time_to_first_chunk": max(0, now - chat.at) / 1000}
             op = SetOp(key=chat.key, attributes=first, at=now)
             return replace(state, chat=replace(chat, chunked=True)), [op]
         case UsageReported(usage=usage):
@@ -194,40 +253,68 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
                 count: int | None = getattr(usage, key)
                 if count:
                     reported[name] = count
-            ended = replace(state, tokens=tokens, chat=None)
-            return _end(ended, state.chat.key, reported, False, now)
+            key = state.chat.key
+            still = tuple(each for each in state.open if each != key)
+            held = Held(key=key, attributes=reported, at=now, estimated=usage.estimated)
+            return replace(state, tokens=tokens, chat=None, open=still, held=held), []
         case ToolCalled(call=call):
+            # The span starts at the call, once its result says whether the name may be recorded.
             attributes = _tool(state, call.name, call.call_id)
             if span:
-                parsed = _redacted(state, _parsed(call.input), "tool.arguments")
-                attributes["gen_ai.tool.call.arguments"] = parsed
-            return start(state, f"tool:{call.call_id}", f"execute_tool {call.name}", attributes)
+                parsed = _parsed(call.input)
+                _put(
+                    attributes,
+                    "gen_ai.tool.call.arguments",
+                    lambda: _redacted(state, parsed, "tool.arguments"),
+                )
+            waiting = Pending(name=call.name, attributes=attributes, at=now)
+            return replace(state, pending=(*state.pending, (f"tool:{call.call_id}", waiting))), []
         case ToolResultReported(result=result):
             # A resumed segment emits the result of a call whose `tool.call` an earlier one had.
             key = f"tool:{result.call_id}"
-            opened: Step = (state, [])
-            if key not in state.open:
+            called = dict(state.pending).get(key)
+            pending = tuple(each for each in state.pending if each[0] != key)
+            if called is None:
                 resumed = {**_tool(state, result.name, result.call_id), "lugos.resumed": True}
-                opened = start(state, key, f"execute_tool {result.name}", resumed)
-            attributes = {}
+                called = Pending(name=result.name, attributes=resumed, at=now)
+            name = f"execute_tool {called.name}"
+            named: dict[str, JsonValue] = dict(called.attributes)
+            if refused_name(result.kind, result.output):
+                name = "execute_tool"
+                named["gen_ai.tool.name"] = OTHER_TOOL
+                if span:
+                    named["lugos.tool.requested_name"] = called.name
+            opened = _start_at(replace(state, pending=pending), key, name, named, called.at)
+            attributes: dict[str, JsonValue] = {}
             if result.kind == "error":
                 attributes[ERROR_TYPE] = code_of(result.output)
             elif result.kind == "denied":
                 attributes["lugos.tool.result"] = "denied"
             elif span:
-                output = _redacted(state, result.output, "tool.result")
-                attributes["gen_ai.tool.call.result"] = output
+                output = result.output
+                _put(
+                    attributes,
+                    "gen_ai.tool.call.result",
+                    lambda: _redacted(state, output, "tool.result"),
+                )
             ended, ops = _end(opened[0], key, attributes, result.kind == "error", now)
             return ended, [*opened[1], *ops]
         case Interrupted():
-            tools = [key for key in state.open if key.startswith("tool:")]
-            interrupted = {"lugos.interrupted": True}
-            return state, [SetOp(key=key, attributes=interrupted, at=now) for key in tools]
+            # A tool call waiting for approval is marked, its span still waiting for its result.
+            marked = tuple(
+                (key, replace(each, attributes={**each.attributes, "lugos.interrupted": True}))
+                for key, each in state.pending
+            )
+            return replace(state, pending=marked), []
         case RunFinished(stop_reason=stop_reason, output=output):
-            attributes = {"lugos.stop_reason": stop_reason}
+            attributes: dict[str, JsonValue] = {"lugos.stop_reason": stop_reason}
             if span and output is not UNSET:
-                text = _redacted(state, output, "assistant")
-                attributes["gen_ai.output.messages"] = [_message("assistant", text)]
+                answer = output
+                _put(
+                    attributes,
+                    "gen_ai.output.messages",
+                    lambda: [_message("assistant", _redacted(state, answer, "assistant"))],
+                )
             return _end_all(state, attributes, None, now)
         case RunFailed(error=error):
             return _end_all(state, {}, error.code or error.name, now)
@@ -262,15 +349,29 @@ def _end(state: TraceState, key: str, attributes: Attributes, failed: bool, at: 
     return replace(state, open=still), [EndOp(key=key, attributes=attributes, failed=failed, at=at)]
 
 
+def _start_at(state: TraceState, key: str, name: str, attributes: Attributes, at: int) -> Step:
+    """Start the span `key` at `at`, a time already past."""
+    kind: SpanKind = "client" if key.startswith("chat:") else "internal"
+    op = StartOp(key=key, name=name, kind=kind, attributes=attributes, at=at)
+    return replace(state, open=(*state.open, key)), [op]
+
+
 def _end_all(state: TraceState, attributes: Attributes, error: str | None, at: int) -> Step:
-    """End every open span, the agent span last with the run's totals and `attributes`."""
+    """End every open span, the agent span last with the run's totals and `attributes`.
+
+    A tool call still waiting for its result has its span started first, under its given name.
+    """
+    ops: list[SpanOp] = []
+    for key, waiting in state.pending:
+        name = f"execute_tool {waiting.name}"
+        state, started = _start_at(state, key, name, waiting.attributes, waiting.at)
+        ops += started
     failure: dict[str, JsonValue] = {} if error is None else {ERROR_TYPE: error}
     totals = {INPUT_TOKENS: state.tokens[0], OUTPUT_TOKENS: state.tokens[1]}
-    ops: list[SpanOp] = []
     for key in reversed(state.open):
         own: dict[str, JsonValue] = {**totals, **attributes} if key == "agent" else {}
         ops.append(EndOp(key=key, attributes={**own, **failure}, failed=error is not None, at=at))
-    return replace(state, open=(), chat=None), ops
+    return replace(state, open=(), chat=None, pending=()), ops
 
 
 def split(model_id: str) -> tuple[str, str]:
@@ -315,15 +416,34 @@ def _user_message(state: TraceState, input: RunInput) -> JsonValue:
     return {"role": "user", "parts": parts}
 
 
+class _UnredactableError(Exception):
+    """The caller's `redact` raised: the content it was given is not recorded."""
+
+
+def _put(attributes: dict[str, JsonValue], key: str, content: Callable[[], JsonValue]) -> None:
+    """Set the content attribute `key`, or leave it out when `redact` raised (fail closed)."""
+    try:
+        attributes[key] = content()
+    except _UnredactableError:
+        pass
+
+
 def _redacted(state: TraceState, value: JsonValue, where: RedactWhere) -> JsonValue:
-    """`value` with each string leaf passed to the caller's `redact`, keys kept."""
+    """`value` with each string leaf passed to the caller's `redact`, keys kept.
+
+    An exception of `redact` becomes `_UnredactableError`, so that the attribute is left out and the
+    run goes on: the caller's redaction never breaks the run it observes.
+    """
     redact = state.redact
     if redact is None:
         return value
 
     def walk(item: JsonValue) -> JsonValue:
         if isinstance(item, str):
-            return redact(item, where)
+            try:
+                return redact(item, where)
+            except Exception as error:
+                raise _UnredactableError from error
         if isinstance(item, list):
             return [walk(each) for each in item]
         if isinstance(item, dict):

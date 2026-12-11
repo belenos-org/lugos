@@ -72,6 +72,11 @@ const COUNTERS = [
 const UNKNOWN = { 'gen_ai.token.modality': 'unknown' }
 /** The run's own failures after a complete reply: the model call itself succeeded. */
 const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
+// A tool name the model made up is refused with one of these codes; `OTHER` replaces it. The
+// span fold keeps the same list and value (`REFUSED`, `OTHER_TOOL` in spans.ts), unexported in
+// both modules so that they stay out of the package's declarations.
+const REFUSED = ['unknown_tool', 'tool_not_offered']
+const OTHER = '_OTHER'
 
 /**
  * The fold of one execution: each call folds one event, observed at `now` in ms, into the
@@ -102,7 +107,8 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
     attributes,
   })
   return (event, now) => {
-    const since = (at: number) => (now - at) / 1000
+    // A clock that steps back gives 0, never a negative duration.
+    const since = (at: number) => Math.max(0, now - at) / 1000
     const error = event.type === 'run.error' ? (event.error.code ?? event.error.name) : undefined
     const failure = error === undefined ? {} : { 'error.type': error }
     const measurements: Measurement[] = []
@@ -171,8 +177,9 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
         if (kind === 'denied') break
         tools += 1
         const at = calls.get(callId)
+        // A name the model made up is model output: `_OTHER` keeps the series bounded.
         const attributes = {
-          'gen_ai.tool.name': name,
+          'gen_ai.tool.name': kind === 'error' && REFUSED.includes(codeOf(output)) ? OTHER : name,
           'gen_ai.agent.name': agent['gen_ai.agent.name'] ?? '',
           ...(kind === 'error' && { 'error.type': codeOf(output) }),
         }

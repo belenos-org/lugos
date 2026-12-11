@@ -100,13 +100,72 @@ pub(crate) struct TraceState {
     pub(crate) open: Vec<String>,
     /// The open chat span: its key, when it started and whether a chunk arrived.
     pub(crate) chat: Option<(String, u64, bool)>,
+    /// The model call that just ended, its `end` held until the next event: a `run.error` right
+    /// after it is the model call's own failure, as the metric fold reads it.
+    pub(crate) held: Option<Held>,
+    /// The tool calls whose span waits for their result, by span key, in call order: the result
+    /// tells whether the name is one of the agent's tools, and so whether the span may carry it.
+    pub(crate) pending: Vec<(String, Pending)>,
     pub(crate) tokens: (u64, u64),
 }
 
-/// Folds `event`, observed at `now` in ms: the next state and the operations to apply.
+/// The model call that just ended: its span key, attributes, end time and whether its usage is an
+/// estimate.
+#[derive(Debug, Clone)]
+pub(crate) struct Held {
+    key: String,
+    attributes: Attributes,
+    at: u64,
+    estimated: bool,
+}
+
+/// A tool call's span, not started yet: its name, attributes and start time.
+#[derive(Debug, Clone)]
+pub(crate) struct Pending {
+    name: String,
+    attributes: Attributes,
+    at: u64,
+}
+
+/// The refusals of a tool name the model gave: model output, recorded only with content.
+const REFUSED: [&str; 2] = ["unknown_tool", "tool_not_offered"];
+
+/// The value of `gen_ai.tool.name` for a name that is none of the agent's tools.
+pub(crate) const OTHER_TOOL: &str = "_OTHER";
+
+/// Whether a tool result refuses its tool's name: model output, not one of the tools.
+pub(crate) fn refused_name(kind: ToolResultKind, output: &Value) -> bool {
+    kind == ToolResultKind::Error && REFUSED.contains(&code_of(output).as_str())
+}
+
+/// The run's own failures after a complete reply: the model call itself succeeded.
+pub(crate) const AFTER_REPLY: [&str; 4] =
+    ["tool_call_missing", "output_invalid", "run_store_failed", "lease_lost"];
+
+/// Folds `event`, observed at `now` in ms: the next state and the operations to apply. A model
+/// call that ended just before is ended first: with status ERROR and `error.type` when the event
+/// is a `run.error` that is its own failure (the reply was incomplete, or its usage is an
+/// estimate, which the core charges for a model call that failed before its `finish`, and the
+/// error is not one the run raises after a complete reply).
 pub(crate) fn spans(state: &TraceState, event: &AgentEvent, now: u64) -> (TraceState, Vec<SpanOp>) {
     let mut next = state.clone();
-    let ops = next.fold(event, now);
+    let mut ops = Vec::new();
+    if let Some(Held { key, mut attributes, at, estimated }) = next.held.take() {
+        let error = match event {
+            AgentEvent::RunError { error } => {
+                Some(error.code.clone().unwrap_or_else(|| error.name.clone()))
+            }
+            _ => None,
+        };
+        let failed = error.as_deref().is_some_and(|code| {
+            code == "model_incomplete" || (estimated && !AFTER_REPLY.contains(&code))
+        });
+        if let Some(code) = error.filter(|_| failed) {
+            attributes.insert(ERROR_TYPE.to_owned(), json!(code));
+        }
+        ops.push(SpanOp { key, op: OpKind::End { failed }, attributes, at });
+    }
+    ops.extend(next.fold(event, now));
     (next, ops)
 }
 
@@ -164,7 +223,7 @@ impl TraceState {
             AgentEvent::TextDelta { .. } | AgentEvent::ObjectDelta { .. } => match &mut self.chat {
                 Some((key, at, chunked)) if !*chunked => {
                     *chunked = true;
-                    let seconds = json!((now - *at) as f64 / 1000.0);
+                    let seconds = json!(now.saturating_sub(*at) as f64 / 1000.0);
                     let attributes = attributes([("gen_ai.response.time_to_first_chunk", seconds)]);
                     vec![SpanOp { key: key.clone(), op: OpKind::Set, attributes, at: now }]
                 }
@@ -190,28 +249,42 @@ impl TraceState {
                         attributes.insert(name.to_owned(), json!(count));
                     }
                 }
-                vec![self.end(&key, attributes, false, now)]
+                self.open.retain(|each| *each != key);
+                self.held = Some(Held { key, attributes, at: now, estimated: usage.estimated });
+                Vec::new()
             }
             AgentEvent::ToolCall { call } => {
+                // The span starts at the call, once its result says whether the name may be
+                // recorded.
                 let mut attributes = self.tool(&call.name, &call.call_id);
                 if span {
                     let input = serde_json::from_str(&call.input).unwrap_or(json!(call.input));
                     let arguments = self.redacted(&input, RedactWhere::ToolArguments);
                     attributes.insert("gen_ai.tool.call.arguments".to_owned(), arguments);
                 }
-                let name = format!("execute_tool {}", call.name);
-                self.start(format!("tool:{}", call.call_id), name, attributes, now)
+                let waiting = Pending { name: call.name.clone(), attributes, at: now };
+                self.pending.push((format!("tool:{}", call.call_id), waiting));
+                Vec::new()
             }
             AgentEvent::ToolResult { result } => {
                 // A resumed segment emits the result of a call whose `tool.call` an earlier one had.
                 let key = format!("tool:{}", result.call_id);
-                let mut ops = Vec::new();
-                if !self.open.contains(&key) {
+                let index = self.pending.iter().position(|(each, _)| *each == key);
+                let called = index.map(|index| self.pending.remove(index).1).unwrap_or_else(|| {
                     let mut attributes = self.tool(&result.name, &result.call_id);
                     attributes.insert("lugos.resumed".to_owned(), json!(true));
-                    let name = format!("execute_tool {}", result.name);
-                    ops = self.start(key.clone(), name, attributes, now);
+                    Pending { name: result.name.clone(), attributes, at: now }
+                });
+                let Pending { name, attributes: mut named, at } = called;
+                let mut span_name = format!("execute_tool {name}");
+                if refused_name(result.kind, &result.output) {
+                    span_name = "execute_tool".to_owned();
+                    named.insert("gen_ai.tool.name".to_owned(), json!(OTHER_TOOL));
+                    if span {
+                        named.insert("lugos.tool.requested_name".to_owned(), json!(name));
+                    }
                 }
+                let mut ops = self.start(key.clone(), span_name, named, at);
                 let failed = result.kind == ToolResultKind::Error;
                 let attributes = match result.kind {
                     ToolResultKind::Error => {
@@ -229,14 +302,11 @@ impl TraceState {
                 ops
             }
             AgentEvent::Interrupt { .. } => {
-                let tools = self.open.iter().filter(|key| key.starts_with("tool:"));
-                let set = |key: &String| SpanOp {
-                    key: key.clone(),
-                    op: OpKind::Set,
-                    attributes: attributes([("lugos.interrupted", json!(true))]),
-                    at: now,
-                };
-                tools.map(set).collect()
+                // A tool call waiting for approval is marked, its span still waiting for its result.
+                for (_, waiting) in &mut self.pending {
+                    waiting.attributes.insert("lugos.interrupted".to_owned(), json!(true));
+                }
+                Vec::new()
             }
             AgentEvent::RunFinished { stop_reason, output } => {
                 let mut attributes = attributes([(STOP_REASON, json!(stop_reason))]);
@@ -266,8 +336,13 @@ impl TraceState {
         SpanOp { key: key.to_owned(), op: OpKind::End { failed }, attributes, at }
     }
 
-    /// Ends every open span, the agent span last with the run's totals and `attributes`.
+    /// Ends every open span, the agent span last with the run's totals and `attributes`; a tool
+    /// call still waiting for its result has its span started first, under the name it was given.
     fn end_all(&mut self, attributes: Attributes, error: Option<String>, at: u64) -> Vec<SpanOp> {
+        let mut started = Vec::new();
+        for (key, Pending { name, attributes, at }) in std::mem::take(&mut self.pending) {
+            started.extend(self.start(key, format!("execute_tool {name}"), attributes, at));
+        }
         let totals = [(INPUT_TOKENS, json!(self.tokens.0)), (OUTPUT_TOKENS, json!(self.tokens.1))];
         let ops = self.open.iter().rev().map(|key| {
             let mut own = Attributes::new();
@@ -281,10 +356,10 @@ impl TraceState {
             let op = OpKind::End { failed: error.is_some() };
             SpanOp { key: key.clone(), op, attributes: own, at }
         });
-        let ops = ops.collect();
+        started.extend(ops);
         self.open.clear();
         self.chat = None;
-        ops
+        started
     }
 
     fn tool(&self, name: &str, call_id: &str) -> Attributes {
