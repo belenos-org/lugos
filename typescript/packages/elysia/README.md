@@ -196,7 +196,7 @@ The guarantee, the idempotency keys and how to size `leaseMs` are in the `@lugos
 
 ### Without Elysia's server
 
-`lugos(options)` returns an Elysia instance, and its `handle(request)` is a Web-standard `(Request) => Promise<Response>` serving the plugin's routes, the resume order and the approval queue included. Mount it in any server or framework that takes a fetch handler, at the root or with the request path rewritten below your mount point; nothing needs Elysia's `listen`, though Elysia stays a dependency. The usage tests drive the plugin only through `handle`, on Bun and, against the packed archives, on Node 22, 24 and 26. (The Python port ships the same routes without a framework, as `agui_router`.)
+`lugos(options)` returns an Elysia instance, and its `handle(request)` is a Web-standard `(Request) => Promise<Response>` serving the plugin's routes, the resume order and the approval queue included. Mount it in any server or framework that takes a fetch handler, at the root, or below a mount point with `prefix` set to that mount point's path when the host passes the full request path (a host that strips it needs no `prefix`); nothing needs Elysia's `listen`, though Elysia stays a dependency. The usage tests drive the plugin only through `handle`, on Bun and, against the packed archives, on Node 22, 24 and 26. (The Python port ships the same routes without a framework, as `agui_router`.)
 
 ## Non-goals
 

@@ -214,7 +214,7 @@ MCP says clients must consider annotations untrusted unless they come from trust
 
 ### Capping responses
 
-A `fetch` whose response bodies fail once they pass a limit, to pass to `connectMcp` (or `connectA2a`):
+A `fetch` whose response bodies fail once they pass a limit, to pass to `connectMcp` (or `connectA2a`). The limit holds for each response, so a long-lived event stream counts every byte it brings; choose a limit above the largest result you accept:
 
 ```ts runnable
 import type { Fetch } from '@lugos/mcp'
