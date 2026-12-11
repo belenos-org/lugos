@@ -134,3 +134,15 @@ against a mutant: `connect_a2a` holding an `Rc` across an `await`.
 | FR-RPP13 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP13:`, `every_public_future_is_send`) | a mutant `connect_a2a` holding an `Rc<()>` across an `await` | `a8dc14ed` | the compile-time assertion `send(connect_a2a(options))`: E0277, `` `Rc<()>` cannot be sent between threads safely `` |
 | FR-RPP14 | rust | `rust/a2a/tests/unit_wire.rs` (`FR-RPP14:`, `replies_the_sdk_refuses`) | `connect_a2a` as a stub; before this test, `src/domain/jsonrpc.rs` was covered at 70.7 % of lines and 58.5 % of regions (the crate at 95.8 % and 91.3 %) | `a8dc14ed` | `expect("connected")` in `support::connect_with`: `Unavailable("")` |
 | FR-RPP15 | rust | `rust/a2a/tests/unit_api.rs` (`FR-RPP15:`, `the_readme_is_the_documentation`) | the README's install line (`cargo add --git https://github.com/belenos-org/lugos lugos-a2a`) | `a8dc14ed` | `assert!` that the install section installs from the repository: the section without the line |
+
+## The documents (T6, `lugos-lpi.3.6`)
+
+`rust/README.md`, `rust/AGENTS.md`, the Rust sections of the MCP and A2A guides and the crate
+READMEs (FR-RPP15). The crate READMEs' own checks were T4's and T5's; T6 adds the check of
+`rust/README.md` and the guides, which no test read. It ran with `bun test
+scripts/test/m22-evidence.test.ts -t FR-RPP15` in the pinned Bun image, before the documents
+changed.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP15 | gates | `scripts/test/m22-evidence.test.ts` (`FR-RPP15:`) | the guides' Rust sections, `rust/README.md`'s abort note for the MCP tool call, and its non-goal still saying that protocols (other than MCP and A2A) have no Rust implementation | `699d0336` | `toEqual` on the real documents' problems: `[]` against "rust/README.md: says that protocols have no Rust implementation", "rust/README.md: the abort note does not cover the MCP tool call", "docs/guides/mcp.md: no Rust section" and "docs/guides/a2a.md: no Rust section" |

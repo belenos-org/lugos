@@ -171,9 +171,35 @@ if (typeof sent[0] !== 'string' || !sent[0].startsWith('00-')) throw new Error('
 
 The client SDK adds its own `io.modelcontextprotocol/` keys to `_meta` too. Whatever your propagator writes, `baggage` included, leaves the process with the request.
 
-### In Python
+### In Python and Rust
 
-[`lugos-mcp`](../../python/mcp/README.md) (`lugos.mcp`, wave 4) holds the same client with the same rules: `await connect_mcp(url=..., transport=..., headers=..., prefix=..., include=..., trust=..., effects=..., needs_approval=..., max_rounds=10)` returns an `McpConnection` with `tools` and `close()`. It takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the 2026-07-28 wire itself, with no SDK: every request goes through that transport, and the server's questions become interrupts that a resume answers, in this process or another; a run the reference interrupted resumes in Python. One difference: Python follows no redirect, so a 3xx answer is `mcp_unavailable` at connection and `tool_failed` during a tool call (divergence [D-51](../../conformance/divergences.md)).
+The Python and Rust implementations hold the same client with the same rules. Each takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the 2026-07-28 wire itself, with no SDK: every request goes through that transport, the server's questions become interrupts that a resume answers, in this process or another, and a run the reference interrupted resumes in either language. Neither follows a redirect: a 3xx answer is `mcp_unavailable` at connection and `tool_failed` during a tool call (divergence [D-51](../../conformance/divergences.md)), which holds for a transport that returns redirects rather than following them.
+
+- **Python** ([`lugos-mcp`](../../python/mcp/README.md), `lugos.mcp`, wave 4): `await connect_mcp(url=..., transport=..., headers=..., prefix=..., include=..., trust=..., effects=..., needs_approval=..., max_rounds=10)` returns an `McpConnection` with `tools` and `close()`.
+- **Rust** ([`lugos-mcp`](../../rust/mcp/README.md), wave 4; not published yet, so it installs from the repository: `cargo add --git https://github.com/belenos-org/lugos lugos-mcp`): `connect_mcp(options).await` returns an `McpConnection` with `tools`, a `Vec<Arc<dyn Tool>>` for `AgentOptions::tools`, and `close()`. Start from `McpOptions::new(url, transport)` and assign `headers`, `prefix`, `include`, `trust`, `effects`, `needs_approval`, `max_rounds` and `meta`; the callbacks are `Arc`s, and `needs_approval` gives each listed tool its own policy from what the server declares (`McpToolInfo`). `McpOptions` is generic over your run context, `()` by default: write its type when nothing else fixes it. The transport is `lugos_core::HttpTransport`, the trait `lugos-provider-http` re-exports, so your provider's transport serves here too; `UreqTransport` (feature `ureq`) returns redirects, so the refusal holds with it.
+
+  ```rust
+  use lugos_core::{Effect, ToolContext};
+  use lugos_mcp::{McpOptions, McpToolInfo, NeedsApproval, connect_mcp};
+  use serde_json::Value;
+  use std::sync::Arc;
+
+  // `transport` is your Arc<dyn HttpTransport>; `token` reads your current credential.
+  let mut options: McpOptions = McpOptions::new("https://tickets.example/mcp", transport);
+  options.headers = Some(Arc::new(|| vec![("authorization".to_owned(), format!("Bearer {}", token()))]));
+  options.prefix = "tickets_".to_owned();
+  options.effects.insert("search_tickets".to_owned(), Effect::Read);
+  options.needs_approval = Some(Arc::new(|tool: &McpToolInfo| {
+      let ask = tool.name != "search_tickets"; // everything else waits for a person
+      let needs: NeedsApproval<()> = Arc::new(move |_: &Value, _: &ToolContext| ask);
+      needs
+  }));
+  let connection = connect_mcp(options).await?;
+  // Give `connection.tools` to your agent; an interrupted run resumes with `agent.resume`.
+  connection.close();
+  ```
+
+  lugos has no executor in Rust and a request has no signal: an aborted run ends at once, and the `tools/call` in flight is dropped with its future, when you drive `RunHandle::residual()` (the tool call then ends `tool_failed`, discarded) or drop it. A URL whose scheme is not `http` or `https`, or whose host is not ASCII or has an `xn--` label, is `config_invalid` before any request (divergence [D-55](../../conformance/divergences.md)).
 
 ## Failure cases
 

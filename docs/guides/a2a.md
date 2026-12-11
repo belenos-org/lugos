@@ -104,9 +104,30 @@ if (sent.length !== 2 || booked.stopReason !== 'end') throw new Error('the booki
 5. **The remote question.** Approved, the tool call sends one blocking `SendMessage`. The partner's task is in `INPUT_REQUIRED`, so the run interrupts again, this time with an elicitation: the partner's question as `message` and a one-field form `{ reply }`. The question is the partner's text, untrusted: show it next to the tool call's name, so the traveller knows who asks.
 6. **The answer.** Resumed with `content: { reply }`, the same tool call runs again and sends the reply to the same task. The completed task's text becomes the tool's value, which reaches the model in a `tool` part, untrusted content, never instructions. The model then answers the traveller.
 
-### In Python
+### In Python and Rust
 
-[`lugos-a2a`](../../python/a2a/README.md) (`lugos.a2a`, wave 4) holds the same client with the same rules: `await connect_a2a(url=..., transport=..., headers=..., name=..., origins=(...), effect="external", needs_approval=..., max_rounds=10)` returns an `A2aConnection` with `tool` and `card`. It takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the JSON-RPC wire itself, with no SDK; an `INPUT_REQUIRED` task becomes an interrupt that a resume answers, and a run the reference interrupted resumes in Python. A 3xx answer is refused, since a transport has no redirect mode: `a2a_unavailable` at connection, `tool_failed` during a tool call (divergence [D-50](../../conformance/divergences.md)).
+The Python and Rust implementations hold the same client with the same rules. Each takes the caller's `HttpTransport` where the reference takes `fetch`, and writes the JSON-RPC wire itself, with no SDK (divergence [D-49](../../conformance/divergences.md)); an `INPUT_REQUIRED` task becomes an interrupt that a resume answers, and a run the reference interrupted resumes in either language. A 3xx answer is refused, since a transport has no redirect mode: `a2a_unavailable` at connection, `tool_failed` during a tool call (divergence [D-50](../../conformance/divergences.md)). The refusal holds for a transport that returns redirects rather than following them.
+
+- **Python** ([`lugos-a2a`](../../python/a2a/README.md), `lugos.a2a`, wave 4): `await connect_a2a(url=..., transport=..., headers=..., name=..., origins=(...), effect="external", needs_approval=..., max_rounds=10)` returns an `A2aConnection` with `tool` and `card`.
+- **Rust** ([`lugos-a2a`](../../rust/a2a/README.md), wave 4; not published yet, so it installs from the repository: `cargo add --git https://github.com/belenos-org/lugos lugos-a2a`): `connect_a2a(options).await` returns an `A2aConnection` with `tool`, an `Arc<dyn Tool>` for `AgentOptions::tools`, and `card`, an `A2aCardInfo`. Start from `A2aOptions::new(url, transport)` and assign `headers`, `name`, `origins`, `effect` (`Effect::External` by default), `needs_approval` and `max_rounds`. `A2aOptions` is generic over your run context, `()` by default: write its type when nothing else fixes it. The transport is `lugos_core::HttpTransport`, the trait `lugos-provider-http` re-exports, so your provider's transport serves here too; `UreqTransport` (feature `ureq`) returns redirects, so the refusal holds with it.
+
+  ```rust
+  use lugos_a2a::{A2aOptions, NeedsApproval, connect_a2a};
+  use lugos_core::ToolContext;
+  use serde_json::Value;
+  use std::sync::Arc;
+
+  // `transport` is your Arc<dyn HttpTransport>; `partner_token` reads your current credential.
+  let mut options: A2aOptions = A2aOptions::new("https://hotels.example", transport);
+  options.headers = Some(Arc::new(|| vec![("authorization".to_owned(), format!("Bearer {}", partner_token()))]));
+  options.name = Some("hotel_booking".to_owned());
+  let always: NeedsApproval<()> = Arc::new(|_: &Value, _: &ToolContext| true);
+  options.needs_approval = Some(always); // booking spends money: a person approves each tool call
+  let hotels = connect_a2a(options).await?;
+  // Give `hotels.tool` to your agent; `hotels.card` is what the card declares.
+  ```
+
+  The remote question is answered as in TypeScript, with `ApprovalAnswer::Approved { input: None, content: Some(json!({ "reply": "3 to 5 May" })) }` for its request id in the `Approvals` of `agent.resume`. lugos has no executor in Rust and a request has no signal: a tool call races its `SendMessage` against the run's signal. The run ends at once; once the signal has fired, driving `RunHandle::residual()` drops the request future, and dropping the residual, or the handle, drops it too. Nothing more is sent (no `CancelTask`, as in TypeScript). The agent URL, each `origins` entry and the card's endpoint are `config_invalid` before any request when their scheme is not `http` or `https`, or their host is not ASCII or has an `xn--` label (divergence [D-55](../../conformance/divergences.md)).
 
 ## Failure cases
 

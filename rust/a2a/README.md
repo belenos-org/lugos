@@ -61,10 +61,11 @@ impl HttpTransport for Remote {
 
 let mut options = A2aOptions::<()>::new("https://agent.example", Arc::new(Remote));
 options.headers = Some(Arc::new(|| vec![("Authorization".to_owned(), "Bearer token".to_owned())]));
-let connection = block_on(connect_a2a(options)).unwrap();
+let connection = block_on(connect_a2a(options))?;
 assert_eq!(connection.tool.spec().name, "weather");
 assert_eq!(connection.card.endpoint.url, "https://agent.example/a2a");
 // Give `connection.tool` to an agent: each tool call is one SendMessage.
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## API surface

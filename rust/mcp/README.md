@@ -8,7 +8,7 @@
 
 ## Install
 
-Not on crates.io yet: `cargo add --git https://github.com/belenos-org/lugos lugos-mcp`. The lugos crates are versioned together: take the same version of each.
+Not on crates.io yet: `cargo add --git https://github.com/belenos-org/lugos lugos-mcp lugos-core`, so that `lugos-core`, whose `HttpTransport` your transport implements, comes from the same repository. It needs Rust 1.85 or later, and no async runtime. The lugos crates are versioned together: take the same version of each.
 
 ## Example
 
@@ -68,7 +68,7 @@ connection.close();
 - `McpToolInfo`: what the server declares about a tool, given to `include`, `trust` and `needs_approval`. `HeadersFn`, `InfoFn`, `ApprovalFn`, `NeedsApproval` and `MetaFn` are the callback types of the options.
 - `McpError`: `code()` (`mcp_unavailable` when the server cannot be reached or does not speak 2026-07-28, `config_invalid` for invalid options, URLs or tool names), `name()` and `message()`, with the reference's texts. No error text holds a value `headers` returned.
 
-A redirect is never followed: a 3xx answer is refused only if the transport returns redirects to lugos (`UreqTransport` does; a transport that follows them itself hides them). An abort of the run stops the tool call in flight: its transport future is dropped when the caller drives `RunHandle::residual()`, and dropping the residual, or the handle, drops the request too.
+A redirect is never followed: a 3xx answer is refused only if the transport returns redirects to lugos (`UreqTransport` does; a transport that follows them itself hides them). An abort of the run stops the tool call in flight: its transport future is dropped when the caller drives `RunHandle::residual()`, and dropping the residual, or the handle, drops the request too. A driven tool call then ends `tool_failed`, an outcome the aborted run discards; no cancellation is sent to the server.
 
 The URL must be `http:` or `https:` with an ASCII host. A host that is not ASCII or has an `xn--` label is refused with `config_invalid` before any request (divergence D-55); the URL is sent as the caller wrote it.
 

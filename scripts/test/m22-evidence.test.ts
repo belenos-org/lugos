@@ -13,7 +13,9 @@
 // Rust map keeps `out-of-scope` rows for `a2ui`, `ag-ui` and `elysia` only; once the pin has moved,
 // the window holds no M22 entry (a later milestone's under a `Maintainer:` row is accepted), and
 // every port manifest declares the pin; once M22 is done the pin has moved. FR-RPP3: the
-// dependency rules of the two crates, planted. FR-RPP16: the red-evidence record
+// dependency rules of the two crates, planted. FR-RPP15: `rust/README.md` and the MCP and A2A
+// guides say what the Rust protocol clients are (the crate READMEs are read by their own tests).
+// FR-RPP16: the red-evidence record
 // `docs/context/usage/m22-red-evidence.md`, one row per criterion and language, complete at exit.
 // This file is new after the pin `010221ab`.
 import { createHash } from 'node:crypto'
@@ -666,6 +668,143 @@ describe('the Rust wave-4 dependencies', () => {
       checkRustLicences([tokio]).map(({ package: name, reason }) => `${name}: ${reason}`),
     ).toEqual([
       expect.stringMatching(/^tokio: is on the deny-list of async runtimes and network crates/),
+    ])
+  })
+})
+
+/** The Rust protocol clients: their crate, their guide and the function that connects them. */
+const PROTOCOL_DOCUMENTS = [
+  { crate: 'mcp', guide: 'docs/guides/mcp.md', connect: 'connect_mcp', name: 'MCP' },
+  { crate: 'a2a', guide: 'docs/guides/a2a.md', connect: 'connect_a2a', name: 'A2A' },
+] as const
+
+/**
+ * The text of a Markdown section, from its heading to the next heading of its level or above,
+ * lines inside a code fence never read as headings.
+ */
+const sectionOf = (markdown: string, heading: RegExp): string => {
+  let fenced = false
+  const levels = markdown.split('\n').map((line) => {
+    if (line.startsWith('```')) fenced = !fenced
+    return fenced ? 0 : (/^(#+) /.exec(line)?.[1]?.length ?? 0)
+  })
+  const lines = markdown.split('\n')
+  const start = lines.findIndex((line, index) => (levels[index] ?? 0) > 0 && heading.test(line))
+  if (start < 0) return ''
+  const level = levels[start] ?? 0
+  const end = levels.findIndex((found, index) => index > start && found > 0 && found <= level)
+  return lines.slice(start, end < 0 ? undefined : end).join('\n')
+}
+
+/**
+ * The problems of the Rust protocol documents (FR-RPP15): `rust/README.md` lists both crates in
+ * its crate table, no longer says that protocols have no Rust implementation, and its abort note
+ * covers the MCP and A2A tool calls; each guide has a Rust section that links the crate's README
+ * and names its connecting function.
+ */
+function protocolDocumentProblems(documents: Readonly<Record<string, string>>): string[] {
+  const problems: string[] = []
+  const readme = documents['rust/README.md'] ?? ''
+  const crates = sectionOf(readme, /^## The crates$/)
+  for (const { crate } of PROTOCOL_DOCUMENTS) {
+    if (!crates.includes(`| \`lugos-${crate}\` | [\`${crate}/\`](${crate}/README.md) |`)) {
+      problems.push(`rust/README.md: the crate table has no lugos-${crate} row`)
+    }
+  }
+  if (/protocols?\b[^.\n]*\bno Rust implementation/i.test(readme)) {
+    problems.push('rust/README.md: says that protocols have no Rust implementation')
+  }
+  const abort = /^- \*\*An abort ends the run at once.*$/m.exec(readme)?.[0] ?? ''
+  if (abort === '') problems.push('rust/README.md: no abort note')
+  for (const { name } of PROTOCOL_DOCUMENTS) {
+    if (abort !== '' && !new RegExp(`\\b${name} tool calls?\\b`).test(abort)) {
+      problems.push(`rust/README.md: the abort note does not cover the ${name} tool call`)
+    }
+  }
+  for (const { crate, guide, connect } of PROTOCOL_DOCUMENTS) {
+    const rust = sectionOf(documents[guide] ?? '', /^###? In (?:Python and )?Rust$/)
+    if (rust === '') {
+      problems.push(`${guide}: no Rust section`)
+      continue
+    }
+    if (!rust.includes(`(../../rust/${crate}/README.md)`)) {
+      problems.push(`${guide}: the Rust section does not link rust/${crate}/README.md`)
+    }
+    if (!rust.includes(connect))
+      problems.push(`${guide}: the Rust section does not name ${connect}`)
+  }
+  return problems
+}
+
+describe('the Rust protocol documents', () => {
+  it('FR-RPP15: given rust/README.md and the MCP and A2A guides, when they are read, then the README lists lugos-mcp and lugos-a2a, no longer says that protocols have no Rust implementation, and its abort note covers the MCP and A2A tool calls, and each guide has a Rust section linking its crate README and naming its connect function; the base README and Python-only guides fail, each named', () => {
+    const paths = ['rust/README.md', ...PROTOCOL_DOCUMENTS.map(({ guide }) => guide)]
+    const real = Object.fromEntries(paths.map((path) => [path, read(path)]))
+    expect(protocolDocumentProblems(real)).toEqual([])
+
+    // Planted: rust/README.md as M22's base left it, and guides with a Python section only.
+    const base = [
+      '# lugos in Rust',
+      '',
+      '## The crates',
+      '',
+      '| Crate | Folder | What it holds |',
+      '|---|---|---|',
+      '| `lugos-core` | [`core/`](core/README.md) | Agents |',
+      '',
+      '## What is the same, and what is Rust’s',
+      '',
+      '- **An abort ends the run at once, and lugos never cancels a running tool.** The tool calls still running are in `RunHandle::residual()`.',
+      '',
+      '## Non-goals',
+      '',
+      '- Protocols and web adapters have no Rust implementation.',
+      '',
+    ].join('\n')
+    const python = (connect: string) =>
+      [
+        '# Guide',
+        '',
+        '### In Python',
+        '',
+        `\`${connect}\` in Python.`,
+        '',
+        '## Failure cases',
+      ].join('\n')
+    expect(
+      protocolDocumentProblems({
+        'rust/README.md': base,
+        'docs/guides/mcp.md': python('connect_mcp'),
+        'docs/guides/a2a.md': python('connect_a2a'),
+      }),
+    ).toEqual([
+      'rust/README.md: the crate table has no lugos-mcp row',
+      'rust/README.md: the crate table has no lugos-a2a row',
+      'rust/README.md: says that protocols have no Rust implementation',
+      'rust/README.md: the abort note does not cover the MCP tool call',
+      'rust/README.md: the abort note does not cover the A2A tool call',
+      'docs/guides/mcp.md: no Rust section',
+      'docs/guides/a2a.md: no Rust section',
+    ])
+    // A Rust section that links no crate README and names no function; a heading in a fence.
+    const vague = [
+      '# Guide',
+      '',
+      '```rust',
+      '### In Rust',
+      '```',
+      '',
+      '### In Python and Rust',
+      '',
+      'Rust has it too.',
+      '',
+      '## Failure cases',
+      '',
+      '[`lugos-a2a`](../../rust/a2a/README.md): `connect_a2a`.',
+    ].join('\n')
+    expect(protocolDocumentProblems({ ...real, 'docs/guides/a2a.md': vague })).toEqual([
+      'docs/guides/a2a.md: the Rust section does not link rust/a2a/README.md',
+      'docs/guides/a2a.md: the Rust section does not name connect_a2a',
     ])
   })
 })
