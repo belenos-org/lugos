@@ -4,7 +4,7 @@
 // time it was observed, the same as the spans', give the measurements to record. The runtime
 // records them through the caller's `Meter`; this file knows nothing of OpenTelemetry's API.
 import type { AgentEvent } from '@lugos/core'
-import { AFTER_REPLY, codeOf, split } from './spans.ts'
+import { AFTER_REPLY, codeOf, OTHER_TOOL, refusedName, split } from './spans.ts'
 
 // Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 const SECONDS = [
@@ -170,8 +170,9 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
         if (kind === 'denied') break
         tools += 1
         const at = calls.get(callId)
+        // A name the model made up is model output: `_OTHER` keeps the series bounded.
         const attributes = {
-          'gen_ai.tool.name': name,
+          'gen_ai.tool.name': refusedName(kind, output) ? OTHER_TOOL : name,
           'gen_ai.agent.name': agent['gen_ai.agent.name'] ?? '',
           ...(kind === 'error' && { 'error.type': codeOf(output) }),
         }

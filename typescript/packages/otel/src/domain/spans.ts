@@ -40,6 +40,7 @@ const RUN_ID = 'lugos.run.id'
 const STEP = 'lugos.step'
 const STOP_REASON = 'lugos.stop_reason'
 const RESULT_KIND = 'lugos.tool.result'
+const REQUESTED_NAME = 'lugos.tool.requested_name'
 const INTERRUPTED = 'lugos.interrupted'
 const RESUMED = 'lugos.resumed'
 
@@ -86,13 +87,26 @@ export type TraceState = {
    * The model call that just ended, its `end` held until the next event: a `run.error` right after
    * it is the model call's own failure, as the metric fold reads it.
    */
-  readonly held?: {
-    readonly key: string
-    readonly attributes: Attributes
-    readonly at: number
-    readonly estimated: boolean
-  }
+  readonly held?: Readonly<{ key: string; attributes: Attributes; at: number; estimated: boolean }>
+  /**
+   * The tool calls whose span waits for their result, by span key: the result tells whether the
+   * name is one of the agent's tools, and so whether the span may carry it.
+   */
+  readonly pending?: Readonly<Record<string, Pending>>
   readonly tokens: { readonly input: number; readonly output: number }
+}
+
+/** A tool call's span, not started yet: its name, attributes and start time. */
+type Pending = Readonly<{ name: string; attributes: Attributes; at: number }>
+
+/** The refusals of a tool name the model gave: model output, recorded only with content. */
+const REFUSED = ['unknown_tool', 'tool_not_offered']
+/** The value of `gen_ai.tool.name` for a name that is none of the agent's tools. */
+export const OTHER_TOOL = '_OTHER'
+
+/** Whether a tool result refuses its tool's name: the name is model output, not one of the tools. */
+export function refusedName(kind: string, output: JsonValue): boolean {
+  return kind === 'error' && REFUSED.includes(codeOf(output))
 }
 
 type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
@@ -131,19 +145,6 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
 
 function fold(state: TraceState, event: AgentEvent, now: number): Step {
   const span = state.content === 'span'
-  const start = (from: TraceState, key: string, name: string, attributes: Attributes): Step => ({
-    state: { ...from, open: [...from.open, key] },
-    ops: [
-      {
-        op: 'start',
-        key,
-        name,
-        kind: key.startsWith('chat:') ? 'client' : 'internal',
-        attributes,
-        at: now,
-      },
-    ],
-  })
   switch (event.type) {
     case 'run.started': {
       const model = event.model === undefined ? undefined : split(event.model)
@@ -164,12 +165,9 @@ function fold(state: TraceState, event: AgentEvent, now: number): Step {
         [RUN_ID]: event.runId,
         ...input,
       }
-      return start(
-        { ...state, shared, ...(model && { model }) },
-        'agent',
-        `invoke_agent ${event.agent}`,
-        attributes,
-      )
+      const next = { ...state, shared, ...(model && { model }), open: [...state.open, 'agent'] }
+      const op = started('agent', `invoke_agent ${event.agent}`, attributes, now)
+      return { state: next, ops: [op] }
     }
     case 'step.started': {
       const key = `chat:${event.step}`
@@ -183,7 +181,8 @@ function fold(state: TraceState, event: AgentEvent, now: number): Step {
         [STEP]: event.step,
       }
       const chat = { key, at: now, chunked: false }
-      return start({ ...state, chat }, key, model ? `chat ${model.name}` : 'chat', attributes)
+      const op = started(key, model ? `chat ${model.name}` : 'chat', attributes, now)
+      return { state: { ...state, chat, open: [...state.open, key] }, ops: [op] }
     }
     case 'text.delta':
     case 'object.delta': {
@@ -214,37 +213,42 @@ function fold(state: TraceState, event: AgentEvent, now: number): Step {
       return { state: { ...rest, tokens, open, held }, ops: [] }
     }
     case 'tool.call': {
+      // The span starts at the call, once its result says whether the name may be recorded.
       const { callId, name, input } = event.call
       const attributes = {
         ...tool(state, name, callId),
         ...(span &&
           content(TOOL_ARGUMENTS, () => redacted(state, parsed(input), 'tool.arguments'))),
       }
-      return start(state, `tool:${callId}`, `execute_tool ${name}`, attributes)
+      const pending = { ...state.pending, [`tool:${callId}`]: { name, attributes, at: now } }
+      return { state: { ...state, pending }, ops: [] }
     }
     case 'tool.result': {
       // A resumed segment emits the result of a call whose `tool.call` an earlier segment had.
       const { callId, name, kind, output } = event.result
       const key = `tool:${callId}`
-      const resumed = state.open.includes(key)
-        ? { state, ops: [] }
-        : start(state, key, `execute_tool ${name}`, {
-            ...tool(state, name, callId),
-            [RESUMED]: true,
-          })
+      const { [key]: called, ...pending } = state.pending ?? {}
+      const resumed = { name, attributes: tool(state, name, callId, { [RESUMED]: true }), at: now }
+      const { name: given, attributes: own, at } = called ?? resumed
+      const refused = refusedName(kind, output)
+      const other = { [TOOL_NAME]: OTHER_TOOL, ...(span && { [REQUESTED_NAME]: given }) }
+      const named = refused ? { ...own, ...other } : own
+      const start = started(key, refused ? 'execute_tool' : `execute_tool ${given}`, named, at)
       const attributes =
         kind === 'error'
           ? { [ERROR_TYPE]: codeOf(output) }
           : kind === 'denied'
             ? { [RESULT_KIND]: 'denied' }
             : { ...(span && content(TOOL_RESULT, () => redacted(state, output, 'tool.result'))) }
-      const ended = end(resumed.state, key, attributes, kind === 'error', now)
-      return { state: ended.state, ops: [...resumed.ops, ...ended.ops] }
+      const end: SpanOp = { op: 'end', key, attributes, failed: kind === 'error', at: now }
+      return { state: { ...state, pending }, ops: [start, end] }
     }
     case 'interrupt': {
-      const tools = state.open.filter((key) => key.startsWith('tool:'))
-      const attributes = { [INTERRUPTED]: true }
-      return { state, ops: tools.map((key) => ({ op: 'set', key, attributes, at: now })) }
+      // A tool call waiting for approval is marked, its span still waiting for its result.
+      const marked = Object.entries(state.pending ?? {}).map(([key, call]) => {
+        return [key, { ...call, attributes: { ...call.attributes, [INTERRUPTED]: true } }] as const
+      })
+      return { state: { ...state, pending: Object.fromEntries(marked) }, ops: [] }
     }
     case 'run.finished': {
       const { stopReason, output } = event
@@ -252,41 +256,39 @@ function fold(state: TraceState, event: AgentEvent, now: number): Step {
         span &&
         output !== undefined &&
         content(OUTPUT_MESSAGES, () => [text('assistant', redacted(state, output, 'assistant'))])
-      return endAll(state, { [STOP_REASON]: stopReason, ...messages }, undefined, now)
+      return endAll(state, { [STOP_REASON]: stopReason, ...messages }, now)
     }
     case 'run.error':
-      return endAll(state, {}, event.error.code ?? event.error.name, now)
+      return endAll(state, {}, now, event.error.code ?? event.error.name)
     default:
       return { state, ops: [] }
   }
 }
 
-function end(
-  state: TraceState,
-  key: string,
-  attributes: Attributes,
-  failed: boolean,
-  at: number,
-): Step {
-  const open = state.open.filter((each) => each !== key)
-  return { state: { ...state, open }, ops: [{ op: 'end', key, attributes, failed, at }] }
+/** The start of the span `key`, at `at`: a time already past for a tool call's span. */
+function started(key: string, name: string, attributes: Attributes, at: number): SpanOp {
+  const kind = key.startsWith('chat:') ? 'client' : 'internal'
+  return { op: 'start', key, name, kind, attributes, at }
 }
 
-/** Ends every open span, the agent span last with the run's totals and `attributes`. */
-function endAll(
-  state: TraceState,
-  attributes: Attributes,
-  error: string | undefined,
-  at: number,
-): Step {
+/**
+ * Ends every open span, the agent span last with the run's totals and `attributes`; a tool call
+ * still waiting for its result has its span started first, under the name it was given.
+ */
+function endAll(from: TraceState, attributes: Attributes, at: number, error?: string): Step {
+  const { pending = {}, chat: _ended, ...state } = from
+  const waiting = Object.entries(pending)
+  const starts = waiting.map(([key, call]) =>
+    started(key, `execute_tool ${call.name}`, call.attributes, call.at),
+  )
   const failure = error === undefined ? {} : { [ERROR_TYPE]: error }
   const totals = { [INPUT_TOKENS]: state.tokens.input, [OUTPUT_TOKENS]: state.tokens.output }
-  const ops = state.open.toReversed().map((key): SpanOp => {
+  const open = [...state.open, ...waiting.map(([key]) => key)]
+  const ops = open.toReversed().map((key): SpanOp => {
     const own = key === 'agent' ? { ...totals, ...attributes } : {}
     return { op: 'end', key, attributes: { ...own, ...failure }, failed: error !== undefined, at }
   })
-  const { chat: _ended, ...rest } = state
-  return { state: { ...rest, open: [] }, ops }
+  return { state: { ...state, open: [] }, ops: [...starts, ...ops] }
 }
 
 /** `provider:model` splits on its first `:`; an id without one is both. */
@@ -295,9 +297,9 @@ export function split(id: string) {
   return at < 0 ? { provider: id, name: id } : { provider: id.slice(0, at), name: id.slice(at + 1) }
 }
 
-function tool(state: TraceState, name: string, callId: string): Attributes {
+function tool(state: TraceState, name: string, callId: string, more?: Attributes): Attributes {
   const call = { [TOOL_NAME]: name, [TOOL_CALL_ID]: callId, [TOOL_TYPE]: 'function' }
-  return { [OPERATION]: 'execute_tool', ...call, ...state.shared }
+  return { [OPERATION]: 'execute_tool', ...call, ...state.shared, ...more }
 }
 
 /** A message of the conventions' JSON schema with one text part; JSON output as its text. */

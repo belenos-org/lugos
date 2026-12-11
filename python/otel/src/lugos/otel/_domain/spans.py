@@ -112,6 +112,26 @@ class Chat:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Pending:
+    """A tool call's span, not started yet: its name, attributes and start time."""
+
+    name: str
+    attributes: Attributes
+    at: int
+
+
+#: The refusals of a tool name the model gave: model output, recorded only with content.
+REFUSED = ("unknown_tool", "tool_not_offered")
+OTHER_TOOL = "_OTHER"
+"""The value of `gen_ai.tool.name` for a name that is none of the agent's tools."""
+
+
+def refused_name(kind: str, output: JsonValue) -> bool:
+    """Return whether a tool result refuses its tool's name: model output, not a tool's."""
+    return kind == "error" and code_of(output) in REFUSED
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Held:
     """The model call that just ended, its `end` held until the next event."""
 
@@ -141,6 +161,9 @@ class TraceState:
     chat: Chat | None = None
     #: The model call that just ended: a `run.error` right after it is its own failure.
     held: Held | None = None
+    #: The tool calls whose span waits for their result, by span key: the result tells whether
+    #: the name is one of the agent's tools, and so whether the span may carry it.
+    pending: tuple[tuple[str, Pending], ...] = ()
     tokens: tuple[int, int] = (0, 0)
 
 
@@ -235,6 +258,7 @@ def _fold(state: TraceState, event: AgentEvent, now: int) -> Step:
             held = Held(key=key, attributes=reported, at=now, estimated=usage.estimated)
             return replace(state, tokens=tokens, chat=None, open=still, held=held), []
         case ToolCalled(call=call):
+            # The span starts at the call, once its result says whether the name may be recorded.
             attributes = _tool(state, call.name, call.call_id)
             if span:
                 parsed = _parsed(call.input)
@@ -243,14 +267,24 @@ def _fold(state: TraceState, event: AgentEvent, now: int) -> Step:
                     "gen_ai.tool.call.arguments",
                     lambda: _redacted(state, parsed, "tool.arguments"),
                 )
-            return start(state, f"tool:{call.call_id}", f"execute_tool {call.name}", attributes)
+            waiting = Pending(name=call.name, attributes=attributes, at=now)
+            return replace(state, pending=(*state.pending, (f"tool:{call.call_id}", waiting))), []
         case ToolResultReported(result=result):
             # A resumed segment emits the result of a call whose `tool.call` an earlier one had.
             key = f"tool:{result.call_id}"
-            opened: Step = (state, [])
-            if key not in state.open:
+            called = dict(state.pending).get(key)
+            pending = tuple(each for each in state.pending if each[0] != key)
+            if called is None:
                 resumed = {**_tool(state, result.name, result.call_id), "lugos.resumed": True}
-                opened = start(state, key, f"execute_tool {result.name}", resumed)
+                called = Pending(name=result.name, attributes=resumed, at=now)
+            name = f"execute_tool {called.name}"
+            named: dict[str, JsonValue] = dict(called.attributes)
+            if refused_name(result.kind, result.output):
+                name = "execute_tool"
+                named["gen_ai.tool.name"] = OTHER_TOOL
+                if span:
+                    named["lugos.tool.requested_name"] = called.name
+            opened = _start_at(replace(state, pending=pending), key, name, named, called.at)
             attributes: dict[str, JsonValue] = {}
             if result.kind == "error":
                 attributes[ERROR_TYPE] = code_of(result.output)
@@ -266,9 +300,12 @@ def _fold(state: TraceState, event: AgentEvent, now: int) -> Step:
             ended, ops = _end(opened[0], key, attributes, result.kind == "error", now)
             return ended, [*opened[1], *ops]
         case Interrupted():
-            tools = [key for key in state.open if key.startswith("tool:")]
-            interrupted = {"lugos.interrupted": True}
-            return state, [SetOp(key=key, attributes=interrupted, at=now) for key in tools]
+            # A tool call waiting for approval is marked, its span still waiting for its result.
+            marked = tuple(
+                (key, replace(each, attributes={**each.attributes, "lugos.interrupted": True}))
+                for key, each in state.pending
+            )
+            return replace(state, pending=marked), []
         case RunFinished(stop_reason=stop_reason, output=output):
             attributes: dict[str, JsonValue] = {"lugos.stop_reason": stop_reason}
             if span and output is not UNSET:
@@ -312,15 +349,29 @@ def _end(state: TraceState, key: str, attributes: Attributes, failed: bool, at: 
     return replace(state, open=still), [EndOp(key=key, attributes=attributes, failed=failed, at=at)]
 
 
+def _start_at(state: TraceState, key: str, name: str, attributes: Attributes, at: int) -> Step:
+    """Start the span `key` at `at`, a time already past."""
+    kind: SpanKind = "client" if key.startswith("chat:") else "internal"
+    op = StartOp(key=key, name=name, kind=kind, attributes=attributes, at=at)
+    return replace(state, open=(*state.open, key)), [op]
+
+
 def _end_all(state: TraceState, attributes: Attributes, error: str | None, at: int) -> Step:
-    """End every open span, the agent span last with the run's totals and `attributes`."""
+    """End every open span, the agent span last with the run's totals and `attributes`.
+
+    A tool call still waiting for its result has its span started first, under its given name.
+    """
+    ops: list[SpanOp] = []
+    for key, waiting in state.pending:
+        name = f"execute_tool {waiting.name}"
+        state, started = _start_at(state, key, name, waiting.attributes, waiting.at)
+        ops += started
     failure: dict[str, JsonValue] = {} if error is None else {ERROR_TYPE: error}
     totals = {INPUT_TOKENS: state.tokens[0], OUTPUT_TOKENS: state.tokens[1]}
-    ops: list[SpanOp] = []
     for key in reversed(state.open):
         own: dict[str, JsonValue] = {**totals, **attributes} if key == "agent" else {}
         ops.append(EndOp(key=key, attributes={**own, **failure}, failed=error is not None, at=at))
-    return replace(state, open=(), chat=None), ops
+    return replace(state, open=(), chat=None, pending=()), ops
 
 
 def split(model_id: str) -> tuple[str, str]:

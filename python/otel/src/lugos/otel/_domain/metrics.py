@@ -22,7 +22,7 @@ from lugos.core import (
     UsageReported,
 )
 
-from .spans import AFTER_REPLY, code_of, split
+from .spans import AFTER_REPLY, OTHER_TOOL, code_of, refused_name, split
 
 # Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 SECONDS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
@@ -201,8 +201,10 @@ def metric_fold() -> Callable[[AgentEvent, int], list[Measurement]]:
                 if result.kind == "denied":
                     return measurements
                 tools += 1
+                # A name the model made up is model output: `_OTHER` keeps the series bounded.
+                refused = refused_name(result.kind, result.output)
                 labels = {
-                    "gen_ai.tool.name": result.name,
+                    "gen_ai.tool.name": OTHER_TOOL if refused else result.name,
                     "gen_ai.agent.name": agent.get("gen_ai.agent.name", ""),
                 }
                 if result.kind == "error":

@@ -32,6 +32,11 @@
         "task": "lugos-9tm.5",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.6",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
     "packages/otel/src/domain/spans.ts": [
@@ -47,6 +52,11 @@
       },
       {
         "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.6",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
@@ -68,6 +78,13 @@
     "packages/otel/test/acceptance/metrics.test.ts": [
       {
         "task": "lugos-9tm.5",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/otel/test/acceptance/tool-name-cardinality.test.ts": [
+      {
+        "task": "lugos-9tm.6",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }

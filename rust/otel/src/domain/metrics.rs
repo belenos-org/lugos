@@ -3,7 +3,7 @@
 //! GenAI metrics as a second fold over a run's events (ADR 0017, section 8): each event and the
 //! time it was observed, the same as the spans', give the measurements to record.
 
-use super::spans::{AFTER_REPLY, code_of, split};
+use super::spans::{AFTER_REPLY, OTHER_TOOL, code_of, refused_name, split};
 use lugos_core::{AgentEvent, ToolResultKind};
 use std::collections::BTreeMap;
 
@@ -226,8 +226,14 @@ impl MetricFold {
                 }
                 self.tools += 1;
                 let agent = self.agent.get("gen_ai.agent.name").cloned().unwrap_or_default();
+                // A name the model made up is model output: `_OTHER` keeps the series bounded.
+                let name = if refused_name(result.kind, &result.output) {
+                    OTHER_TOOL
+                } else {
+                    &result.name
+                };
                 let mut attributes =
-                    set(&[("gen_ai.tool.name", &result.name), ("gen_ai.agent.name", &agent)]);
+                    set(&[("gen_ai.tool.name", name), ("gen_ai.agent.name", &agent)]);
                 if result.kind == ToolResultKind::Error {
                     attributes.extend(set(&[("error.type", &code_of(&result.output))]));
                 }

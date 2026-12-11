@@ -60,6 +60,7 @@ export function tracedAgent<Context, Output>(
   const { tracer, clock = systemClock, parent = ROOT_CONTEXT, content = 'none' } = options
   const { agentId, runAttributes, prompt, redact, meter } = options
   const record = meter && recorder(meter)
+  const fixed = { content, agentId, prompt, redact }
   return Object.freeze({
     name: agent.name,
     run(input: RunInput | undefined, runOptions?: RunOptions<Context>): RunHandle<Output> {
@@ -69,15 +70,7 @@ export function tracedAgent<Context, Output>(
       const inner = agent.run(input, { ...runOptions, signal })
       const conversation = runOptions?.conversation?.id ?? runOptions?.resume?.conversation?.id
       const attributes = runAttributes?.(runOptions ?? {})
-      let state = traceState({
-        content,
-        input,
-        conversation,
-        agentId,
-        runAttributes: attributes,
-        prompt,
-        redact,
-      })
+      let state = traceState({ ...fixed, input, conversation, runAttributes: attributes })
       const open = new Map<string, Span>()
       let agentContext = parent
       const measure = record && metricFold()
@@ -88,13 +81,8 @@ export function tracedAgent<Context, Output>(
         if (op.op === 'start') {
           const kind = op.kind === 'client' ? SpanKind.CLIENT : SpanKind.INTERNAL
           const context = op.key === 'agent' ? parent : agentContext
-          const span = quietly(() =>
-            tracer.startSpan(
-              op.name,
-              { kind, startTime: hr(op.at), attributes: op.attributes },
-              context,
-            ),
-          )
+          const started = { kind, startTime: hr(op.at), attributes: op.attributes }
+          const span = quietly(() => tracer.startSpan(op.name, started, context))
           if (span === undefined) return
           if (op.key === 'agent') agentContext = trace.setSpan(parent, span)
           open.set(op.key, span)
