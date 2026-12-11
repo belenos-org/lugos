@@ -1108,6 +1108,69 @@
       ]
     },
     {
+      "source": "conformance/fixtures/events/history-budget/history-counts-toward-max-input-tokens.jsonl",
+      "run": 0,
+      "events": [
+        {
+          "agent": "a",
+          "model": "test:scripted",
+          "runId": "id-1",
+          "type": "run.started"
+        },
+        {
+          "step": 1,
+          "type": "step.started"
+        },
+        {
+          "delta": "ok",
+          "messageId": "id-2",
+          "type": "text.delta"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 10,
+            "outputTokens": 1
+          }
+        },
+        {
+          "output": "ok",
+          "stopReason": "end",
+          "type": "run.finished"
+        }
+      ],
+      "frames": [
+        "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"thread-1\",\"runId\":\"agui-run-1\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"id-1\"}}}\n\n",
+        "data: {\"type\":\"STEP_STARTED\",\"stepName\":\"step-1\"}\n\n",
+        "data: {\"type\":\"TEXT_MESSAGE_START\",\"messageId\":\"id-2\",\"role\":\"assistant\"}\n\n",
+        "data: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"messageId\":\"id-2\",\"delta\":\"ok\"}\n\n",
+        "data: {\"type\":\"TEXT_MESSAGE_END\",\"messageId\":\"id-2\"}\n\n",
+        "data: {\"type\":\"CUSTOM\",\"name\":\"lugos.usage\",\"value\":{\"usage\":{\"inputTokens\":10,\"outputTokens\":1}}}\n\n",
+        "data: {\"type\":\"STEP_FINISHED\",\"stepName\":\"step-1\"}\n\n",
+        "data: {\"type\":\"RUN_FINISHED\",\"threadId\":\"thread-1\",\"runId\":\"agui-run-1\",\"outcome\":{\"type\":\"success\"},\"result\":\"ok\",\"usage\":[{\"inputTokens\":10,\"outputTokens\":1}],\"metadata\":{\"lugos\":{\"stopReason\":\"end\"}}}\n\n"
+      ]
+    },
+    {
+      "source": "conformance/fixtures/events/history-budget/history-counts-toward-max-input-tokens.jsonl",
+      "run": 1,
+      "events": [
+        {
+          "agent": "a",
+          "model": "test:scripted",
+          "runId": "id-1",
+          "type": "run.started"
+        },
+        {
+          "stopReason": "budget",
+          "type": "run.finished"
+        }
+      ],
+      "frames": [
+        "data: {\"type\":\"RUN_STARTED\",\"threadId\":\"thread-1\",\"runId\":\"agui-run-1\",\"protocolVersion\":\"1.0\",\"metadata\":{\"lugos\":{\"runId\":\"id-1\"}}}\n\n",
+        "data: {\"type\":\"RUN_FINISHED\",\"threadId\":\"thread-1\",\"runId\":\"agui-run-1\",\"outcome\":{\"type\":\"cancelled\"},\"usage\":[{\"inputTokens\":0,\"outputTokens\":0}],\"metadata\":{\"lugos\":{\"stopReason\":\"budget\"}}}\n\n"
+      ]
+    },
+    {
       "source": "conformance/fixtures/events/incomplete-replies/finish-length.jsonl",
       "run": 0,
       "events": [

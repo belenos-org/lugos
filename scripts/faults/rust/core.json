@@ -552,6 +552,14 @@
     "guarantee": "Loaded exchanges are sent after the system message and before the new input."
   },
   {
+    "id": "history-not-counted-in-input-budget",
+    "translates": "history-not-counted-in-input-budget",
+    "file": "rust/core/src/domain/transition.rs",
+    "find": "state.message_bytes += history.iter().map(|m| message_length(m, media)).sum::<u64>();",
+    "replace": "let _ = history.iter().map(|m| message_length(m, media)).sum::<u64>();",
+    "guarantee": "The input bound is request_byte_length of the request, loaded conversation history included; a run whose history makes it exceed max_input_tokens ends with budget and no model call."
+  },
+  {
     "id": "history-json-output-not-stringified",
     "translates": "history-json-output-not-stringified",
     "file": "rust/core/src/domain/transition.rs",

@@ -8,6 +8,13 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "packages/core/test/acceptance/history-budget.test.ts": [
+      {
+        "task": "lugos-9tm.17",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "packages/mcp/src/runtime/connect.ts": [
       {
         "task": "lugos-9tm.1",
@@ -127,6 +134,13 @@
     "packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts": [
       {
         "task": "lugos-9tm.8",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "scripts/test/conformance/events.test.ts": [
+      {
+        "task": "lugos-9tm.17",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }

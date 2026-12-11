@@ -126,7 +126,7 @@ class EventFixturesTest(OfflineTestCase):
         """
         fixture = read_json(FIXTURES / "events.json")
         cases = as_list(fixture["cases"])
-        self.assertEqual(len(cases), 44)
+        self.assertEqual(len(cases), 46)
         for case in map(as_object, cases):
             name = f"{as_str(case['source'])}#{case['run']}"
             events = [event_from_json(event) for event in as_list(case["events"])]

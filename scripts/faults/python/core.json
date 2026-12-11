@@ -712,6 +712,14 @@
     "guarantee": "Loaded exchanges are sent after the SystemMessage and before the new input."
   },
   {
+    "id": "history-not-counted-in-input-budget",
+    "translates": "history-not-counted-in-input-budget",
+    "file": "python/core/src/lugos/core/_domain/transition.py",
+    "find": "message_bytes=state.message_bytes + added)",
+    "replace": "message_bytes=state.message_bytes - added)",
+    "guarantee": "The input bound is request_byte_length of the request, loaded conversation history included; a run whose history makes it exceed max_input_tokens ends with budget and no model call."
+  },
+  {
     "id": "history-json-output-not-stringified",
     "translates": "history-json-output-not-stringified",
     "file": "python/core/src/lugos/core/_domain/transition.py",
