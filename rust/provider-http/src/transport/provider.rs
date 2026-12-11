@@ -13,9 +13,8 @@ use crate::transport::base_url::BaseUrl;
 use crate::transport::credentials::{
     BodyOption, CredentialOptions, HeadersOption, ModelOptions, Resolvable, check_body,
 };
-use crate::transport::http::HttpTransport;
 use crate::transport::models::{Embedder, HttpModel, Scope, Transcriber};
-use lugos_core::{EmbeddingPort, LugosError, ModelPort, TranscriptionPort};
+use lugos_core::{EmbeddingPort, HttpTransport, LugosError, ModelPort, TranscriptionPort};
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::sync::Arc;

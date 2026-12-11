@@ -81,6 +81,7 @@ impl Clone for FilePart
 impl Clone for FinishReason
 impl Clone for History
 impl Clone for HookName
+impl Clone for HttpRequest
 impl Clone for ImagePart
 impl Clone for JournalEntry
 impl Clone for Lease
@@ -182,6 +183,8 @@ impl Debug for FilePart
 impl Debug for FinishReason
 impl Debug for History
 impl Debug for HookName
+impl Debug for HttpRequest
+impl Debug for HttpResponse
 impl Debug for ImagePart
 impl Debug for JournalEntry
 impl Debug for Lease
@@ -241,6 +244,7 @@ impl Default for AbortSignal
 impl Default for EmbeddingRequest
 impl Default for EmbeddingResponse
 impl Default for History
+impl Default for HttpRequest
 impl Default for ModelRequest
 impl Default for PartialUsage
 impl Default for PreparedRequest
@@ -270,6 +274,7 @@ impl Eq for ErrorCode
 impl Eq for FilePart
 impl Eq for FinishReason
 impl Eq for HookName
+impl Eq for HttpRequest
 impl Eq for ImagePart
 impl Eq for Lease
 impl Eq for NamedTool
@@ -342,6 +347,7 @@ impl PartialEq for FilePart
 impl PartialEq for FinishReason
 impl PartialEq for History
 impl PartialEq for HookName
+impl PartialEq for HttpRequest
 impl PartialEq for ImagePart
 impl PartialEq for JournalEntry
 impl PartialEq for Lease
@@ -474,6 +480,7 @@ impl StructuralPartialEq for FilePart
 impl StructuralPartialEq for FinishReason
 impl StructuralPartialEq for History
 impl StructuralPartialEq for HookName
+impl StructuralPartialEq for HttpRequest
 impl StructuralPartialEq for ImagePart
 impl StructuralPartialEq for JournalEntry
 impl StructuralPartialEq for Lease
@@ -673,6 +680,13 @@ pub field lugos_core::FilePart::media_type: String
 pub field lugos_core::FilePart::url: Option<String>
 pub field lugos_core::FinishReason::raw: Option<String>
 pub field lugos_core::FinishReason::unified: UnifiedFinishReason
+pub field lugos_core::HttpRequest::body: Vec<u8>
+pub field lugos_core::HttpRequest::headers: Vec<(String, String)>
+pub field lugos_core::HttpRequest::method: String
+pub field lugos_core::HttpRequest::url: String
+pub field lugos_core::HttpResponse::body: HttpBody
+pub field lugos_core::HttpResponse::headers: Vec<(String, String)>
+pub field lugos_core::HttpResponse::status: u16
 pub field lugos_core::ImagePart::data: Option<String>
 pub field lugos_core::ImagePart::media_type: String
 pub field lugos_core::ImagePart::url: Option<String>
@@ -839,6 +853,8 @@ pub fn lugos_core::ConversationStore::load<'a>(&'a self, conversation_id: &'a st
 pub fn lugos_core::EmbeddingPort::embed(&self, request: EmbeddingRequest) -> BoxFuture<'_, Result<EmbeddingResponse, BoxError>>
 pub fn lugos_core::EmbeddingPort::id(&self) -> &str
 pub fn lugos_core::History::to_mut(&mut self) -> &mut Vec<Message>
+pub fn lugos_core::HttpTransport::send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>>
+pub fn lugos_core::HttpTransport::sleep(&self, ms: u64) -> BoxFuture<'static, ()>
 pub fn lugos_core::IdGen::next_id(&self) -> String
 pub fn lugos_core::LugosError::config(message: impl Into<String>) -> Self
 pub fn lugos_core::LugosError::new(code: ErrorCode, message: impl Into<String>) -> Self
@@ -885,6 +901,8 @@ pub struct lugos_core::EndOutput { … }
 pub struct lugos_core::FilePart { … }
 pub struct lugos_core::FinishReason { … }
 pub struct lugos_core::History(…)
+pub struct lugos_core::HttpRequest { … }
+pub struct lugos_core::HttpResponse { … }
 pub struct lugos_core::ImagePart { … }
 pub struct lugos_core::JournalEntry { … }
 pub struct lugos_core::Lease { … }
@@ -920,6 +938,7 @@ pub trait lugos_core::ApprovalStore: Send + Sync
 pub trait lugos_core::Clock: Send + Sync
 pub trait lugos_core::ConversationStore: Send + Sync
 pub trait lugos_core::EmbeddingPort: Send + Sync
+pub trait lugos_core::HttpTransport: Send + Sync
 pub trait lugos_core::IdGen: Send + Sync
 pub trait lugos_core::ModelPort: Send + Sync
 pub trait lugos_core::RunStore: Send + Sync
@@ -936,6 +955,7 @@ pub type lugos_core::BoxError = Box<dyn Error + Send + Sync>
 pub type lugos_core::Decided = BoxFuture<'static, Result<Decision, BoxError>>
 pub type lugos_core::Filter = Vec<FilterClause>
 pub type lugos_core::FilterClause = Map<String, Value>
+pub type lugos_core::HttpBody = BoxStream<'static, Result<Vec<u8>, BoxError>>
 pub type lugos_core::JsonSchema = Map<String, Value>
 pub type lugos_core::OutputCheck = Arc<dyn Fn(Value) -> BoxFuture<'static, Result<Result<Value, Vec<String>>, BoxError>> + Send + Sync>
 pub type lugos_core::PrepareModel<C> = Arc<dyn Fn(StepContext<C>, PreparedRequest) -> BoxFuture<'static, Result<PreparedRequest, BoxError>> + Send + Sync>

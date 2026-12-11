@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+//! Ports: none
+//!
+//! FR-RPP4 from the core's side: the HTTP transport port lives in `lugos-core` (ADR 0027, §2), so
+//! a caller's transport implements `lugos_core::HttpTransport` without naming the provider crate,
+//! and `lugos-provider-http` re-exports the same items (its `unit_transport_path.rs`).
+
+use futures::FutureExt;
+use futures::executor::block_on;
+use futures::future::BoxFuture;
+use futures::stream::{self, StreamExt};
+use lugos_core::{BoxError, HttpBody, HttpRequest, HttpResponse, HttpTransport};
+use std::sync::{Arc, Mutex};
+
+/// A transport that answers every request with a two-chunk body and records what it is sent.
+#[derive(Default)]
+struct Recording {
+    requests: Mutex<Vec<HttpRequest>>,
+    sleeps: Mutex<Vec<u64>>,
+}
+
+impl HttpTransport for Recording {
+    fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
+        self.requests.lock().expect("unpoisoned").push(request);
+        let chunks = vec![Ok::<_, BoxError>(b"hel".to_vec()), Ok(b"lo".to_vec())];
+        let body: HttpBody = stream::iter(chunks).boxed();
+        let headers = vec![("content-type".to_owned(), "text/plain".to_owned())];
+        async move { Ok(HttpResponse { status: 200, headers, body }) }.boxed()
+    }
+
+    fn sleep(&self, ms: u64) -> BoxFuture<'static, ()> {
+        self.sleeps.lock().expect("unpoisoned").push(ms);
+        async {}.boxed()
+    }
+}
+
+fn assert_send<T: Send>(value: T) -> T {
+    value
+}
+
+/// FR-RPP4: given a transport implementing `lugos_core::HttpTransport`, when it is used as an
+/// `Arc<dyn lugos_core::HttpTransport>`, then its `Send` futures send the request, the body is read
+/// chunk by chunk, `sleep` waits, and a response's `Debug` shows its status and headers, not its
+/// body.
+#[test]
+fn fr_rpp4_a_core_transport_sends_reads_and_sleeps() {
+    let recording = Arc::new(Recording::default());
+    let transport: Arc<dyn HttpTransport> = recording.clone();
+    let mut request = HttpRequest::default();
+    let empty = (request.method.is_empty(), request.url.is_empty(), request.headers.is_empty());
+    assert_eq!((empty, request.body.is_empty()), ((true, true, true), true));
+    request.method = "POST".to_owned();
+    request.url = "https://api.example.invalid/v1/chat/completions".to_owned();
+    request.headers = vec![("content-type".to_owned(), "application/json".to_owned())];
+    request.body = b"{}".to_vec();
+
+    let response = block_on(assert_send(transport.send(request.clone()))).expect("a response");
+    assert_eq!(
+        format!("{response:?}"),
+        r#"HttpResponse { status: 200, headers: [("content-type", "text/plain")], .. }"#
+    );
+    let chunks: Vec<Vec<u8>> =
+        block_on(response.body.map(|chunk| chunk.expect("a chunk")).collect());
+    assert_eq!(chunks, vec![b"hel".to_vec(), b"lo".to_vec()]);
+    block_on(assert_send(transport.sleep(250)));
+
+    assert_eq!(*recording.requests.lock().expect("unpoisoned"), vec![request]);
+    assert_eq!(*recording.sleeps.lock().expect("unpoisoned"), vec![250]);
+}

@@ -115,7 +115,7 @@ The whole surface, one line per item, is [`rust/api/provider-http.txt`](../api/p
 |---|---|
 | `http_provider(HttpProviderConfig)`, `HttpProvider` | The provider over one base URL and one transport |
 | `HttpProvider::chat`, `responses`, `messages`, `embedding`, `transcription` | The models of each wire format, as core ports |
-| `HttpTransport`, `HttpRequest`, `HttpResponse`, `HttpBody` | What the caller implements over its HTTP client; retries wait through its `sleep` |
+| `HttpTransport`, `HttpRequest`, `HttpResponse`, `HttpBody` | What the caller implements over its HTTP client; retries wait through its `sleep`. Re-exported from `lugos-core`, so `lugos_core::HttpTransport` is the same trait |
 | `UreqTransport` (feature `ureq`) | An `HttpTransport` over ureq with rustls and the system's root certificates. Each request runs on a thread of its own, so no async runtime is added. Every status is a response, redirects are not followed, no proxy is read from the environment and no `user-agent` is added. `with_timeouts(connect, read)` bounds the waits; a dropped body stops its thread at the next chunk |
 | `ModelOptions`, `ResponsesOptions`, `MessagesOptions`, `CredentialOptions` | Per-model options: credentials, headers, body fields |
 | `resolvable`, `Resolvable`, `Supplied`, `HeadersOption`, `BodyOption`, `JsonObject` | Values resolved at each request |

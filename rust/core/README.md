@@ -176,6 +176,7 @@ The whole surface, one line per item, is [`rust/api/core.txt`](../api/core.txt).
 | `RunHandle` | A `Stream` of `AgentEvent`, `result()` (a `RunResult`), `residual()` |
 | `AgentEvent`, `RunResult`, `StopReason`, `Usage` | The events and the result, with the reference's JSON forms |
 | `ModelPort`, `Tool`, `Clock`, `IdGen`, `SavePort`, `RunStore`, `ConversationStore`, `ApprovalStore`, `VectorPort`, `EmbeddingPort`, `TranscriptionPort` | The ports the caller implements |
+| `HttpTransport`, `HttpRequest`, `HttpResponse`, `HttpBody` | The HTTP transport the caller implements over the client of its choice (`send` and `sleep`); `lugos-provider-http` re-exports these items, the same ones. lugos follows no redirect, and a 3xx is refused only if the transport returns it |
 | `Middleware` | The hooks: `before_model`, `prepare_model`, `after_model`, `before_tool`, `after_tool` |
 | `RunInput`, `UserPart`, `ImagePart`, `FilePart`, `tool_content(parts, output)`, `is_tool_content`, `MEDIA_TOKENS`, `request_byte_length_with` | Images and files in the run input and in tool content (see above); `Budget::media_tokens` overrides `MEDIA_TOKENS` |
 | `History` | The messages of a request, a prepared request or a step context: shared with the run, not copied at each step. It reads as a slice of `Message` and serializes as a list; build one from a `Vec<Message>` with `.into()`, change one with `to_mut()`, which copies it first when another value shares it |

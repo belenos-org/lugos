@@ -117,6 +117,7 @@ pub use ports::approval_store::{
 pub use ports::clock::Clock;
 pub use ports::conversation_store::ConversationStore;
 pub use ports::embedding::{EmbeddingPort, EmbeddingRequest, EmbeddingResponse};
+pub use ports::http::{HttpBody, HttpRequest, HttpResponse, HttpTransport};
 pub use ports::ids::IdGen;
 pub use ports::middleware::{
     AfterModel, AfterTool, BeforeModel, BeforeTool, Decided, Middleware, PrepareModel, StepContext,

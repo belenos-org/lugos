@@ -13,12 +13,12 @@
 mod mapping;
 mod transport;
 
+pub use lugos_core::{HttpBody, HttpRequest, HttpResponse, HttpTransport};
 pub use mapping::errors::{ProviderError, ProviderErrorCode};
 pub use mapping::request::{JsonObject, MaxTokensField};
 pub use transport::credentials::{
     BodyOption, CredentialOptions, HeadersOption, ModelOptions, Resolvable, Supplied, resolvable,
 };
-pub use transport::http::{HttpBody, HttpRequest, HttpResponse, HttpTransport};
 pub use transport::provider::{
     HttpProvider, HttpProviderConfig, MessagesOptions, ResponsesOptions, http_provider,
 };

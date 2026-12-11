@@ -42,3 +42,14 @@ crates.io), `check-api` (no `rust/api/mcp.txt`), which T4 and T5 change with the
 passed. Each of the ten was then amended through the window under "Maintainer: M22 approved".
 FR-PMD16's measured check, narrowed, was observed red with the narrowing mutated off: the planted
 `lugos-mcp` at 1,451 lines gave "rust/mcp: no M21 tripwire" instead of its tripwire of 1,450.
+
+## The HTTP transport in the core (T3, `lugos-lpi.3.3`)
+
+The transport moved to `lugos-core` and re-exported by `lugos-provider-http` (ADR 0027 §2, Q2).
+The crates' tests run with `cargo test --offline --locked -p <crate> --test <file>` in the Rust
+1.85.1 image. Before the move, the core held a stub: a copy of the four items, distinct from
+provider-http's, whose `HttpResponse` `Debug` wrote no field.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-RPP4 | rust | `rust/provider-http/tests/unit_transport_path.rs` (`FR-RPP4:`, `fr_rpp4_both_paths_name_one_trait`) | the move: `lugos_core`'s four items a stub copy, provider-http's own items still in `transport/http.rs` | `1ad8816f` | `assert_eq!` on `TypeId::of::<dyn lugos_core::HttpTransport>()` against `TypeId::of::<dyn lugos_provider_http::HttpTransport>()`: two different ids; then, against the same stub, `fr_rpp4_a_transport_of_either_path_drives_the_provider` did not compile (E0277: `Scripted` does not implement `lugos_core::HttpTransport`, `CoreSide` not `lugos_provider_http::HttpTransport`; E0308: `Arc<dyn lugos_core::HttpTransport>` where `Arc<dyn lugos_provider_http::HttpTransport>` is expected); the core's `rust/core/tests/unit_http_port.rs` (`FR-RPP4:`) failed its `assert_eq!` on the response's `Debug`: `"HttpResponse { .. }"` against `"HttpResponse { status: 200, headers: [(\"content-type\", \"text/plain\")], .. }"` |

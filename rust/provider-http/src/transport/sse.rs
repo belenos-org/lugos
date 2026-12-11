@@ -3,9 +3,8 @@
 //! Server-sent events, parsed as the WHATWG HTML standard's event stream interpretation says,
 //! hand-written (ADR 0018, section 7).
 
-use crate::transport::http::HttpBody;
 use futures::stream::{self, BoxStream, StreamExt};
-use lugos_core::BoxError;
+use lugos_core::{BoxError, HttpBody};
 
 /// One dispatched event.
 #[derive(Debug, Clone, PartialEq, Eq)]

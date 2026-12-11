@@ -15,15 +15,16 @@ use crate::transport::base_url::BaseUrl;
 use crate::transport::credentials::{
     BodyOption, CredentialOptions, Refused, body_for, headers_for, set_header,
 };
-use crate::transport::http::{Attempt, Failed, HttpRequest, HttpResponse, HttpTransport, post};
+use crate::transport::http::{Attempt, Failed, post};
 use crate::transport::multipart::{FormPart, boundary, content_type, encode_form};
 use crate::transport::sse::events;
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::stream::{self, BoxStream, StreamExt, TryStreamExt};
 use lugos_core::{
-    BoxError, EmbeddingPort, EmbeddingRequest, EmbeddingResponse, ModelPort, ModelRequest,
-    ModelStreamPart, TranscriptionPort, TranscriptionRequest, TranscriptionResponse,
+    BoxError, EmbeddingPort, EmbeddingRequest, EmbeddingResponse, HttpRequest, HttpResponse,
+    HttpTransport, ModelPort, ModelRequest, ModelStreamPart, TranscriptionPort,
+    TranscriptionRequest, TranscriptionResponse,
 };
 use serde_json::Value;
 use std::sync::Arc;

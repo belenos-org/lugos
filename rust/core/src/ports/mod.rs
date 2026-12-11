@@ -10,6 +10,7 @@ pub(crate) mod approval_store;
 pub(crate) mod clock;
 pub(crate) mod conversation_store;
 pub(crate) mod embedding;
+pub(crate) mod http;
 pub(crate) mod ids;
 pub(crate) mod middleware;
 pub(crate) mod model;

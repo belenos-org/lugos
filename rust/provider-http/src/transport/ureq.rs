@@ -6,12 +6,11 @@
 //! executor can drive it and lugos adds no async runtime. It connects only for a request the
 //! caller's model call makes.
 
-use crate::transport::http::{HttpRequest, HttpResponse, HttpTransport};
 use futures::channel::{mpsc, oneshot};
 use futures::executor::block_on;
 use futures::future::BoxFuture;
 use futures::{FutureExt, SinkExt, StreamExt};
-use lugos_core::BoxError;
+use lugos_core::{BoxError, HttpRequest, HttpResponse, HttpTransport};
 use std::io::Read;
 use std::sync::Arc;
 use std::thread;
