@@ -2435,6 +2435,108 @@ Independent review 1 of ADR 0026 and this section, then its delta review, before
 
 T4 to T6 and T7 to T9 run in two worktrees outside the main checkout after T2; T3 and T11 may run in parallel with them. T1, T11 and T12's reference half all write `conformance/unpinned.json`: they run one after another (T1, T12, T11), never in parallel. Each task names its criteria's failing check first and adds its window entries in the change that touches the file.
 
+## M22 — specification
+
+**Status:** proposed (2026-12-11, by the agent, with [ADR 0027](../decisions/0027-rust-protocol-ports.md); decisions, 11 Dec, "(agent) M22 proposed"). No independent review yet. M22 is outside the delegated approval: the maintainer approves it himself and answers Q1 to Q5 of ADR 0027 §15, among them question 10 of the protocol ports wave. Ticket `lugos-lpi` (ADR 0018, Follow-ups), study `lugos-lpi.1`; the scope is the maintainer's (decisions, 10 Dec, "Maintainer: the protocol ports wave", items 3 to 8: "Rust `mcp` and `a2a` stay planned"; 11 Dec, "prepare the lugos-lpi milestone"). This section assumes the recommended answers; otherwise it is rewritten before approval.
+
+**Implementations:** rust
+
+### Context
+
+M19 gave Python the protocol clients; Rust has none (`rust/README.md:51`), and its parity map holds one `out-of-scope` row per protocol package. The two reference clients hold 55 spec-suite entries at the pin `010221ab` (`mcp` 27 in 17 files, 9 strict; `a2a` 28 in 17 files, 15 strict), already replayed by Python against shared fixtures the reference generated. M22 ports `mcp` and `a2a` to Rust as Rust's wave 4, with no new crate and no async runtime, and answers the first part of question 10 (where Rust's `HttpTransport` lives). Facts, design and sizes: ADR 0027.
+
+### Goals
+
+- **G1.** `lugos-mcp` and `lugos-a2a` in Rust, idiomatic and runtime-agnostic, with the reference's tests at the pin as their specification and the reference's protocol versions without fallback (MCP 2026-07-28, A2A 1.0 JSON-RPC).
+- **G2.** Each client judged by oracles independent of the Rust code: the shared MCP scenarios and A2A exchanges, a URL fixture the reference writes, and a run the reference interrupted resumed in Rust.
+- **G3.** One HTTP transport port for the provider and the clients, as in Python, without breaking a caller's transport (Q2).
+- **G4.** The gates hold for Rust's wave 4 as for waves 1 to 3; the reference and Python do not change; pinned gate tests change only through the window, and the pin moves as data at exit.
+
+### Non-goals
+
+- **NG1.** Rust `a2ui`, `ag-ui` and the router; `axum` and the `http` types (Q3).
+- **NG2.** A new crate in `Cargo.lock`, a licence exception, an async runtime.
+- **NG3.** Publication on crates.io or reserving the two names; a version change.
+- **NG4.** Any change to the reference or to Python; other protocol versions; fault catalogues; a public test transport in `lugos-testing`.
+
+### Stories
+
+- **S1.** As a Rust developer, I give my agent the tools of an MCP 2026-07-28 server through my own HTTP transport (or `UreqTransport`), with the server's questions becoming interrupts that a resume answers.
+- **S2.** As a Rust developer, I give my agent a remote A2A 1.0 agent as one tool, with its origin checked and its `INPUT_REQUIRED` questions becoming interrupts.
+- **S3.** As a Rust developer who already wrote an `HttpTransport` for `lugos-provider-http`, I pass the same transport to the protocol clients, and my code compiles unchanged.
+- **S4.** As an operator running several languages, a run the reference interrupted on an MCP or A2A question resumes in Rust with the same requests.
+- **S5.** As the maintainer, I see Rust's wave 4 in its parity map with no pending gap at exit, each divergence justified, the sizes within their targets, `Cargo.lock` unchanged, and red evidence for every criterion.
+
+### Sizes
+
+ADR 0027 §8 (Q4): `lugos-mcp` 1,450 / 1,300, `lugos-a2a` 1,100 / 950 (target / tripwire); the Rust core keeps 4,200 / 4,150 and is about 4,126 after T3; `lugos-provider-http` shrinks by about 28 lines. Passing a tripwire stops the task (ADR 0009); T3 measures the core first, T4 and T5 re-derive their estimate from a measured draft of the wire layer.
+
+### Criteria
+
+| ID | Story | Given | When | Then | Check and seam | Task |
+|---|---|---|---|---|---|---|
+| FR-RPP0 | S5 | The tree at each M22 commit; `conformance/unpinned.json`; the decisions rows | `m22-evidence.test.ts` | No file under `typescript/` or `python/` differs from M22's base; the only changed pinned gate tests are the nine of ADR 0027 §7, each an `M22 T…` task under the row "Maintainer: M22 approved" (a planted entry under an agent row fails, one for a tenth file fails naming it); `rust/Cargo.lock` equals the base's (a planted extra package fails); at exit Rust's wave 4 is exactly `mcp` and `a2a` in every amended gate test, the Rust map keeps `out-of-scope` rows for `a2ui`, `ag-ui` and `elysia` only, and the pin has moved as data to the last M22 commit with an empty window | `scripts/test/m22-evidence.test.ts` (new) | T1, T7 |
+| FR-RPP1 | S5 | Rust map rows: an `mcp` row ported, one `pending T4`, one `divergence D-n` naming no row, a `ts-only` gap in a strict `a2a` file, an `out-of-scope` row left for `packages/mcp`, the `out-of-scope` rows of `a2ui`, `ag-ui`, `elysia`; the Python map unchanged | `check-parity` with M22 `proposed`, then `in exit` | The ported row passes; `pending` passes until M22 is in exit, then fails; the unknown divergence, the strict `ts-only` gap and the `packages/mcp` `out-of-scope` row fail; the three remaining `out-of-scope` rows pass; Python's wave 4 still reads M19's status | `scripts/test/parity-rust-wave4.test.ts` (new) | T1 |
+| FR-RPP2 | S5 | Rust wave-4 usage rows at 89 % and at 90 % ported; `lugos-mcp` above its tripwire; a crate with no target | `check-parity`; `bun run size` | Below 90 % fails naming the crate, 90 % passes; both size cases fail naming the crate and the number | `parity-rust-wave4.test.ts` | T1 |
+| FR-RPP3 | S1, S2 | A planted `use lugos_provider_http` in `rust/mcp/src` (with Q2 as proposed), a planted `regex` dependency of `lugos-a2a`, a planted `std::net` use in `rust/a2a/src`, a planted `tokio` dependency | `check-deps`, `check-licences` | Each fails naming the file and the rule; the real crates depend only on `lugos-core`, `lugos-hitl` (`mcp`), `serde`, `serde_json` and `futures`, with `lugos-testing` (and `lugos-hitl` for `a2a`) in tests | `m22-evidence.test.ts`; `deps-rust.ts` | T1 |
+| FR-RPP4 | S3 | A caller's transport written against `lugos_provider_http::HttpTransport`, and one against `lugos_core::HttpTransport` | Each drives `http_provider`, `connect_mcp` and `connect_a2a` | Both compile and run unchanged (the two paths name one trait); the `lugos-provider-http` suite passes unchanged; `rust/api/core.txt` gains exactly `HttpBody`, `HttpRequest`, `HttpResponse` and `HttpTransport`; the core stays within 4,150 | `rust/provider-http/tests/unit_transport_path.rs`, `rust/core/tests/unit_http_port.rs`; `check-api`; `m22-evidence.test.ts` | T3 |
+| FR-RPP5 | S1, S2 | `conformance/fixtures/urls/urls.json`, written by the reference (`URL.canParse`, origins, `isOrigin` and `checkOrigin` outcomes, among them IPv6, a default port, upper-case schemes and hosts, a userinfo, a missing host); a planted wrong verdict | `generate.ts --check`; each crate's URL reader | The fixture regenerates byte for byte and the planted verdict fails naming its case; `lugos-mcp` accepts and refuses each URL as the reference; `lugos-a2a` gives each origin and outcome as the reference, and refuses as an unlisted origin any endpoint it cannot read (fail closed); any case listed in a divergence row is the only exception | `scripts/test/conformance/urls.test.ts` (new); `rust/{mcp,a2a}/tests/conformance_urls.rs` | T2, T4, T5 |
+| FR-RPP6 | S1 | The `mcp` entries; the seven scenarios of `conformance/fixtures/mcp/scenarios/` replayed through a replaying `HttpTransport` | Rust tests run `connect_mcp` and a run's tool calls | Strict entries ported or divergences, usage at least 90 %; every request equals the reference's (method, URL, the scenario's headers, body as canonical JSON, ids from `sequential_ids`); every check of the scenario holds; no request reaches the `$ref` URL; nothing leaves but through the transport | parity map; `rust/mcp/tests/conformance_*.rs` | T4 |
+| FR-RPP7 | S1 | A transport that returns `Err`; a server answering another protocol version; a 3xx at connection and to a `tools/call`; an SSE body and a JSON body; an answer with another id and one without an id; a JSON-RPC error; a reserved `_meta` key; an `effects` key no tool has; a carry lugos did not write; an approved answer without content; `max_rounds` exceeded; `max_rounds` 0; the `abort.json` tool call aborted in flight | `connect_mcp` and tool calls | `mcp_unavailable` (no second version tried); `mcp_unavailable`, then `tool_failed`, nothing followed (D-51); both bodies read alike; the request fails at once with the D-52 text; a failed tool result; the reserved key fails the tool call; `config_invalid`; `tool_failed`; `input_invalid`; the reference's round-limit result; `config_invalid` with the reference's text; the run ends `aborted`, the in-flight `send` future is dropped, and the requests equal the fixture's three | `rust/mcp/tests/acceptance_*.rs`, `unit_*.rs` | T4 |
+| FR-RPP8 | S1 | Listed MCP tools: one with `readOnlyHint` from a trusted server, the same untrusted, one with `effects` naming it, one dropped by `include`; a `prefix`; two names that collide after the prefix; a `tools/list` answer in two pages; a server repeating its last page; 65 pages | `connect_mcp` lists them and a run's tool calls run | The trusted hint gives `Read`, `effects` overrides whatever the trust; the untrusted hint stays `External` and its tool call reaches approval; the dropped tool is absent; every name carries the prefix and is never rewritten; the collision is `config_invalid`; both pages are listed once; the repeat ends the walk; the 65th page fails with the reference's `listMaxPages` text | `rust/mcp/tests/acceptance_listing.rs` | T4 |
+| FR-RPP9 | S2 | The `a2a` entries; the eleven exchanges of `conformance/fixtures/a2a/exchanges/` replayed through a replaying `HttpTransport` | `connect_a2a` and tool calls | Strict entries ported or divergences (D-49's two), usage at least 90 %; card, `SendMessage` bodies and headers equal the reference's; each reply gives the reference's tool result or interrupt; nothing leaves but through the transport | parity map; `rust/a2a/tests/conformance_exchanges.rs` | T5 |
+| FR-RPP10 | S2 | A card without a JSON-RPC interface, with protocol version 2.0, with an endpoint on an unlisted origin and on a listed one; an `origins` entry that is not an origin; an unreachable agent; a 3xx to the card and to `SendMessage`; an answer whose id is `true` for the request `1`; `headers()` returning `Content-Type`; an aborted signal | `connect_a2a` and a tool call | `a2a_unavailable` or `config_invalid` as the reference; the listed origin passes; `config_invalid`; `a2a_unavailable`; `a2a_unavailable`, then a failed tool result (D-50); the answer refused; `config_invalid`; no request sent | `rust/a2a/tests/acceptance_*.rs` | T5 |
+| FR-RPP11 | S4 | `conformance/fixtures/mcp/runs/input-required/` and `a2a/runs/input-required/`: runs the reference interrupted, their approval records, a refused resume, the tampered records | Rust resumes each through `lugos-hitl`'s desk | Events, final record and outgoing requests equal the reference's (`requestState` byte-equal, carry canonical-equal); the tampered carry gives `tool_failed`; the refused resume runs nothing | `rust/{mcp,a2a}/tests/conformance_resume.rs` | T4, T5 |
+| FR-RPP12 | S1, S2 | `McpError` and `A2aError` for each failure of FR-RPP7 and FR-RPP10 | Their `code()`, `name()` and `Display` | The codes are the reference's strings (`mcp_unavailable`, `a2a_unavailable`, `config_invalid`), the names `LugosError` or `LugosConfigError`, the messages lugos writes identical to the reference's (D-1) | `rust/{mcp,a2a}/tests/unit_errors.rs` | T4, T5 |
+| FR-RPP13 | S1–S3 | The public items of both crates and the four moved items | `check-usage`; `check-api --rust` | Each `pub use` item used by a usage test or excluded with a reason; each in its snapshot (`rust/api/mcp.txt`, `a2a.txt`, `core.txt`, `provider-http.txt`), changed in the task that adds it; every public future is `Send` (a compile-time assertion); planted unused items fail naming them | usage tests; `m22-evidence.test.ts` | T3–T5 |
+| FR-RPP14 | S5 | Coverage of `lugos-mcp` and `lugos-a2a` | `rs-test` | At least 90 % of lines and 85 % of regions on 1.85.1 | `RS_COVERED` | T4, T5 |
+| FR-RPP15 | S1, S2 | `rust/mcp/README.md`, `rust/a2a/README.md`, `rust/README.md`, the MCP and A2A guides | `readme-rust`; `rs-check` doctests; `m22-evidence.test.ts` | Each crate README has the purpose, the crates.io install line, a minimal example run offline over a fake transport, the API surface and the non-goals, and is the crate's documentation; `rust/README.md` lists both crates and no longer says that protocols have no Rust implementation; each guide has a Rust section | `readme-rust.test.ts`; doctests | T6 |
+| FR-RPP16 | S5 | `docs/context/usage/m22-red-evidence.md` | `m22-evidence.test.ts` | One row per criterion, each naming a test that exists, carries its ID and was observed red on its assertion before its code; complete once M22 is in exit | `m22-evidence.test.ts` | T1, T7 |
+
+### Errors and boundaries
+
+The reference's codes and texts: `mcp_unavailable`, `a2a_unavailable`, `config_invalid` (the reference's `LugosConfigError`), `tool_failed`, `input_invalid`, carried by `McpError` and `A2aError` as `lugos-models` carries `prompt_not_found`. Nothing is retried in another protocol version, no redirect is followed (D-50, D-51), and an MCP answer with another id fails at once (D-52). The clients never sleep, open no socket, and reach the network only through the caller's transport; an abort drops the request future.
+
+### Amended rows of earlier milestones (Q5)
+
+Through the window, under the row "Maintainer: M22 approved": `rust-test`, `size-rust`, `rust-workspace` and `readme-rust` keep their literals and gain a Rust wave-4 literal (`presentRustWave4(…)`, an unfiltered `const wave4` in `size-rust`), so FR-LANG27, FR-LANG32, FR-LANG38 and FR-LANG41 keep their meaning; `parity.test.ts` and `parity-wave3.test.ts` take their anchor from the Rust map's `packages/ag-ui` row; `parity-wave4.test.ts` checks the real Rust map under M22's status too; **FR-PRO0** (M19, `m19-evidence.test.ts`) requires Rust `out-of-scope` rows for `a2ui`, `ag-ui` and `elysia` only; **FR-PMD16** (M21, `m21-evidence.test.ts`) keeps its exact numbers for the packages ADR 0026 §11 names and allows a later milestone's keys. Each amended row is marked "amended during M22 T1, decisions …" in the change that makes it.
+
+### Non-functional requirements
+
+- **NFR-RPP1.** No network: Rust tests use only fake transports; containers `--network=none`; no `std::net` (`clippy.toml`, `check-deps`).
+- **NFR-RPP2.** No new crate: `rust/Cargo.lock` unchanged (FR-RPP0); no licence exception; no async runtime.
+- **NFR-RPP3.** The reference and Python unchanged; `lugos-hitl` and every other Rust crate unchanged except the core and `lugos-provider-http` for the move (Q2).
+- **NFR-RPP4.** No telemetry, no default URL and no implicit connection in either crate: `connect_mcp` and `connect_a2a` send only to the caller's URL, through the caller's transport, when the caller calls them.
+
+### Test approach
+
+Test first: each criterion's test is observed red on its assertion before its code, and recorded in `m22-red-evidence.md` (FR-RPP16); nothing is committed red, since `ci-local.sh all` passes before each commit. The first task of each story writes its outer check red: FR-RPP6 in T4 (S1), FR-RPP9 in T5 (S2), FR-RPP4 in T3 (S3), FR-RPP11's case for each protocol in its task (S4), `m22-evidence.test.ts` in T1 (S5). Since M19 T6 wrote the MCP wire after its first red and before the reds of its other criteria (m19-red-evidence.md, "Checked in T10"), T4 writes FR-RPP7 and FR-RPP8's tests red against a stub `connect_mcp` before the wire layer. Reference entries are ported file by file with `//! Ports:` lines and titles verbatim; expected values come from the reference's fixtures and tests only. Each rule has an allowed and a refused example.
+
+### Assumptions
+
+- **A1.** No reference defect is found; one that is goes to a later milestone, recorded.
+- **A2.** The nine window entries of ADR 0027 §7 are complete; T1's plant (a `rust/mcp` crate, the Rust map's two rows rewritten as `pending` rows, the registrations) runs the whole suite before any other change, and T1 stops if another pinned test fails.
+- **A3.** `check-criteria` reads `**Implementations:** rust` as a one-language list (`scripts/lib/criteria-languages.ts:28`), as M19 relied on for Python; T1 plants one Rust title to confirm.
+- **A4.** The URL fixture's generator runs from `generate.ts --check` without changing the pinned `generate.test.ts` or `wave4.test.ts`; otherwise T2 stops for a decision.
+- **A5.** Rust's `lugos-hitl` desk resumes the reference's MCP and A2A run records as Python's did; a gap found is a divergence row, not a fixture change.
+
+### Review
+
+Independent review 1 of ADR 0027 and this section, then its delta review, before the maintainer's approval. Default judgment rubric of agentic-development 0.11.0, weighted mode; at exit, the independent judgment (T8) of the exact candidate (the commit after the pin move), by a reviewer that did not write it, then the maintainer's acceptance.
+
+### Tasks
+
+- **T1** gates (needs Q1, Q2, Q4, Q5): its plant first (A2); `RUST_WAVE_4`, `presentRustWave4` and M22's status in `parity.ts`; the nine window entries; the Rust size targets and tripwires; `dependency-graph.json`'s `rust` keys for `@lugos/mcp` and `@lugos/a2a`; `parity-rust-wave4.test.ts`, `m22-evidence.test.ts` and the `m22-red-evidence.md` skeleton; the Rust map's `packages/mcp` and `packages/a2a` rows rewritten into one row per reference file, marked `pending T4` and `pending T5`; the *Wave* glossary row amended for Rust's wave 4.
+- **T2** `conformance/fixtures/urls/urls.json`, its generator `scripts/conformance/urls.ts` and `scripts/test/conformance/urls.test.ts` (after T1).
+- **T3** the HTTP transport moved to `lugos-core` and re-exported by `lugos-provider-http` (Q2), measured first; the core and provider-http API snapshots; the *HTTP transport* glossary row (after T1).
+- **T4** `lugos-mcp` (after T2 and T3): its manifest, README stub, `RS_COVERED` and pin URL in the change that creates its folder.
+- **T5** `lugos-a2a` (after T2 and T3, in parallel with T4): the same registrations.
+- **T6** docs: the two crate READMEs (FR-RPP15), `rust/README.md`, `rust/AGENTS.md` (layout and dependencies), the guides' Rust sections, D-49 to D-52 extended to Rust and any new divergence row, `docs/compatibility.md` through `scripts/compatibility.ts` (after T4 and T5).
+- **T7** exit evidence (FR-RPP0, FR-RPP16), M22 in exit at the window's last commit *X*; then the data-only pin move to *X*, the spec suite and fixtures regenerated, `compatibility.ts --write`, the window emptied (after T6).
+- **T8** independent judgment (after T7).
+
+T4 and T5 run in two worktrees outside the main checkout after T3; T2 and T3 may run in parallel. T1 alone writes `conformance/unpinned.json` before T7; any later window entry waits for the task holding it. Each task names its criteria's failing check first.
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
