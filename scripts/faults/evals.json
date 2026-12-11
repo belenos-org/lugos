@@ -16,8 +16,8 @@
   {
     "id": "read-cases-accepts-non-boolean-should-abstain",
     "file": "packages/evals/src/domain/dataset.ts",
-    "find": "    if (shouldAbstain !== undefined && typeof shouldAbstain !== 'boolean') {\n      throw new LugosConfigError(`line ${number}: shouldAbstain is not a boolean`)\n    }\n    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push(shouldAbstain === undefined ? { ...value, id } : { ...value, id, shouldAbstain })\n",
-    "replace": "    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push({ ...value, id, shouldAbstain } as JsonCase)\n",
+    "find": "    if (shouldAbstain !== undefined && typeof shouldAbstain !== 'boolean') {\n      throw new LugosConfigError(`line ${number}: shouldAbstain is not a boolean`)\n    }\n    if (!isExpected(expected)) {\n      throw new LugosConfigError(`line ${number}: expected is not { output?, trajectory? }`)\n    }\n    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push(shouldAbstain === undefined ? { ...value, id } : { ...value, id, shouldAbstain })\n",
+    "replace": "    if (!isExpected(expected)) {\n      throw new LugosConfigError(`line ${number}: expected is not { output?, trajectory? }`)\n    }\n    const first = seen.get(id)\n    if (first !== undefined) {\n      throw new LugosConfigError(`line ${number}: id ${id} already on line ${first}`)\n    }\n    seen.set(id, number)\n    cases.push({ ...value, id, shouldAbstain } as JsonCase)\n",
     "guarantee": "readCases throws LugosConfigError on a non-boolean shouldAbstain"
   },
   {
@@ -107,8 +107,8 @@
   {
     "id": "golden-set-accepts-duplicate-scorer",
     "file": "packages/evals/src/runtime/golden-set.ts",
-    "find": "checkUnique('scorer', names)",
-    "replace": "void names",
+    "find": "checkUnique('scorer', [...names, ...summaries.map((summary) => summary.name)])",
+    "replace": "checkUnique('scorer', summaries.map((summary) => summary.name))",
     "guarantee": "runGoldenSet throws LugosConfigError on duplicate scorer names"
   },
   {
@@ -128,8 +128,8 @@
   {
     "id": "golden-set-case-id-wrong",
     "file": "packages/evals/src/runtime/golden-set.ts",
-    "find": "results.push({ caseId: testCase.id,",
-    "replace": "results.push({ caseId: `${results.length}`,",
+    "find": "        caseId: testCase.id,\n        ...(first.runId",
+    "replace": "        caseId: `${caseIndex}`,\n        ...(first.runId",
     "guarantee": "the report's per-case results carry each case's id, in case order"
   },
   {
@@ -289,8 +289,8 @@
   {
     "id": "ch-golden-set-cases-concurrent",
     "file": "packages/evals/src/runtime/golden-set.ts",
-    "find": "  const results: CaseScores[] = []\n  for (const testCase of set.cases) {\n    const events: AgentEvent[] = []\n    for await (const event of set.run(testCase)) events.push(event)\n    const input = { case: testCase, events, result: resultFromEvents(events) }\n    const scores: [string, ScoreResult][] = []\n    for (const scorer of set.scorers) scores.push([scorer.name, await scorer.score(input)])\n    results.push({ caseId: testCase.id, scores: Object.fromEntries(scores) })\n  }",
-    "replace": "  const results: CaseScores[] = await Promise.all(\n    set.cases.map(async (testCase) => {\n      const events: AgentEvent[] = []\n      for await (const event of set.run(testCase)) events.push(event)\n      const input = { case: testCase, events, result: resultFromEvents(events) }\n      const scores: [string, ScoreResult][] = []\n      for (const scorer of set.scorers) scores.push([scorer.name, await scorer.score(input)])\n      return { caseId: testCase.id, scores: Object.fromEntries(scores) }\n    }),\n  )",
+    "find": "Array.from({ length: Math.min(width, count) }, worker)",
+    "replace": "Array.from({ length: count }, worker)",
     "guarantee": "runGoldenSet runs the cases one after another (README, guide step 2); added in M10 T5 from the T4 challenge"
   },
   {

@@ -317,8 +317,8 @@
   {
     "id": "c-retry-drops-arguments",
     "file": "packages/mcp/src/runtime/connect.ts",
-    "find": "const params = { name: tool.name, arguments: input, ...retry }",
-    "replace": "const params = { name: tool.name, arguments: retry.inputResponses === undefined ? input : {}, ...retry }",
+    "find": "arguments: input, ...retry,",
+    "replace": "arguments: retry.inputResponses === undefined ? input : {}, ...retry,",
     "guarantee": "The retry goes out with the same arguments as the first tools/call; added in M10 T5 from the T4 challenge"
   },
   {

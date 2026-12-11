@@ -261,22 +261,22 @@
   {
     "id": "memoryconversation-loads-the-first-exchanges",
     "file": "packages/testing/src/conversations.ts",
-    "find": "(conversations.get(conversationId) ?? []).slice(-last)",
-    "replace": "(conversations.get(conversationId) ?? []).slice(0, last)",
+    "find": "?.exchanges ?? []).slice(-last)",
+    "replace": "?.exchanges ?? []).slice(0, last)",
     "guarantee": "memoryConversationStore: load returns the LAST `last` exchanges, in append order."
   },
   {
     "id": "memoryconversation-shares-ids",
     "file": "packages/testing/src/conversations.ts",
-    "find": "(conversations.get(conversationId) ?? []).slice(-last)",
-    "replace": "[...conversations.values()].flat().slice(-last)",
+    "find": "(partition(scope).get(conversationId)?.exchanges ?? []).slice(-last)",
+    "replace": "[...partition(scope).values()].flatMap((held) => held.exchanges).slice(-last)",
     "guarantee": "memoryConversationStore: conversation ids are isolated."
   },
   {
     "id": "memoryconversation-duplicate-checks-only-the-last",
     "file": "packages/testing/src/conversations.ts",
-    "find": "held.some((stored) => stored.runId === exchange.runId)",
-    "replace": "held.at(-1)?.runId === exchange.runId",
+    "find": "stored?.exchanges.some(({ runId }) => runId === exchange.runId)",
+    "replace": "stored?.exchanges.at(-1)?.runId === exchange.runId",
     "guarantee": "memoryConversationStore: append stores nothing when ANY held exchange has the same runId."
   },
   {

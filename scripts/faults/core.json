@@ -58,8 +58,8 @@
   {
     "id": "user-input-sent-as-system",
     "file": "packages/core/src/runtime/agent.ts",
-    "find": "const messages: Message[] = [{ role: 'user', content: [{ type: 'text', text: input }] }]",
-    "replace": "const messages: Message[] = [{ role: 'system', content: input }]",
+    "find": "const messages: Message[] = [{ role: 'user', content: inputParts(input) }]",
+    "replace": "const messages: Message[] = [{ role: 'system', content: String(input) }]",
     "guarantee": "User input travels in a user message, never in the system message; instructions are the system message."
   },
   {
@@ -303,8 +303,8 @@
   {
     "id": "edited-result-not-wrapped",
     "file": "packages/core/src/domain/transition.ts",
-    "find": "editedInput === undefined ? outcome.value : { editedInput, output: outcome.value }",
-    "replace": "outcome.value",
+    "find": "editedInput === undefined ? value : { editedInput, output: value }",
+    "replace": "value",
     "guarantee": "The result of an edited tool call goes back to the model as { editedInput, output }."
   },
   {
@@ -366,8 +366,8 @@
   {
     "id": "hook-context-missing",
     "file": "packages/core/src/runtime/loop.ts",
-    "find": "      context: setup.context,\n    }",
-    "replace": "      context: undefined,\n    }",
+    "find": "usage, context: setup.context }",
+    "replace": "usage, context: undefined }",
     "guarantee": "Hooks receive the caller context in ctx.context (StepContext)."
   },
   {
@@ -751,8 +751,8 @@
   {
     "id": "hook-messages-empty",
     "file": "packages/core/src/runtime/loop.ts",
-    "find": "      messages: state.messages,\n",
-    "replace": "      messages: [],\n",
+    "find": "return { runId, step, messages, usage,",
+    "replace": "return { runId, step, messages: [], usage,",
     "guarantee": "Hooks see the run's messages so far in ctx.messages; added in M10 T5 from the core challenge"
   },
   {

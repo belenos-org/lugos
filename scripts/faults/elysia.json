@@ -135,22 +135,22 @@
   {
     "id": "resume-on-other-agent-route-accepted",
     "file": "packages/elysia/src/runtime/plugin.ts",
-    "find": "if ((await desk.runAgent(runId)) !== agent) return refuse(404)",
-    "replace": "if ((await desk.runAgent(runId)) === undefined) return refuse(404)",
+    "find": "if ((await desk.runAgent(runId)) !== agent) return refused(404)",
+    "replace": "if ((await desk.runAgent(runId)) === undefined) return refused(404)",
     "guarantee": "A resume posted to another agent's route gets 404 and writes nothing; the run stays resumable on its own route."
   },
   {
     "id": "can-answer-truthy-consents",
     "file": "packages/elysia/src/runtime/plugin.ts",
-    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
-    "replace": "if (!(await canAnswer(actor, record, answer))) return refuse(403)",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refused(403)",
+    "replace": "if (!(await canAnswer(actor, record, answer))) return refused(403)",
     "guarantee": "canAnswer consents only by returning exactly true; 'yes' or 1 refuses with 403 and nothing is written."
   },
   {
     "id": "can-answer-does-not-see-edited-input",
     "file": "packages/elysia/src/runtime/plugin.ts",
-    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
-    "replace": "if ((await canAnswer(actor, record, answer.answer === 'approved' ? { answer: 'approved' } : answer)) !== true) return refuse(403)",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refused(403)",
+    "replace": "if ((await canAnswer(actor, record, answer.answer === 'approved' ? { answer: 'approved' } : answer)) !== true) return refused(403)",
     "guarantee": "canAnswer receives the answer each entry gives, edited input included, so a policy can allow approving but not editing."
   },
   {
@@ -366,8 +366,8 @@
   {
     "id": "min-can-answer-not-awaited",
     "file": "packages/elysia/src/runtime/plugin.ts",
-    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refuse(403)",
-    "replace": "if (canAnswer(actor, record, answer) !== true) return refuse(403)",
+    "find": "if ((await canAnswer(actor, record, answer)) !== true) return refused(403)",
+    "replace": "if (canAnswer(actor, record, answer) !== true) return refused(403)",
     "guarantee": "canAnswer may answer asynchronously: 'only true, awaited, consents' (README, Options, approvals.canAnswer)."
   },
   {
