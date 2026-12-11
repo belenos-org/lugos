@@ -102,7 +102,8 @@ def read_reply(status: int, text: str, id: int) -> tuple[Literal["task", "messag
             body = json.loads(text)
         except ValueError:
             body = None
-        if is_record(body) and _truthy(body.get("jsonrpc")) and is_record(body.get("error")):
+        # The SDK's `errorJson.jsonrpc && errorJson.error`: any truthy error, an object or not.
+        if is_record(body) and _truthy(body.get("jsonrpc")) and _truthy(body.get("error")):
             raise _rpc_error(body["error"])
         raise WireError(f"Error: HTTP error for {SEND_MESSAGE}! Status: {status}. Response: {text}")
     body = json.loads(text)

@@ -91,7 +91,8 @@ pub(crate) fn read_reply(status: u16, text: &str, id: u64) -> Result<Reply, Stri
     let body: Option<Value> = serde_json::from_str(text).ok();
     if !(200..300).contains(&status) {
         let error = body.as_ref().filter(|body| body.get("jsonrpc").is_some_and(truthy));
-        if let Some(error) = error.and_then(|body| body.get("error")).filter(|e| e.is_object()) {
+        // The SDK's `errorJson.jsonrpc && errorJson.error`: any truthy error, an object or not.
+        if let Some(error) = error.and_then(|body| body.get("error")).filter(|e| truthy(e)) {
             return Err(rpc_error(error));
         }
         let failure = format!("HTTP error for {SEND_MESSAGE}! Status: {status}. Response: {text}");

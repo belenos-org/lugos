@@ -27,9 +27,17 @@ async def _sse_answer(body: AsyncIterator[bytes], id: JsonValue) -> JsonValue:
     """Return the first message of an SSE stream that answers `id`, then close the stream."""
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     buffer, data = "", list[str]()
+    # A CR that ended the last chunk: an LF beginning the next one ends the same line.
+    after_cr = False
     try:
         async for chunk in body:
-            buffer += decoder.decode(chunk)
+            text = decoder.decode(chunk)
+            if not text:
+                continue
+            if after_cr:
+                text = text.removeprefix("\n")
+            after_cr = text.endswith("\r")
+            buffer += text
             *lines, buffer = buffer.replace("\r\n", "\n").replace("\r", "\n").split("\n")
             for line in lines:
                 if line.startswith("data:"):
