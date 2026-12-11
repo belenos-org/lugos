@@ -60,6 +60,7 @@ const FACTORIES: Readonly<Record<string, (keys: readonly string[] | null) => Cas
   approvalStoreContract: () => contracts.approvalStoreContract(fail),
   vectorPortContract: () => contracts.vectorPortContract(fail),
   promptSourceContract: () => contracts.promptSourceContract(fail),
+  runHandleContract: () => contracts.runHandleContract(fail),
   runStoreLifecycleContract: () => contracts.runStoreLifecycleContract(fail),
   approvalStoreLifecycleContract: () => contracts.approvalStoreLifecycleContract(fail),
   conversationStoreLifecycleContract: () => contracts.conversationStoreLifecycleContract(fail),
