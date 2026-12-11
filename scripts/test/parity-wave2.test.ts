@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY, referenceFile } from '../lib/layout.ts'
 import { type GuardedEntry, waveThresholds } from '../lib/parity.ts'
-import { metaPath, readPin } from '../lib/pin.ts'
+import { metaPath, readPin, readPinRecord } from '../lib/pin.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const GUARDED: GuardedEntry[] = JSON.parse(
@@ -25,6 +25,17 @@ const GUARDED: GuardedEntry[] = JSON.parse(
  * added a rag and three testing usage entries (amended in M16 T12).
  */
 const firstPin = () => existsSync(referenceFile(REPOSITORY, metaPath(readPin(REPOSITORY))))
+
+/**
+ * Whether the pin's record holds the reference usage tests of the lugos-9tm window, which the pin
+ * move of lugos-9tm.19 brought into the spec suite with their Python and Rust ports: otel gains
+ * find-the-failed-model-call-in-spans, testing check-an-agent-wrapper-with-the-run-handle-contract
+ * (a D-5 divergence in Rust) and keep-credentials-out-of-cassette-urls (amended in lugos-9tm.19).
+ */
+const after9tm = () =>
+  readPinRecord(REPOSITORY, readPin(REPOSITORY)).files[
+    'packages/otel/test/usage/find-the-failed-model-call-in-spans.test.ts'
+  ] !== undefined
 
 /** The wave-2 problems of a parity map, each naming its row or package. */
 const wave2Problems = (text: string): string[] => waveThresholds(text, 2, GUARDED).problems
@@ -42,9 +53,13 @@ describe('the wave-2 parity thresholds', () => {
       // before M18, are ported with the generic store shapes (amended in M18 T5a, ADR 0021 §12 Q4;
       // decisions, 7 Dec, "Maintainer: M18 approved"). Rust's count follows in M18 T8a.
       hitl: { ported: 62, counted: 62 },
-      otel: { ported: 19, counted: 19 },
+      otel: after9tm() ? { ported: 20, counted: 20 } : { ported: 19, counted: 19 },
       rag: firstPin() ? { ported: 29, counted: 29 } : { ported: 30, counted: 30 },
-      testing: firstPin() ? { ported: 58, counted: 58 } : { ported: 61, counted: 61 },
+      testing: firstPin()
+        ? { ported: 58, counted: 58 }
+        : after9tm()
+          ? { ported: 74, counted: 74 }
+          : { ported: 61, counted: 61 },
     })
   })
 
@@ -54,9 +69,13 @@ describe('the wave-2 parity thresholds', () => {
     expect(Object.fromEntries(wave2Usage(text))).toEqual({
       evals: { ported: 41, counted: 41 },
       hitl: { ported: 62, counted: 62 },
-      otel: { ported: 19, counted: 19 },
+      otel: after9tm() ? { ported: 20, counted: 20 } : { ported: 19, counted: 19 },
       rag: firstPin() ? { ported: 26, counted: 26 } : { ported: 27, counted: 27 },
-      testing: firstPin() ? { ported: 57, counted: 57 } : { ported: 60, counted: 60 },
+      testing: firstPin()
+        ? { ported: 57, counted: 57 }
+        : after9tm()
+          ? { ported: 62, counted: 62 }
+          : { ported: 60, counted: 60 },
     })
   })
 

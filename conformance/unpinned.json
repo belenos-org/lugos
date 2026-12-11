@@ -241,6 +241,13 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "scripts/test/parity-wave2.test.ts": [
+      {
+        "task": "lugos-9tm.19",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "scripts/test/sbom-ports.test.ts": [
       {
         "task": "lugos-9tm.12",

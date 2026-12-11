@@ -52,7 +52,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * does (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm`), and the SBOM test of
  * the ports once more, which reads the Python version from `python/core/pyproject.toml` and
  * accepts the pre-release the tree carries between releases (11 Dec, "Maintainer: lugos-9tm.12
- * version window and lugos-9tm.18 Rust testing tripwire", `lugos-9tm.12`).
+ * version window and lugos-9tm.18 Rust testing tripwire", `lugos-9tm.12`), and the wave-2 parity
+ * test, whose usage counts rise with the ports of the window's reference tests at its pin move
+ * (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm.19`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -134,6 +136,7 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/size.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/size-languages.test.ts': 'Maintainer: lugos-9tm reference window',
   'scripts/test/m20-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/parity-wave2.test.ts': 'Maintainer: lugos-9tm reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */
