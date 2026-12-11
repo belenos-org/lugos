@@ -1,6 +1,6 @@
 # @lugos/models
 
-> **Status: pre-alpha, not published.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter. `cachedPromptSource` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
+> **Status: pre-alpha, not on npm yet: it is published with the next release.** Milestone M12: `fallbackModel` moves a model call to another model when one fails before its first part, `routedModel` sends each model call to the model the caller chooses, `cachedModel` replays a stored reply from the caller's cache, and `rateLimited` waits for the caller's rate limiter. Each is a plain `ModelPort`, built over any adapter. `cachedPromptSource` reads an agent's instructions from the caller's prompt source through a cache that keeps serving when the source is slow or down.
 
 **Guide:** [Falling back, routing, caching and limiting model calls, and reading prompts](https://github.com/belenos-org/lugos/blob/main/docs/guides/models.md), a task-oriented walk-through with a complete program.
 
@@ -16,10 +16,13 @@ Wraps model ports to make an agent resilient to a failing provider, with no chan
 
 ## Install
 
-Not published yet. Once it is published:
+Not on npm yet: it is published with the next release. Until then, use it from a clone of the repository, where the Bun workspace links `@lugos/models` and the packages it depends on:
 
 ```sh
-bun add @lugos/models
+git clone https://github.com/belenos-org/lugos
+cd lugos
+bun install
+bun run build
 ```
 
 ## Minimal example

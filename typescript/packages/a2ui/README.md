@@ -1,6 +1,6 @@
 # @lugos/a2ui
 
-> **Status: pre-alpha, not published.** Milestone M3: A2UI v1.0 surfaces from tool results, checked against a closed catalogue.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M3: A2UI v1.0 surfaces from tool results, checked against a closed catalogue.
 
 **Guide:** [Rendering an answer as an interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/a2ui.md), a task-oriented walk-through with a complete program.
 
@@ -28,7 +28,7 @@ A payload is the `a2ui_operations` list of exactly one message: `version: "1.0"`
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/a2ui

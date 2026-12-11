@@ -1,6 +1,6 @@
 # @lugos/elysia
 
-> **Status: pre-alpha, not published.** Milestone M4: the plugin, its two routes, approvals and elicitations answered through an AG-UI resume, and server-side conversations.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M4: the plugin, its two routes, approvals and elicitations answered through an AG-UI resume, and server-side conversations.
 
 **Guide:** [Serving an agent over HTTP](https://github.com/belenos-org/lugos/blob/main/docs/guides/elysia.md), a task-oriented walk-through with a complete program.
 
@@ -17,7 +17,7 @@ Answers are written only by a resume, after every check passed; there is no sepa
 
 ## Install
 
-Not published yet. Once it is published, install it with its peer, Elysia 1.4 (`>=1.4.32 <2`):
+Version 0.9.0 is on npm; install it with its peer, Elysia 1.4 (`>=1.4.32 <2`):
 
 ```sh
 bun add @lugos/elysia elysia

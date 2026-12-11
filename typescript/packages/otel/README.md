@@ -1,6 +1,6 @@
 # @lugos/otel
 
-> **Status: pre-alpha, not published.** Milestone M6: `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`; M11 adds `evaluationEvent`; M12 adds the prompt and token-detail attributes; M13 adds `redact`, the caller's redaction of recorded content; M14 (in exit) adds the GenAI metrics through the caller's `Meter` and trace propagation through a per-run `traceCarrier`; M20 records image and file parts by their kind and media type only.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M6: `tracedAgent` records spans following the GenAI semantic conventions `v0.1.0`; M11 adds `evaluationEvent`; M12 adds the prompt and token-detail attributes; M13 adds `redact`, the caller's redaction of recorded content; M14 adds the GenAI metrics through the caller's `Meter` and trace propagation through a per-run `traceCarrier`; M20 records image and file parts by their kind and media type only.
 
 **Guide:** [Tracing runs](https://github.com/belenos-org/lugos/blob/main/docs/guides/otel.md), a task-oriented walk-through with a complete program.
 
@@ -12,7 +12,7 @@ Records OpenTelemetry spans of lugos runs, following the GenAI semantic conventi
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/otel @opentelemetry/api

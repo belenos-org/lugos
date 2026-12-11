@@ -1,6 +1,6 @@
 # @lugos/governance
 
-> **Status: pre-alpha, not published.** Milestone M14 (in exit): this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`), the audited desk (`auditedDesk`) and encrypting stores (`encrypted`); M20 seals inputs of content parts and tool content outcomes.
+> **Status: pre-alpha, not on npm yet: it is published with the next release.** Milestone M14: this package holds the types of managed stores (stores that also delete, prune and list their records under a tenant scope), of the audit sink and of the key ring, scoped views (`scoped`), erasure by subject (`forget`), audited stores (`audited`), the audited agent (`auditedAgent`), the audited desk (`auditedDesk`) and encrypting stores (`encrypted`); M20 seals inputs of content parts and tool content outcomes.
 
 **Guide:** [Governing what lugos stores and decides](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md), a task-oriented walk-through with a complete program.
 
@@ -17,10 +17,13 @@ Gives an application that embeds lugos the mechanisms its governance needs ([ADR
 
 ## Install
 
-Not published yet. Once it is published:
+Not on npm yet: it is published with the next release. Until then, use it from a clone of the repository, where the Bun workspace links `@lugos/governance` and the packages it depends on:
 
 ```sh
-bun add @lugos/governance
+git clone https://github.com/belenos-org/lugos
+cd lugos
+bun install
+bun run build
 ```
 
 ## Minimal example

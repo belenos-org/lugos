@@ -1,6 +1,6 @@
 # @lugos/evals
 
-> **Status: pre-alpha, not published.** Milestones M2 and M4: deterministic scorers, golden-set reports, JSONL datasets, Markdown reports and CI thresholds. M20: a case's input may hold images and PDFs, which judges see as placeholders.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestones M2 and M4: deterministic scorers, golden-set reports, JSONL datasets, Markdown reports and CI thresholds. M20: a case's input may hold images and PDFs, which judges see as placeholders.
 
 **Guide:** [Measuring an agent](https://github.com/belenos-org/lugos/blob/main/docs/guides/evals.md), a task-oriented walk-through with a complete program.
 
@@ -16,7 +16,7 @@ Scorers read retrieved passages from `tool.result` events through the citation s
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/evals

@@ -1,6 +1,6 @@
 # @lugos/ag-ui
 
-> **Status: pre-alpha, not published.** Milestone M5: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations, elicitation interrupts and durable runs.
+> **Status: pre-alpha. Version 0.9.0 is on npm; this repository's code is ahead of it.** Milestone M5: the mapping, the SSE framing and the handler, with resumes, interrupt recording, activities, conversations, elicitation interrupts and durable runs.
 
 **Guide:** [Streaming a run to a user interface](https://github.com/belenos-org/lugos/blob/main/docs/guides/ag-ui.md), a task-oriented walk-through with a complete program.
 
@@ -18,7 +18,7 @@ The only runtime dependencies are `@lugos/core` and `@ag-ui/core`, which brings 
 
 ## Install
 
-Not published yet. Once it is published:
+Version 0.9.0 is on npm:
 
 ```sh
 bun add @lugos/ag-ui

@@ -1,6 +1,6 @@
 # lugos-hitl (Python)
 
-> **Status: pre-alpha.** Milestone M15, wave 2. The Python implementation of [`@lugos/hitl`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/hitl/README.md); the managed stores (tenants, `delete`, `prune`, `list`) come with the next task (T20a2).
+> **Status: pre-alpha.** Milestone M15, wave 2. The Python implementation of [`@lugos/hitl`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/hitl/README.md); its memory stores are managed stores (tenants, `delete`, `prune`, `list`).
 
 **Usage tests:** [python/hitl/tests/usage/](https://github.com/belenos-org/lugos/tree/main/python/hitl/tests/usage), one complete offline program per task (record approval requests, answer them, approve a tool call later, let requests expire, list a reviewer's queue, survive a process restart, ask the user a question, check a form and its answer, recover a run after a crash, report a run as a task).
 
