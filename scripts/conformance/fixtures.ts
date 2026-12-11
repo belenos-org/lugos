@@ -25,7 +25,7 @@ import { wave4Fixtures, wave4Problems } from './wave4/index.ts'
 import { checkAbsentOrNull, WIRE_TYPES, wireFixtures } from './wire.ts'
 
 /** The reference commit the implementations follow (ADR 0018, section 4). */
-export const PIN = '010221ab'
+export const PIN = 'e05aa52f'
 
 /** The seed of `fixtures/seeded.json` (ADR 0018, section 3). */
 const SEED = 1414

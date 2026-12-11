@@ -27,4 +27,4 @@ unicode-normalization = { workspace = true }
 # The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
 # with the pin.
 [package.metadata.lugos]
-reference = "010221ab"
+reference = "e05aa52f"

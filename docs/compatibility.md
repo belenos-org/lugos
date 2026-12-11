@@ -11,7 +11,7 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 | Rust | 0.1.1 | crates.io | `a912c290` | 878 of 916 | D-3, D-7, D-10, D-34, D-35, D-36, D-49, D-53 |
 
 - **Version** is the version in the repository; a release on the registry carries the same number.
-- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `010221ab`). The entries ported and the divergences are the repository's.
+- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `e05aa52f`). The entries ported and the divergences are the repository's.
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).
 - **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the `interop` stage tests it at every commit.
 - **Data written by a published release:** the current code of the three languages resumes the run records that TypeScript 0.9.0 wrote, and the run records and sealed stores that Python 0.1.0 and Rust 0.1.1 wrote, which the [data corpus](../conformance/corpus/) keeps; the `interop` stage tests it at every commit. Data written by any other release is not promised before 1.0.

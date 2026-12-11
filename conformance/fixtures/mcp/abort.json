@@ -1,5 +1,5 @@
 {
-  "pin": "010221ab",
+  "pin": "e05aa52f",
   "version": 1,
   "source": "packages/mcp/test/usage/abort-a-tool-call.test.ts",
   "title": "FR-MCP5: given a tool call in flight when the run’s signal aborts, when the run is aborted, then the tools/call request’s signal is aborted and the run ends aborted",

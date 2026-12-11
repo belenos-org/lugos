@@ -34,7 +34,7 @@ Homepage = "https://github.com/belenos-org/lugos"
 Documentation = "https://github.com/belenos-org/lugos/tree/main/python/governance#readme"
 Repository = "https://github.com/belenos-org/lugos"
 Issues = "https://github.com/belenos-org/lugos/issues"
-Conformance = "https://github.com/belenos-org/lugos/tree/010221ab/conformance"
+Conformance = "https://github.com/belenos-org/lugos/tree/e05aa52f/conformance"
 
 [tool.uv.build-backend]
 module-name = "lugos.governance"

@@ -1,7 +1,7 @@
 {
   "fixture": "urls",
   "version": 1,
-  "pin": "010221ab",
+  "pin": "e05aa52f",
   "sources": [
     "packages/a2a/src/domain/card.ts",
     "packages/a2a/src/runtime/connect.ts",

@@ -1,7 +1,7 @@
 {
   "fixture": "media-wire",
   "version": 1,
-  "pin": "010221ab",
+  "pin": "e05aa52f",
   "source": "packages/core/test/acceptance/interrupt-resume.test.ts",
   "cases": [
     {

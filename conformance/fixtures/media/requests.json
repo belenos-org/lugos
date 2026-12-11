@@ -1,7 +1,7 @@
 {
   "fixture": "media-requests",
   "version": 1,
-  "pin": "010221ab",
+  "pin": "e05aa52f",
   "source": "packages/provider-http/test/acceptance/media.test.ts",
   "provider": {
     "baseURL": "https://api.example.invalid/v1",

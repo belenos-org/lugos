@@ -1,5 +1,5 @@
 {
-  "pin": "010221ab",
+  "pin": "e05aa52f",
   "version": 1,
   "source": "packages/mcp/test/conformance/tools-call.test.ts",
   "title": "FR-CF2: given the tools_call and request-metadata scenarios reproduced on the official server SDK, when connectMcp connects and a run calls a tool, then every check of both scenarios in the fixture holds on the recorded requests and results",
