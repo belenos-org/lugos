@@ -1,11 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-//! HTTP exchanges as the test helpers see them, and the transport shape they wrap and return.
+//! The first HTTP types of the test helpers, kept for compatibility: `record_replay` and
+//! `deny_network` are a `lugos_core::HttpTransport` (follow-up `lugos-9tm.13`).
 
+use futures::TryStreamExt;
 use futures::future::BoxFuture;
-use lugos_core::BoxError;
+use lugos_core::{BoxError, HttpTransport};
 
 /// An HTTP request: its method, URL, headers in order, and body.
+#[deprecated(note = "use lugos_core::HttpRequest and lugos_core::HttpTransport")]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
     /// The method, such as `GET` or `POST`.
@@ -19,6 +22,7 @@ pub struct HttpRequest {
 }
 
 /// An HTTP response, with its whole body.
+#[deprecated(note = "use lugos_core::HttpResponse and lugos_core::HttpTransport")]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HttpResponse {
     /// The status code.
@@ -30,7 +34,7 @@ pub struct HttpResponse {
 }
 
 /// The value of the first header named `name`, compared without case.
-fn find<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+pub(crate) fn find<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
     headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
 }
 
@@ -72,9 +76,9 @@ impl HttpResponse {
     }
 }
 
-/// Sends an HTTP request: the transport that `record_replay` wraps in record mode and returns,
-/// as the reference's `Fetch`. A closure from [`HttpRequest`] to a boxed future implements it.
-/// Dropping the returned future abandons the request.
+/// Sends an HTTP request, as the reference's `Fetch`. A closure from [`HttpRequest`] to a boxed
+/// future implements it. Dropping the returned future abandons the request.
+#[deprecated(note = "use lugos_core::HttpTransport")]
 pub trait Fetch: Send + Sync {
     /// Sends `request` and resolves to its response.
     fn fetch(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>>;
@@ -87,4 +91,18 @@ where
     fn fetch(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
         self(request)
     }
+}
+
+/// What a [`Fetch`] resolves to.
+type Fetched = BoxFuture<'static, Result<HttpResponse, BoxError>>;
+
+/// Sends `request` through `transport` and reads the response's body whole: the [`Fetch`] of
+/// `record_replay` and `deny_network`, and their record-mode `transport`.
+pub(crate) fn through(transport: &dyn HttpTransport, request: HttpRequest) -> Fetched {
+    let HttpRequest { method, url, headers, body } = request;
+    let sent = transport.send(lugos_core::HttpRequest { method, url, headers, body });
+    Box::pin(async move {
+        let lugos_core::HttpResponse { status, headers, body } = sent.await?;
+        Ok(HttpResponse { status, headers, body: body.try_concat().await? })
+    })
 }

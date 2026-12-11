@@ -8,10 +8,10 @@ pub mod managed;
 pub mod runs;
 pub mod vectors;
 
-use futures::FutureExt;
+use futures::executor::block_on;
 use futures::future::BoxFuture;
-use lugos_core::BoxError;
-use lugos_testing::{HttpRequest, HttpResponse};
+use futures::{FutureExt, TryStreamExt};
+use lugos_core::{BoxError, HttpRequest, HttpResponse, HttpTransport};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -60,40 +60,105 @@ impl Drop for TempDir {
     }
 }
 
+/// The value of the first header named `name`, compared without case.
+pub fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
+}
+
+/// A response with its whole body, as a test reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+impl Answer {
+    /// The value of the header `name`, compared without case.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        header(&self.headers, name)
+    }
+
+    /// The body as text.
+    pub fn text(&self) -> String {
+        String::from_utf8_lossy(&self.body).into_owned()
+    }
+}
+
 /// A response with `status`, `headers` and a text body.
-pub fn response(status: u16, headers: &[(&str, &str)], body: &str) -> HttpResponse {
-    HttpResponse {
+pub fn response(status: u16, headers: &[(&str, &str)], body: &str) -> Answer {
+    Answer {
         status,
         headers: headers.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect(),
         body: body.as_bytes().to_vec(),
     }
 }
 
+/// A request with no header and no body.
+pub fn request(method: &str, url: &str) -> HttpRequest {
+    HttpRequest { method: method.to_owned(), url: url.to_owned(), ..HttpRequest::default() }
+}
+
+/// Builds a request's headers and body.
+pub trait Build {
+    /// The request with one more header.
+    fn with_header(self, name: &str, value: &str) -> Self;
+    /// The request with `body`.
+    fn with_body(self, body: impl Into<Vec<u8>>) -> Self;
+}
+
+impl Build for HttpRequest {
+    fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.to_owned(), value.to_owned()));
+        self
+    }
+
+    fn with_body(mut self, body: impl Into<Vec<u8>>) -> Self {
+        self.body = body.into();
+        self
+    }
+}
+
+/// Sends `request` through `transport` and reads the whole body of its response.
+pub fn send(transport: &dyn HttpTransport, request: HttpRequest) -> Result<Answer, String> {
+    block_on(async {
+        let HttpResponse { status, headers, body } = transport.send(request).await?;
+        Ok::<_, BoxError>(Answer { status, headers, body: body.try_concat().await? })
+    })
+    .map_err(|error| error.to_string())
+}
+
 /// A stand-in service that answers each request with the next of `replies` and keeps the
 /// requests it received.
 #[derive(Clone)]
 pub struct Service {
-    replies: Arc<Mutex<Vec<HttpResponse>>>,
+    replies: Arc<Mutex<Vec<Answer>>>,
     pub received: Arc<Mutex<Vec<HttpRequest>>>,
 }
 
 impl Service {
-    pub fn new(replies: Vec<HttpResponse>) -> Self {
+    pub fn new(replies: Vec<Answer>) -> Self {
         Self { replies: Arc::new(Mutex::new(replies)), received: Arc::default() }
     }
 
     /// The transport: replies in order, then `none` with status 200.
-    pub fn fetch(&self) -> Arc<dyn lugos_testing::Fetch> {
-        let service = self.clone();
-        Arc::new(
-            move |request: HttpRequest| -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
-                service.received.lock().expect("lock").push(request);
-                let mut replies = service.replies.lock().expect("lock");
-                let reply =
-                    if replies.is_empty() { response(200, &[], "none") } else { replies.remove(0) };
-                async move { Ok(reply) }.boxed()
-            },
-        )
+    pub fn transport(&self) -> Arc<dyn HttpTransport> {
+        Arc::new(self.clone())
+    }
+}
+
+impl HttpTransport for Service {
+    fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
+        self.received.lock().expect("lock").push(request);
+        let mut replies = self.replies.lock().expect("lock");
+        let reply = if replies.is_empty() { response(200, &[], "none") } else { replies.remove(0) };
+        let body = Box::pin(futures::stream::once(async move { Ok(reply.body) }));
+        async move { Ok(HttpResponse { status: reply.status, headers: reply.headers, body }) }
+            .boxed()
+    }
+
+    fn sleep(&self, _: u64) -> BoxFuture<'static, ()> {
+        async {}.boxed()
     }
 }
 
@@ -129,7 +194,7 @@ pub fn multipart(
 
 /// A multipart request to `url` with `boundary`.
 pub fn upload(url: &str, boundary: &str, body: Vec<u8>) -> HttpRequest {
-    HttpRequest::new("POST", url)
+    request("POST", url)
         .with_header("content-type", &format!("multipart/form-data; boundary={boundary}"))
         .with_body(body)
 }

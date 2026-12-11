@@ -9,21 +9,21 @@
 
 mod support;
 
-use futures::executor::block_on;
+use lugos_core::HttpTransport;
 use lugos_testing::{
-    Cassette, CassetteBody, CassetteFormField, Fetch, HttpRequest, Mode, RecordReplayOptions,
-    find_key_like, record_replay,
+    Cassette, CassetteBody, CassetteFormField, Mode, RecordReplayOptions, find_key_like,
+    record_replay,
 };
 use serde_json::{Value, json};
 use std::path::Path;
 use std::sync::Arc;
-use support::{Service, TempDir, multipart, response, upload};
+use support::{Build, Service, TempDir, header, multipart, request, response, send, upload};
 
-fn recording(dir: &Path, fetch: Arc<dyn Fetch>) -> RecordReplayOptions {
+fn recording(dir: &Path, transport: Arc<dyn HttpTransport>) -> RecordReplayOptions {
     let mut options = RecordReplayOptions::default();
     options.dir = dir.to_path_buf();
     options.mode = Mode::Record;
-    options.fetch = Some(fetch);
+    options.transport = Some(transport);
     options
 }
 
@@ -36,13 +36,13 @@ fn record_mode_writes_no_secret() {
     let key_like = "0f9e8d7c-6b5a-4f3e-9d2c-1b0a9f8e7d6c";
     // The service stand-in; in a real recording, your own transport.
     let service = Service::new(vec![response(200, &[], &json!({ "echo": key_like }).to_string())]);
-    let record = record_replay(recording(dir.path(), service.fetch()));
+    let record = record_replay(recording(dir.path(), service.transport()));
 
-    let request = HttpRequest::new("POST", "https://api.example.invalid/v1/chat")
+    let request = request("POST", "https://api.example.invalid/v1/chat")
         .with_header("Authorization", &format!("Bearer {token}"))
         .with_header("content-type", "application/json")
         .with_body(json!({ "secret": key_like, "prompt": "hi" }).to_string());
-    let response = block_on(record.fetch(request)).expect("recorded");
+    let response = send(&record, request).expect("recorded");
 
     // The service and the caller see the real values; only the file is redacted.
     let body: Value = serde_json::from_slice(&response.body).expect("JSON");
@@ -52,7 +52,7 @@ fn record_mode_writes_no_secret() {
         .lock()
         .expect("lock")
         .iter()
-        .map(|request| request.header("authorization").map(str::to_owned))
+        .map(|request| header(&request.headers, "authorization").map(str::to_owned))
         .collect();
     assert_eq!(sent, [Some(format!("Bearer {token}"))]);
     // One file per exchange, named <nnn>-<method>-<path>.json, so they replay in order.
@@ -77,17 +77,17 @@ fn secret_and_listed_headers_are_redacted() {
         ("x-tenant-secret", "plain-tenant"),
     ];
     let service = Service::new(vec![response(200, &secrets, "ok")]);
-    let mut options = recording(dir.path(), service.fetch());
+    let mut options = recording(dir.path(), service.transport());
     // Header names are compared without case.
     options.redact_headers = vec!["X-Tenant-Secret".to_owned()];
 
-    let mut request = HttpRequest::new("POST", "https://api.example.invalid/v1/chat")
+    let mut request = request("POST", "https://api.example.invalid/v1/chat")
         .with_header("content-type", "application/json")
         .with_body("{}");
     for (name, value) in secrets {
         request = request.with_header(name, value);
     }
-    block_on(record_replay(options).fetch(request)).expect("recorded");
+    send(&record_replay(options), request).expect("recorded");
 
     let written = dir.only_cassette();
     let cassette: Cassette = serde_json::from_str(&written).expect("a cassette");
@@ -109,8 +109,7 @@ fn a_multipart_file_is_recorded_as_its_size_and_digest() {
     let body = multipart("XyZ", &[("model", "m")], &[("file", "a.wav", "audio/wav", &audio)]);
 
     let request = upload("https://api.example.invalid/v1/audio/transcriptions", "XyZ", body);
-    block_on(record_replay(recording(dir.path(), service.fetch())).fetch(request))
-        .expect("recorded");
+    send(&record_replay(recording(dir.path(), service.transport())), request).expect("recorded");
 
     let written = dir.only_cassette();
     let expected = CassetteBody::Multipart {
@@ -163,8 +162,7 @@ fn cookies_tokens_and_keys_in_urls_and_forms_are_redacted() {
         upload(&format!("https://api.example.invalid/v1/upload?api_key={key}"), "b0und", body)
             .with_header("cookie", "session=plain-cookie")
             .with_header("x-auth-token", "plain-auth-token");
-    block_on(record_replay(recording(dir.path(), service.fetch())).fetch(request))
-        .expect("recorded");
+    send(&record_replay(recording(dir.path(), service.transport())), request).expect("recorded");
 
     let written = dir.only_cassette();
     let cassette: Cassette = serde_json::from_str(&written).expect("a cassette");

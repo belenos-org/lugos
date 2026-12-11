@@ -132,6 +132,8 @@ impl Eq for SummaryShape
 impl Error for PromptNotFound
 impl Fetch for NetworkDenial
 impl Fetch for RecordReplay
+impl HttpTransport for NetworkDenial
+impl HttpTransport for RecordReplay
 impl IdGen for SequentialIds
 impl LifecycleShape for MemoryConversationStore
 impl ListableVectorPortShape for MemoryVectorPort
@@ -316,6 +318,7 @@ pub field lugos_testing::RecordReplayOptions::dir: PathBuf
 pub field lugos_testing::RecordReplayOptions::fetch: Option<Arc<dyn Fetch>>
 pub field lugos_testing::RecordReplayOptions::mode: Mode
 pub field lugos_testing::RecordReplayOptions::redact_headers: Vec<String>
+pub field lugos_testing::RecordReplayOptions::transport: Option<Arc<dyn HttpTransport>>
 pub field lugos_testing::RunRecordOf::end: Option<RunEnd>
 pub field lugos_testing::RunRecordOf::journal: Vec<JournalEntry>
 pub field lugos_testing::RunRecordOf::lease: Option<RecordLease>

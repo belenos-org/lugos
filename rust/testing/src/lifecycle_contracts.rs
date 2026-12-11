@@ -11,7 +11,7 @@ use crate::managed::{
     ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape,
     PruneQueryShape, RunClaimOf, RunWriteOf, ScopeShape, SummaryShape,
 };
-use crate::store_contracts::{from_json, run_state, text};
+use crate::store_contracts::{from_json, names, run_state, sorted, text};
 use futures::FutureExt;
 use futures::future::BoxFuture;
 use lugos_core::{
@@ -98,15 +98,6 @@ async fn list_all<S: LifecycleShape>(
 
 async fn ids<S: LifecycleShape>(store: &S, scope: &ScopeShape) -> Result<Vec<String>, String> {
     Ok(list_all(store, scope).await?.into_iter().map(|item| item.id).collect())
-}
-
-fn sorted(mut values: Vec<String>) -> Vec<String> {
-    values.sort();
-    values
-}
-
-fn names(ids: &[&str]) -> Vec<String> {
-    ids.iter().map(|id| (*id).to_owned()).collect()
 }
 
 fn ids_of(items: &[SummaryShape]) -> Vec<String> {

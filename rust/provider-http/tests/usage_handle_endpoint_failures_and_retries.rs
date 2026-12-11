@@ -16,7 +16,7 @@ use lugos_provider_http::{
     HttpProvider, HttpProviderConfig, HttpRequest, HttpResponse, HttpTransport, JsonObject,
     ModelOptions, ProviderError, ProviderErrorCode,
 };
-use lugos_testing::{Fetch, NetworkDenial, deny_network};
+use lugos_testing::{NetworkDenial, deny_network};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use support::{Answer, ask, parts, provider_error, provider_with, reply, response_of};
@@ -259,24 +259,19 @@ fn legacy_envelope_and_plain_body() {
     assert_eq!(plain.provider_code, None);
 }
 
-/// `deny_network` of `lugos_testing`, seen as the caller's transport: every request is refused
-/// as a network error.
+/// `deny_network` of `lugos_testing` as the caller's transport, every request refused as a
+/// network error, with the waits it is asked for recorded.
 #[derive(Clone, Default)]
-struct Offline(Arc<NetworkDenial>, Arc<Mutex<Vec<u64>>>);
+struct Offline(NetworkDenial, Arc<Mutex<Vec<u64>>>);
 
 impl HttpTransport for Offline {
     fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
-        let refused = self.0.fetch(lugos_testing::HttpRequest::new(&request.method, &request.url));
-        async move {
-            let response = refused.await?;
-            Ok(response_of(response.status, response.headers, vec![response.body]))
-        }
-        .boxed()
+        self.0.send(request)
     }
 
     fn sleep(&self, ms: u64) -> BoxFuture<'static, ()> {
         self.1.lock().expect("unpoisoned").push(ms);
-        async {}.boxed()
+        self.0.sleep(ms)
     }
 }
 
@@ -286,7 +281,7 @@ impl HttpTransport for Offline {
 #[test]
 fn network_errors_are_retried() {
     // Rust has no global fetch: the caller's transport is the network, here one that refuses.
-    let offline = Offline(Arc::new(deny_network()), Arc::default());
+    let offline = Offline(deny_network(), Arc::default());
     let provider = provider_with(Arc::new(offline.clone()), |config| {
         config.base_url = BASE_URL.to_owned();
         config.max_retries = 1;

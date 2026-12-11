@@ -5,7 +5,7 @@
 //! reference's does.
 
 use crate::contracts::{ContractCase, same};
-use crate::store_contracts::{case, from_json, run_state, text};
+use crate::store_contracts::{case, from_json, names, run_state, text};
 use lugos_core::{
     ApprovalRecord, ApprovalStore, ApprovalUpdate, ApprovalWrite, RunClaim, SerializedRunState,
     StoredRun,
@@ -70,10 +70,6 @@ fn requests(fields: &[Value]) -> Result<Vec<ApprovalRecord>, String> {
 
 fn ids(records: Vec<ApprovalRecord>) -> Vec<String> {
     records.into_iter().map(|record| record.request_id).collect()
-}
-
-fn names(ids: &[&str]) -> Vec<String> {
-    ids.iter().map(|id| (*id).to_owned()).collect()
 }
 
 /// Puts `records`, failing unless each put is accepted.
