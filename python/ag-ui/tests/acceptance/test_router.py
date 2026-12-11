@@ -27,6 +27,7 @@ from ..support.router import (
     new_run_body,
     raw_request,
     resolved,
+    text_turn,
     tool_turn,
 )
 
@@ -118,6 +119,20 @@ class RouterTest(OfflineAsyncTestCase):
             str(raised.exception),
             "lugos: two agents are named 'writer'; agent names must be distinct.",
         )
+
+    async def test_prefix_forms(self) -> None:
+        """FR-PRO11: given a prefix without its leading slash, or with characters a URL encodes,
+        when a run is posted below it, then the router serves it.
+        """
+        cases = [("ai", "/ai"), ("/é", "/%C3%A9"), ("/a b", "/a%20b"), ("/a%20b", "/a%20b")]
+        for prefix, path in cases:
+            with self.subTest(prefix=prefix):
+                model = fake_model([text_turn("ok")])
+                writer = define_agent(name="writer", model=model, budget=Budget(max_steps=1))
+                router = agui_router(agents={"writer": writer}, start=_start, prefix=prefix)
+                request = raw_request(f"{path}/agents/writer/runs", new_run_body("r1"))
+                response = await router(request, AbortController().signal)
+                self.assertEqual(response.status, 200)
 
     async def test_not_found(self) -> None:
         """FR-PRO11: given a router with approvals and one without, when an unmatched path, an

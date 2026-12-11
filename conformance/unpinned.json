@@ -70,6 +70,13 @@
         "date": "12 Dec",
         "decision": "Maintainer: lugos-38i, the three service proposals and their reference window"
       }
+    ],
+    "scripts/test/aliases.test.ts": [
+      {
+        "task": "lugos-e8m",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-38i, the three service proposals and their reference window"
+      }
     ]
   }
 }

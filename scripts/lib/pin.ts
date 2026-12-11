@@ -156,6 +156,8 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-38i, the three service proposals and their reference window',
   'packages/elysia/test/usage/serve-agents-without-elysia.test.ts':
     'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'scripts/test/aliases.test.ts':
+    'Maintainer: lugos-38i, the three service proposals and their reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

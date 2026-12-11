@@ -91,8 +91,9 @@ class _TooLargeError(Exception):
 
 def _declared(headers: Mapping[str, str]) -> int:
     """Return the body size `content-length` declares; 0 when it declares none that can be read."""
+    length = headers.get("content-length", "")
     try:
-        return int(headers.get("content-length", ""))
+        return int(length) if length.isdecimal() else 0
     except ValueError:
         return 0
 

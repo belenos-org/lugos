@@ -130,7 +130,7 @@ export declare function routesOf<Context>(options: LugosOptions<Context>): Route
  * `POST <prefix>/agents/<name>/runs` (a new run, or a resume when the body has `resume` entries;
  * 404 `Unknown agent.` for an unknown name) and, with `approvals`, the actor's queue at
  * `GET <prefix>/approvals`. Any other path or method gets 404 `Not found.`. Paths match exactly,
- * and `name` is percent-decoded once. It keeps no state of its own and makes no network call.
+ * `prefix` is literal text and `name` is percent-decoded once. It keeps no state of its own and makes no network call.
  * Throws `LugosConfigError` for a missing approvals hook, an `onRefusal` that is not a function
  * or two agents with the same name.
  */

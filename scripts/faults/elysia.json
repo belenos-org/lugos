@@ -397,5 +397,19 @@
     "find": "if (name !== undefined && request.method === 'POST')",
     "replace": "if (name !== undefined)",
     "guarantee": "Any other method on a run route gets 404 Not found. (README, Without Elysia; ADR 0006, amendment 2026-12-12)"
+  },
+  {
+    "id": "router-queue-ignores-method",
+    "file": "packages/elysia/src/runtime/router.ts",
+    "find": "if (path === '/approvals' && request.method === 'GET' && queue)",
+    "replace": "if (path === '/approvals' && queue)",
+    "guarantee": "Any other method on the queue gets 404 Not found. (README, Without Elysia; ADR 0006, amendment 2026-12-12)"
+  },
+  {
+    "id": "router-prefix-raw",
+    "file": "packages/elysia/src/runtime/router.ts",
+    "find": "return prefix === '' ? '' : url.pathname",
+    "replace": "return prefix",
+    "guarantee": "The router adds a prefix's missing slash and percent-encodes it, as the plugin does (ADR 0006, amendment 2026-12-12)"
   }
 ]

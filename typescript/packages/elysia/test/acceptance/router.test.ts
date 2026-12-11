@@ -138,6 +138,30 @@ describe('aguiRouter', () => {
     }
   })
 
+  it('given a prefix without its leading slash, or with characters a URL encodes, when a run is posted below it, then the router serves it as the plugin does', async () => {
+    const cases: readonly (readonly [string, string])[] = [
+      ['ai', '/ai'],
+      ['/é', '/%C3%A9'],
+      ['/a b', '/a%20b'],
+      ['/a%20b', '/a%20b'],
+    ]
+    for (const [prefix, path] of cases) {
+      for (const { serve } of [plugin(prefix), router(prefix)]) {
+        const response = await serve(rawRequest(`${path}${RUNS}`, newRunBody('r1'), {}))
+        await response.text()
+        expect([prefix, response.status]).toEqual([prefix, 200])
+      }
+    }
+  })
+
+  it('given approvals, when the queue path is requested with another method, then the router answers 404 Not found. and never asks for the actor', async () => {
+    const { serve } = router()
+    for (const method of ['POST', 'PUT', 'DELETE']) {
+      const response = await serve(new Request(`${ORIGIN}/approvals`, { method }))
+      expect([method, response.status, await response.text()]).toEqual([method, 404, 'Not found.'])
+    }
+  })
+
   it('given approvals missing a hook, an onRefusal that is not a function or two agents with one name, when the router is built, then it throws the LugosConfigError the plugin throws', () => {
     const { served } = options()
     const { approvals } = served
@@ -174,7 +198,9 @@ describe('aguiRouter', () => {
     const follow = (url: URL) => {
       if (seen.has(url.href)) return
       seen.add(url.href)
-      for (const [, name = ''] of readFileSync(url, 'utf8').matchAll(/from '([^']+)'/g)) {
+      for (const [, name = ''] of readFileSync(url, 'utf8').matchAll(
+        /(?:from|import)\s*\(?\s*'([^']+)'/g,
+      )) {
         if (name.startsWith('.')) follow(new URL(name, url))
         else packages.add(name)
       }

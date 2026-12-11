@@ -11,7 +11,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from lugos.core import (
     AbortSignal,
@@ -272,6 +272,12 @@ def _recorder(
     return record
 
 
+def _path(prefix: str) -> str:
+    """Return the prefix as a request's path holds it: after a slash, percent-encoded."""
+    encoded = quote(prefix, safe="/%!$&'()*+,;=:@[]|")
+    return encoded if encoded.startswith("/") or not encoded else f"/{encoded}"
+
+
 def agui_router(
     *,
     agents: Mapping[str, RunnableAgent],
@@ -291,6 +297,7 @@ def agui_router(
     approvals hook, an `on_refusal` that is not callable or two agents with the same name.
     """
     _check(agents, approvals)
+    base = _path(prefix)
     handlers = {
         name: agui_handler(
             agent=agent,
@@ -318,7 +325,7 @@ def agui_router(
 
     async def serve(request: HttpRequest, signal: AbortSignal) -> HttpResponse:
         path = urlsplit(request.url).path
-        route = path[len(prefix) :].split("/") if path.startswith(prefix) else []
+        route = path[len(base) :].split("/") if path.startswith(base) else []
         match route:
             case ["", "agents", name, "runs"] if request.method == "POST":
                 decoded = _name(name)

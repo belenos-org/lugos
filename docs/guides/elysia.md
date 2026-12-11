@@ -289,6 +289,10 @@ console.log((await post('/agents/writer/runs', contradiction, 'editor')).status)
 - **500**: a hook or the desk threw, including an `onRefusal` that throws, whose refusal then answers 500; the body is generic, and a run that could not start is released so the same resume can be sent again.
 - **`RUN_ERROR`**: a run that started and failed, with the core's error code, for example `model_incomplete`; without `approvals`, a run that interrupts ends with `interrupt_not_recorded`, because nobody could answer it.
 
+## Without Elysia
+
+`aguiRouter` of `@lugos/elysia/router` takes the same options and returns `(request: Request) => Promise<Response>`, for `Bun.serve`, `Deno.serve` or any framework that takes a fetch handler; it never loads Elysia. See the README's [Without Elysia](../../typescript/packages/elysia/README.md#without-elysia). Version 0.9.0 does not have it yet.
+
 ## Next guide
 
 The tools so far live in your process. The [mcp guide](mcp.md) connects an agent to the tools of a remote MCP server and keeps the external ones behind approval.

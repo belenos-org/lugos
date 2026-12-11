@@ -213,7 +213,7 @@ const options: LugosOptions = { agents: {}, start: () => ({ input: 'Hi' }), pref
 export const fetch = aguiRouter(options) // Bun.serve({ fetch, idleTimeout: 255 }), Deno.serve(fetch)…
 ```
 
-The plugin and the router share one implementation: the same refusals, resume order and queue. The router matches the request's path exactly, below `prefix`, and decodes the agent name once; an unknown name gets 404 `Unknown agent.` and any other path or method 404 `Not found.`. Behind a mount point, set `prefix` to its path when the host passes the full request path; a host that strips it needs none. The [usage test](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/test/usage/serve-agents-without-elysia.test.ts) is a complete program. (The Python port has the same router, `agui_router`.)
+The plugin and the router share one implementation: the same refusals, resume order and queue. The router matches the request's path exactly, below `prefix`, and decodes the agent name once; an unknown name gets 404 `Unknown agent.` and any other path or method 404 `Not found.`. Elysia's own routing differs at the edges: it also accepts a trailing slash, answers `HEAD` on the queue, reads `:name` in a prefix as a parameter and does not route an agent name that holds an encoded `/`; the router takes the prefix as literal text. Behind a mount point, set `prefix` to its path when the host passes the full request path; a host that strips it needs none. The [usage test](https://github.com/belenos-org/lugos/blob/main/typescript/packages/elysia/test/usage/serve-agents-without-elysia.test.ts) is a complete program. (The Python port has the same router, `agui_router`.)
 
 ## Non-goals
 

@@ -14,6 +14,7 @@ Follows the reference at `8d210979`; 1055 of 1062 reference entries ported ([par
 - **Fixed** (`lugos-3ys`): `asyncio.timeout` or `asyncio.wait_for` around `run.result` cancelled the run's shared result task, so the `RunResult` and its usage were lost and the model's signal never fired. Until the run ends, each read of `result` now gives a new future: cancelling it aborts the run, and a later await gives the aborted `RunResult`; after the end, a read gives the settled result at once.
 - **Changed** (`lugos-966`): `lugos-ag-ui` answers 415 to a run or a resume whose `content-type` is not `application/json`, as `@lugos/ag-ui` now does ([ADR 0006](../docs/decisions/0006-protocols-and-elysia.md#amendment-2026-12-12-json-only-runs-and-a-neutral-router)).
 - **Added** (`lugos-xbl`): `asgi_app(serve, max_body=...)` answers 413 to a larger request body; no limit by default.
+- **Fixed** (`lugos-e8m`): `agui_router` answered 404 to every request when `prefix` had no leading slash or held characters a URL encodes; it now takes both forms, as the Elysia plugin does.
 - **Changed:** every `lugos-*` requirement must start at the distribution's own version (`scripts/lib/py-metadata.ts`), so that at `0.2.0.dev0` (`>=0.2.0.dev0,<0.3`) a package never accepts the PyPI 0.1.0 of a sibling, which lacks names it imports.
 
 ## 0.1.0 (8 to 10 December 2026)

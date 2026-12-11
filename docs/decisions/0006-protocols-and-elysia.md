@@ -299,9 +299,9 @@ Approved by the maintainer (decisions, 12 Dec, "Maintainer: lugos-38i, the three
 
 **The router without Elysia (§5).** `@lugos/elysia/router` is a second entry point that exports `aguiRouter(options)`, with the plugin's `LugosOptions`, and returns `(request: Request) => Promise<Response>`:
 
-- `POST {prefix}/agents/{name}/runs` and, with `approvals`, `GET {prefix}/approvals` answer exactly as the plugin's routes: one implementation serves both. Paths match exactly, and `name` is percent-decoded once.
+- `POST {prefix}/agents/{name}/runs` and, with `approvals`, `GET {prefix}/approvals` answer as the plugin's routes: one implementation serves both, and only the matching of paths differs. The router matches paths exactly, takes `prefix` as literal text (a missing leading slash is added and it is percent-encoded, as Elysia does) and percent-decodes `name` once. Elysia also accepts a trailing slash, answers `HEAD` on the queue, reads `:name` in a prefix as a parameter and answers 404 for a name holding an encoded `/`.
 - An unknown name, or one that does not decode, gets 404 `Unknown agent.`; any other path or method gets 404 `Not found.` in `text/plain`, as Python's `agui_router` does.
 - Construction throws the plugin's `LugosConfigError`s.
-- The entry point never loads Elysia, whose peer is therefore optional in the manifest. An application that uses the plugin installs Elysia, as before.
+- The entry point never loads Elysia, whose peer is therefore optional in the manifest. An application that uses the plugin installs Elysia, as before. By the rule of ADR 0013 §5 and §6 for optional peers, the package's SBOM and its per-package licence check no longer list Elysia and its dependencies, and the `pack` smoke no longer imports Elysia as a need of the archive; it still imports both entry points, and Elysia stays a pinned development dependency.
 
 Rejected: the router in `@lugos/ag-ui`, which would need `@lugos/hitl` (§1 and ADR 0024 §3 keep the reference's `@lugos/ag-ui` on `core` only); a package of its own, heavier than the feature.

@@ -86,6 +86,8 @@ class MaxBodyTest(OfflineAsyncTestCase):
                 body = b"".join(chunks)
                 answer, served, _ = await exchange(chunks, limit, str(len(body)).encode())
                 self.assertEqual((answer, served), ((200, "served"), [body]))
+        # `int()` reads 1_1 as 11: a length that is not digits alone declares nothing.
+        self.assertEqual((await exchange([b"a"], LIMIT, b"1_1"))[0], (200, "served"))
 
     async def test_refused_limit(self) -> None:
         """given a max_body that is not a positive integer, when asgi_app is called, then it
