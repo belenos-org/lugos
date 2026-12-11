@@ -354,3 +354,22 @@ adds).
 |---|---|---|---|---|---|
 | FR-PMD3 | python | `python/core/tests/conformance/test_media_parts.py` (`FR-PMD3:`) | the IPv4, IPv6, Punycode, percent-decoding and tab rules of WHATWG's host parser in `_url_rule` | `5bc7dd7d` | `assertEqual` on the verdict, subtest `url https://1.2.3.256/a.png` first: `{'accepted': True}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL"; for the tab and the newline, that error against `{'accepted': True}` |
 | FR-PMD3 | rust | `rust/core/tests/conformance_media_parts.rs` (`FR-PMD3:`) | the IPv4, IPv6, Punycode and percent-decoding rules of WHATWG's host parser in `url_rule` | `5bc7dd7d` | `assert_eq!` on the case "url https://1.2.3.256/a.png": `{"accepted": true}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL" |
+
+## T16 fixes (`lugos-8op.19` to `lugos-8op.21`)
+
+The independent judgment of M21 (T15) found F3, F4, S3 and S4 (row "Maintainer: M21 D-53 ratified;
+judgment findings before acceptance"). Each test below was run red on its assertion at base
+`5bc7dd7d` before the code changed, in the pinned images (Rust 1.85.1, uv 3.11). S3 and S4 change
+tests only, so their red is a mutation of the code, run with the new test, then restored. F2
+(`lugos-8op.18`) is not here: its check is in `scripts/test/m21-evidence.test.ts`, a pinned file,
+and the window entry it needs is refused by FR-PMD0 once the pin has moved (decisions row
+"(agent) M21 T16 F3, F4, S3, S4"). These rows name findings, not criteria, so FR-PMD18 does not
+count them.
+
+| Finding | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| F3 | rust | `rust/core/tests/unit_run_checks.rs` (both tests) | `Agent::run` checked the input parts, and `Agent::resume` the state's version, before the per-run model's id, which the reference checks first | `5bc7dd7d` | `assert_eq!` on the message: `"run input: a list of parts must not be empty"`, and `"a resumed run takes no input and a state of version 1"`, against `"a per-run model must have the id test:scripted, not test:other"` |
+| F4 | python | `python/provider-http/tests/transport/test_http.py` (`test_redirect_body_unread`) | `post` read a 3xx body before refusing it, and never closed it | `5bc7dd7d` | `assertEqual` on `(read, closed)`: `(True, False)` against `(False, True)` |
+| F4 | python | `python/provider-http/tests/transport/test_stdlib.py` (`test_close_unread`) | closing the standard-library transport's body before its first chunk left the connection to the garbage collector (an async generator closed before it starts runs no `finally`) | `5bc7dd7d` | `assertEqual` on the warnings caught: `["unclosed <socket.socket …>"]` against `[]` |
+| S3 | python | `python/ag-ui/tests/unit/test_run_finished_result.py` (`FR-PMD19:`) | the test checked only the properties the schema declares never `null`; mutation: `agui_event_to_json` writes a property `stray` (the earlier test passes) | `5bc7dd7d` | `assertEqual` on the schema's problems: `['event.stray: not allowed']` against `[]` |
+| S4 | rust | `rust/provider-http/tests/unit_redirects.rs` (`FR-PMD20:`) | no assertion of the message; mutation: `Redirect refused: {status}` | `5bc7dd7d` | `assert_eq!` on the message: `"Redirect refused: 301"` against `"Redirect refused: HTTP 301"` |

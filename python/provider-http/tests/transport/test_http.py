@@ -38,6 +38,28 @@ def failure(status: int, body: object, headers: Mapping[str, str] | None = None)
 OK: Reply = (200, {"content-type": "text/event-stream"}, "data: [DONE]\n\n")
 
 
+class Unread:
+    """A body that records whether it was read and whether it was closed."""
+
+    def __init__(self) -> None:
+        """Start unread and open."""
+        self.read = False
+        self.closed = False
+
+    def __aiter__(self) -> "Unread":
+        """Iterate the body itself."""
+        return self
+
+    async def __anext__(self) -> bytes:
+        """Record the read and yield nothing."""
+        self.read = True
+        raise StopAsyncIteration
+
+    async def aclose(self) -> None:
+        """Record the close."""
+        self.closed = True
+
+
 class Scripted:
     """An HttpTransport that answers with its replies in turn, the last one again once spent."""
 
@@ -295,6 +317,35 @@ class PostTest(OfflineAsyncTestCase):
                     (error.code, error.status, error.provider_code, error.message, error.retryable),
                     expected,
                 )
+
+    async def test_redirect_body_unread(self) -> None:
+        """Given a transport that answers 302 with a body, when a post runs, then it fails with
+        "Redirect refused: HTTP 302" without reading the body, and closes it, as the reference
+        cancels it (M21 T16, finding F4)
+        """
+        body = Unread()
+
+        class Redirecting:
+            async def send(self, request: HttpRequest, signal: AbortSignal) -> HttpResponse:
+                return HttpResponse(status=302, headers={"location": "/elsewhere"}, body=body)
+
+        over = Transport(
+            base_url=BASE_URL,
+            query="",
+            http=Redirecting(),
+            max_retries=2,
+            sleep=abortable_sleep,
+            random=lambda: 0.0,
+        )
+        outcome = await post(
+            over, "/chat/completions", b"{}", "text/event-stream", AbortController().signal
+        )
+        error = error_of(outcome)
+        self.assertEqual(
+            (error.status, error.message, error.retryable),
+            (302, "Redirect refused: HTTP 302", False),
+        )
+        self.assertEqual((body.read, body.closed), (False, True))
 
     async def test_network_error(self) -> None:
         """Given a transport that raises, when a post runs with max_retries 1, then the network

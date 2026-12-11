@@ -71,8 +71,8 @@
     "id": "per-run-model-other-id-accepted",
     "translates": "per-run-model-other-id-accepted",
     "file": "rust/core/src/runtime/agent.rs",
-    "find": "if model.id() != definition.model.id() {",
-    "replace": "if model.id().is_empty() {",
+    "find": "Some(run_model) if run_model.id() != model.id() => {",
+    "replace": "Some(run_model) if run_model.id().is_empty() => {",
     "guarantee": "A RunOptions::model with another id than the agent model gives a config_invalid LugosError."
   },
   {

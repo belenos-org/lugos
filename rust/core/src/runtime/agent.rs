@@ -219,6 +219,7 @@ impl<C: Send + Sync + 'static> Agent<C> {
         input: impl Into<RunInput>,
         options: RunOptions<C>,
     ) -> Result<RunHandle, LugosError> {
+        check_model(&self.0.model, &options)?;
         let input = input.into();
         if let Some(problem) = match &input {
             RunInput::Parts(parts) => parts_problem(parts, "run input"),
@@ -262,6 +263,7 @@ impl<C: Send + Sync + 'static> Agent<C> {
         approvals: Approvals,
         options: RunOptions<C>,
     ) -> Result<RunHandle, LugosError> {
+        check_model(&self.0.model, &options)?;
         if state.version != 1 {
             return Err(LugosError::config(
                 "a resumed run takes no input and a state of version 1",
@@ -298,14 +300,6 @@ impl<C: Send + Sync + 'static> Agent<C> {
     ) -> Result<RunHandle, LugosError> {
         let definition = Arc::clone(&self.0);
         let model = options.model.clone().unwrap_or_else(|| Arc::clone(&definition.model));
-        if model.id() != definition.model.id() {
-            let message = format!(
-                "a per-run model must have the id {}, not {}",
-                definition.model.id(),
-                model.id()
-            );
-            return Err(LugosError::config(message));
-        }
         if options.conversation.as_ref().is_some_and(|conversation| conversation.last < 1) {
             return Err(LugosError::config("conversation.last must be a positive integer, not 0"));
         }
@@ -331,6 +325,19 @@ impl<C: Send + Sync + 'static> Agent<C> {
             residual.send(run_loop(shell, start, &emitter).await).ok();
         };
         Ok(RunHandle::new(driver.boxed(), events, left))
+    }
+}
+
+/// Refuses a per-run model whose id is not the agent's, before any other check (the reference's
+/// order).
+fn check_model<C>(model: &Arc<dyn ModelPort>, options: &RunOptions<C>) -> Result<(), LugosError> {
+    match &options.model {
+        Some(run_model) if run_model.id() != model.id() => {
+            let message =
+                format!("a per-run model must have the id {}, not {}", model.id(), run_model.id());
+            Err(LugosError::config(message))
+        }
+        _ => Ok(()),
     }
 }
 

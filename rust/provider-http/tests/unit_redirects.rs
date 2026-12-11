@@ -167,6 +167,11 @@ fn redirects_refused() {
                     (ProviderErrorCode::ProviderError, status, false),
                     "{kind:?}, {status}, {label}"
                 );
+                assert_eq!(
+                    error.message,
+                    format!("Redirect refused: HTTP {status}"),
+                    "{kind:?}, {status}, {label}"
+                );
             }
         }
     }

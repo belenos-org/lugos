@@ -13,7 +13,7 @@ own model calls makes: nothing in lugos sends a request on its own.
 import asyncio
 import contextlib
 import socket
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from http.client import HTTPConnection, HTTPResponse, HTTPSConnection
 from typing import TypeVar
 from urllib.parse import urlsplit, urlunsplit
@@ -71,14 +71,33 @@ async def _until_abort(call: Callable[[], _T], signal: AbortSignal, exchange: _E
     raise AssertionError("unreachable: the signal fired")
 
 
-async def _body(
+async def _chunks(
     exchange: _Exchange, response: HTTPResponse, signal: AbortSignal
-) -> AsyncIterator[bytes]:
+) -> AsyncGenerator[bytes]:
     try:
         while chunk := await _until_abort(lambda: response.read1(_CHUNK), signal, exchange):
             yield chunk
     finally:
         exchange.close()
+
+
+class _Body:
+    """The body's chunks; closing it closes the connection, even before any chunk is read."""
+
+    def __init__(self, exchange: _Exchange, chunks: AsyncGenerator[bytes]) -> None:
+        self._exchange = exchange
+        self._chunks = chunks
+
+    def __aiter__(self) -> "_Body":
+        return self
+
+    async def __anext__(self) -> bytes:
+        return await anext(self._chunks)
+
+    async def aclose(self) -> None:
+        """Close the connection, then the chunks."""
+        self._exchange.close()
+        await self._chunks.aclose()
 
 
 class _StdlibTransport:
@@ -99,7 +118,7 @@ class _StdlibTransport:
         for name, value in response.getheaders():
             key = name.lower()
             headers[key] = f"{headers[key]}, {value}" if key in headers else value
-        body = _body(exchange, response, signal)
+        body = _Body(exchange, _chunks(exchange, response, signal))
         return HttpResponse(status=response.status, headers=headers, body=body)
 
 

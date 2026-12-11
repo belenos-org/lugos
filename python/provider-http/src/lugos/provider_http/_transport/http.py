@@ -7,6 +7,7 @@ injectable as the reference's `fetch` and `sleep` are.
 """
 
 import asyncio
+import contextlib
 import itertools
 import json
 from collections.abc import Awaitable, Callable, Mapping
@@ -80,17 +81,22 @@ async def _attempt(
         return error, None
     if 200 <= response.status < 300:
         return response
+    status = response.status
+    # A 3xx fails the same at every attempt, whatever its body or headers say: never retried, as
+    # in the reference (ADR 0026, section 10). No transport of lugos follows it. Its body is
+    # closed unread, as the reference cancels it.
+    if 300 <= status < 400:
+        close = getattr(response.body, "aclose", None)
+        if close is not None:
+            with contextlib.suppress(Exception):
+                await close()
+        message = f"Redirect refused: HTTP {status}"
+        return ProviderError(status=status, message=message, retryable=False), None
     try:
         text = (await _read(response)).decode(errors="replace")
     except Exception:
         text = ""
     signal.throw_if_aborted()
-    status = response.status
-    # A 3xx fails the same at every attempt, whatever its body or headers say: never retried, as
-    # in the reference (ADR 0026, section 10). No transport of lugos follows it.
-    if 300 <= status < 400:
-        message = f"Redirect refused: HTTP {status}"
-        return ProviderError(status=status, message=message, retryable=False), None
     headers = {name.lower(): value for name, value in response.headers.items()}
     # The header's `false` makes the failure final; its `true` is ignored.
     final = False if headers.get("x-should-retry", "").strip() == "false" else None

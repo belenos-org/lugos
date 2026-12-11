@@ -8,8 +8,10 @@ through; every other attempt is refused and recorded there, so the suite-wide de
 """
 
 import asyncio
+import gc
 import threading
 import time
+import warnings
 from collections.abc import AsyncIterator
 
 from lugos.core import AbortController, HttpRequest
@@ -184,6 +186,25 @@ class StdlibTransportTest(OfflineAsyncTestCase):
                     # The worker thread goes on now; give it the time a request would take.
                     await asyncio.sleep(0.5)
                 self.assertEqual((len(connects), self.loopback.requests), (1, []))
+
+    async def test_close_unread(self) -> None:
+        """Given a response whose body was never read, when its body is closed, then the
+        connection closes, as a refused redirect's must, and is not left to the garbage collector
+        (M21 T16, finding F4)
+        """
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            response = await stdlib_transport().send(
+                HttpRequest(url=f"{self.loopback.url}/slow"), AbortController().signal
+            )
+            self.assertEqual(response.status, 200)
+            close = getattr(response.body, "aclose", None)
+            assert close is not None
+            await close()
+            del response
+            gc.collect()
+        self.assertEqual([str(each.message) for each in caught], [])
+        self.assertTrue(await asyncio.to_thread(self.loopback.closed.wait, 1.0))
 
     async def test_schemes(self) -> None:
         """Given an https URL to the plain HTTP loopback server and an ftp URL, when the transport
