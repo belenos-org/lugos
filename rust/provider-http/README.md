@@ -107,6 +107,13 @@ assert!(chat_safe.prepare_model.is_some());
 
 No redirect is followed: a 3xx answer fails after one request with a `ProviderError` `provider_error` of that status, never retried, whatever its body or `x-should-retry` says, as in the other two languages. `UreqTransport` returns a 3xx as it is, and so must your transport. Give the base URL the endpoint's final URL.
 
+## Time limits
+
+lugos sets no time limit ([ADR 0022](https://github.com/belenos-org/lugos/blob/main/docs/decisions/0022-rust-http-transport.md), amended on 11 December 2026): a model call waits for a silent endpoint until its future is dropped. Two bounds are yours:
+
+- **Each wait**, with the `ureq` feature: `UreqTransport::with_timeouts(Some(connect), Some(read))` bounds the connection and each read of the response head and body. A connection or a head that does not come in time fails the attempt as a network error, a `ProviderError` of status 0, which the provider retries up to `max_retries`; a body that stalls ends the model call with an error part, after the parts already read. `UreqTransport::new()` and `Default` wait for ever: prefer `with_timeouts` outside tests.
+- **The whole run**: race the run against your executor's timer and drop it when the deadline passes. lugos has no timer of its own; dropping the run's future, or its stream, ends the model call at once (D-3).
+
 ## API surface
 
 The whole surface, one line per item, is [`rust/api/provider-http.txt`](../api/provider-http.txt). In short:
@@ -116,7 +123,7 @@ The whole surface, one line per item, is [`rust/api/provider-http.txt`](../api/p
 | `http_provider(HttpProviderConfig)`, `HttpProvider` | The provider over one base URL and one transport |
 | `HttpProvider::chat`, `responses`, `messages`, `embedding`, `transcription` | The models of each wire format, as core ports |
 | `HttpTransport`, `HttpRequest`, `HttpResponse`, `HttpBody` | What the caller implements over its HTTP client; retries wait through its `sleep`. Re-exported from `lugos-core`, so `lugos_core::HttpTransport` is the same trait |
-| `UreqTransport` (feature `ureq`) | An `HttpTransport` over ureq with rustls and the system's root certificates. Each request runs on a thread of its own, so no async runtime is added. Every status is a response, redirects are not followed, no proxy is read from the environment and no `user-agent` is added. `with_timeouts(connect, read)` bounds the waits; a dropped body stops its thread at the next chunk |
+| `UreqTransport` (feature `ureq`) | An `HttpTransport` over ureq with rustls and the system's root certificates. Each request runs on a thread of its own, so no async runtime is added. Every status is a response, redirects are not followed, no proxy is read from the environment and no `user-agent` is added. `new()` and `Default` set no timeout, so a silent endpoint holds a model call until its future is dropped; `with_timeouts(connect, read)` bounds the waits (see [Time limits](#time-limits)); a dropped body stops its thread at the next chunk |
 | `ModelOptions`, `ResponsesOptions`, `MessagesOptions`, `CredentialOptions` | Per-model options: credentials, headers, body fields |
 | `resolvable`, `Resolvable`, `Supplied`, `HeadersOption`, `BodyOption`, `JsonObject` | Values resolved at each request |
 | `ProviderError`, `ProviderErrorCode` | A failed model call, with the reference's stable codes |

@@ -70,6 +70,8 @@ connection.close();
 
 A redirect is never followed: a 3xx answer is refused only if the transport returns redirects to lugos (`UreqTransport` does; a transport that follows them itself hides them). An abort of the run stops the tool call in flight: its transport future is dropped when the caller drives `RunHandle::residual()`, and dropping the residual, or the handle, drops the request too. A driven tool call then ends `tool_failed`, an outcome the aborted run discards; no cancellation is sent to the server.
 
+**Waiting.** lugos sets no request timeout, and `connect_mcp` takes no signal (D-52): a server that never answers holds the connection, or a tool call, until your transport's wait ends or the future is dropped. Bound each wait in the transport, as `UreqTransport::with_timeouts(connect, read)` of `lugos-provider-http` does (its `new()` waits for ever), and drop the `connect_mcp` future, or the run, at your deadline: lugos has no timer, your transport and executor do the waiting.
+
 The URL must be `http:` or `https:` with an ASCII host. A host that is not ASCII or has an `xn--` label is refused with `config_invalid` before any request (divergence D-55); the URL is sent as the caller wrote it.
 
 ## Non-goals

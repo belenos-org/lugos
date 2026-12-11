@@ -212,6 +212,31 @@ export const outputOnly: Middleware = {
 
 **Limits are the provider's.** The adapter caps no size. As read on 10 December 2026 (ADR 0025): the vendored Open Responses schema allows an `image_url` of at most 20,971,520 characters and a `file_data` of at most 33,554,432; Chat Completions takes PDF files only; servers set their own byte, page and image-count limits, and answer a request that exceeds them with an HTTP error, coded as [Error codes](#error-codes) says. Some servers take inline data only: Messages API endpoints on Amazon Bedrock and Google-managed Vertex AI accept base64 sources, not URL sources, so send inline parts there. No part refers to a file stored at the provider (`file_id`, the Messages `file` source).
 
+## Time limits
+
+lugos sets no time limit ([ADR 0022](../../../docs/decisions/0022-rust-http-transport.md), amended on 11 December 2026): `fetch` waits for a silent endpoint until the request's signal aborts, and the platform's own limits, if any, apply. Bound a run with its signal:
+
+```ts
+import { defineAgent } from '@lugos/core'
+import { httpProvider } from '@lugos/provider-http'
+
+declare function readSecret(name: string): string // your secret store, read at each request
+
+const agent = defineAgent({
+  name: 'assistant',
+  model: httpProvider({
+    baseURL: 'https://inference.example.com/v1',
+    apiKey: () => readSecret('INFERENCE_API_KEY'),
+  }).chat('my-chat-model'),
+  budget: { maxSteps: 4 },
+})
+
+// The deadline of the whole run: at 2 minutes, the run ends with stop reason `aborted`.
+const result = await agent.run('Say hello.', { signal: AbortSignal.timeout(120_000) }).result
+```
+
+The signal reaches every model call of the run, its retries and their waits: the model call in progress rejects with the signal's reason, as [Behaviour of `chat(modelId).stream(request)`](#api-surface) says, and the interrupted model call is still charged.
+
 ## API surface
 
 | Export | Kind | Description |

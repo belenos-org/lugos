@@ -77,3 +77,16 @@ class AbortController:
     def abort(self, reason: BaseException | None = None) -> None:
         """Fire the signal with `reason`, by default an `AbortError`; later aborts do nothing."""
         self._signal.fire(AbortError() if reason is None else reason)
+
+
+def timeout_signal(ms: float) -> AbortSignal:
+    """Return a signal that fires after `ms` milliseconds with a `TimeoutError`.
+
+    The counterpart of the platform's `AbortSignal.timeout(ms)`: a deadline for a run, a model
+    call or any wait that takes a signal. Its timer runs on the running event loop, so call it from
+    a coroutine; nothing in lugos starts one on its own.
+    """
+    controller = AbortController()
+    error = TimeoutError("The operation timed out.")
+    asyncio.get_running_loop().call_later(ms / 1000, controller.abort, error)
+    return controller.signal

@@ -128,6 +128,10 @@ chat_safe = Middleware(prepare_model=output_only)  # define_agent(..., middlewar
 
 **Limits are the provider's.** The adapter caps no size. As the reference reads them (10 December 2026, ADR 0025): the Open Responses schema allows an `image_url` of at most 20,971,520 characters and a `file_data` of at most 33,554,432; Chat Completions takes PDF files only; servers set their own byte, page and image-count limits, and answer a request that exceeds them with an HTTP error, coded as for any other failure. Some servers take inline data only: Messages API endpoints on Amazon Bedrock and Google-managed Vertex AI accept base64 sources, not URL sources, so send inline parts there. No part refers to a file stored at the provider (`file_id`).
 
+## Time limits
+
+lugos sets no time limit (ADR 0022, amended on 11 December 2026): `stdlib_transport()` sets no socket timeout, so a model call waits for a silent endpoint until its signal fires. Bound a run with its signal: `agent.run(input, signal=timeout_signal(120_000))`, with `timeout_signal` from `lugos.core`, ends the run with stop reason `aborted` at 2 minutes. The signal reaches every model call of the run, its retries and their waits, and the transport shuts the connection down at once. Prefer it to `asyncio.timeout` around `run.result`, which cancels the run's result task, so that its `RunResult` and usage are lost.
+
 ## API surface
 
 Everything public is listed in `lugos.provider_http.__all__`; the snapshot is [python/api/provider-http.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/provider-http.pyi).

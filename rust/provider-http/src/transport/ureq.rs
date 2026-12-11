@@ -48,7 +48,11 @@ impl Default for UreqTransport {
 }
 
 impl UreqTransport {
-    /// A transport with no timeouts.
+    /// A transport with no timeouts: a connect, or a read of a peer that never answers, waits
+    /// for ever, and only dropping the future or the body abandons it, while its thread stays
+    /// blocked until the peer answers or the connection fails. `Default` is this transport. Bound
+    /// the waits with `with_timeouts`, and a whole run by dropping its future (ADR 0022, amended
+    /// on 11 December 2026).
     pub fn new() -> Self {
         Self::with_timeouts(None, None)
     }

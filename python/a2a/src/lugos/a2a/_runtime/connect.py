@@ -109,6 +109,7 @@ async def connect_a2a(
     effect: Effect = "external",
     needs_approval: bool | Callable[[JsonValue, ToolContext], bool | Awaitable[bool]] | None = None,
     max_rounds: int = 10,
+    signal: AbortSignal | None = None,
 ) -> A2aConnection:
     """Connect to an A2A 1.0 agent over JSON-RPC: read its card once and return one tool for it.
 
@@ -116,7 +117,9 @@ async def connect_a2a(
     the card's included. Raises `LugosError` with the code `a2a_unavailable` when the card cannot
     be read or is not usable, and `LugosConfigError` for invalid options, names, headers or an
     endpoint on an origin neither `url`'s nor listed in `origins`. Every request goes through
-    `transport`, and a redirect is never followed.
+    `transport`, and a redirect is never followed. `signal`, when given, ends the card's request:
+    once it fires, `connect_a2a` raises its reason, unwrapped (`timeout_signal(ms)` gives a
+    deadline). lugos sets no request timeout of its own (D-57).
     """
     parts = split(url)
     if parts is None:
@@ -132,16 +135,19 @@ async def connect_a2a(
     folder = parts.path if parts.path.endswith("/") else f"{parts.path}/"
     base = urlunsplit(parts._replace(path=folder))
     at = urljoin(base, ".well-known/agent-card.json")
+    reading = signal if signal is not None else AbortController().signal
+    reading.throw_if_aborted()
     try:
         own = {"A2A-Version": A2A_VERSION}
         request = HttpRequest(url=at, headers=_headers(own, headers))
-        status, text = await _exchange(transport, request, AbortController().signal)
+        status, text = await _exchange(transport, request, reading)
         if not 200 <= status < 300:
             raise WireError(f"Error: Failed to fetch Agent Card from {at}: {status}")
         raw: JsonValue = json.loads(text)
     except LugosError:
         raise
     except Exception as error:
+        reading.throw_if_aborted()
         raise unavailable(
             f"the agent card under {base} cannot be read: {message_of(error)}"
         ) from None

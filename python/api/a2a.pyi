@@ -36,13 +36,15 @@ class A2aSkill:
     description: str | None = ...
 
 # connect_a2a (lugos.a2a._runtime.connect)
-async def connect_a2a(*, url: str, transport: HttpTransport, headers: Headers | None = ..., name: str | None = ..., origins: Sequence[str] = ..., effect: Effect = ..., needs_approval: bool | Callable[[JsonValue, ToolContext], bool | Awaitable[bool]] | None = ..., max_rounds: int = ...) -> A2aConnection:
+async def connect_a2a(*, url: str, transport: HttpTransport, headers: Headers | None = ..., name: str | None = ..., origins: Sequence[str] = ..., effect: Effect = ..., needs_approval: bool | Callable[[JsonValue, ToolContext], bool | Awaitable[bool]] | None = ..., max_rounds: int = ..., signal: AbortSignal | None = ...) -> A2aConnection:
     """Connect to an A2A 1.0 agent over JSON-RPC: read its card once and return one tool for it.
 
     The card is read at `<url>/.well-known/agent-card.json`; `headers` is read at each request,
     the card's included. Raises `LugosError` with the code `a2a_unavailable` when the card cannot
     be read or is not usable, and `LugosConfigError` for invalid options, names, headers or an
     endpoint on an origin neither `url`'s nor listed in `origins`. Every request goes through
-    `transport`, and a redirect is never followed.
+    `transport`, and a redirect is never followed. `signal`, when given, ends the card's request:
+    once it fires, `connect_a2a` raises its reason, unwrapped (`timeout_signal(ms)` gives a
+    deadline). lugos sets no request timeout of its own (D-57).
     """
     ...
