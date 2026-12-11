@@ -8,7 +8,8 @@ A 3xx cannot carry a model call's body and its Authorization header to another o
 request, `provider_error` with the 3xx status, never retried, whatever its body or headers say. The
 transport answers every request with a 3xx and a `Location` on another origin; the standard
 library's `http.client` follows none, nor does this transport. The reference's browser case (an
-opaque redirect of status 0) has no counterpart in Python, whose transports return the 3xx itself.
+opaque redirect of status 0) has no counterpart in Python, whose transports return the 3xx itself
+(divergence D-53).
 """
 
 import json

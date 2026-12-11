@@ -3,9 +3,8 @@
 //! Ports: none
 //!
 //! Tool content from `define_tool` (ADR 0025 §4, ADR 0026 §1): the output check and
-//! `max_result_bytes` apply to its `output` only, and its parts go as they are. The first test
-//! ports `packages/tools/test/unit/tool-content.test.ts` (M20), under `Ports: none` until the pin
-//! moves (ADR 0026 §7).
+//! `max_result_bytes` apply to its `output` only, and its parts go as they are (FR-PMD4). The port
+//! of `packages/tools/test/unit/tool-content.test.ts` (M20) is `unit_tool_content_output.rs`.
 
 use futures::executor::block_on;
 use futures::{FutureExt, StreamExt};
@@ -88,28 +87,6 @@ fn scan(
     definition.output = check;
     definition.max_result_bytes = max_result_bytes;
     define_tool(definition).expect("a valid tool")
-}
-
-/// FR-MED9: given a defineTool with an output schema whose execute returns tool content, with a
-/// valid output and then an invalid one, when the tool runs, then the schema validates the output
-/// only: the valid one gives a content result with the validated output and the parts, the
-/// invalid one output_invalid
-#[test]
-fn the_output_schema_validates_the_output_of_tool_content_only() {
-    let seen = Arc::default();
-    let valid = result_of(scan(json!({ "shelf": "  B12  " }), Some(shelf(seen)), None));
-    assert_eq!(
-        valid,
-        json!({
-            "callId": "c1", "name": "scan", "kind": "content", "output": { "shelf": "B12" },
-            "content": serde_json::to_value(parts()).expect("JSON"),
-        })
-    );
-    let invalid = result_of(scan(json!({ "shelf": 12 }), Some(shelf(Arc::default())), None));
-    assert_eq!(
-        (&invalid["kind"], &invalid["output"]["code"]),
-        (&json!("error"), &json!("output_invalid"))
-    );
 }
 
 /// FR-PMD4: given define_tool with an output validator returning tool content, with a valid and

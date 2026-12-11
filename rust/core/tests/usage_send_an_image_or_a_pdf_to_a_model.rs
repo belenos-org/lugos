@@ -130,8 +130,8 @@ fn a_run_input_of_parts_reaches_the_model_and_a_faulty_part_is_refused() {
     }
 }
 
-/// given max_input_tokens 5,000 and an inline image, when the bound is counted, then the image
-/// counts MEDIA_TOKENS (2,000) or the budget's media_tokens, not the length of its base64, and a
+/// given maxInputTokens 5,000 and an inline image, when the bound is counted, then the image
+/// counts MEDIA_TOKENS (2,000) or the budget’s mediaTokens, not the length of its base64, and a
 /// run whose estimate passes the limit stops with budget before any model call
 #[test]
 fn a_media_part_counts_media_tokens_toward_the_input_bound() {

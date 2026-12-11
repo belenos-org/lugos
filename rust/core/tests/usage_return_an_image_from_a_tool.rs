@@ -141,7 +141,7 @@ fn options(name: &str, tools: Vec<Arc<dyn Tool>>) -> AgentOptions {
     options
 }
 
-/// given a chart tool returning tool_content with a PNG and a JSON value, and one returning an
+/// given a chart tool returning toolContent with a PNG and a JSON value, and one returning an
 /// image by URL, when the agent runs, then the model reads a content result with both, and the URL
 /// gives tool_failed
 #[test]
@@ -214,7 +214,7 @@ impl SavePort for Record {
     }
 }
 
-/// given a durable run whose write tool returns tool_content, when it runs, then the journal
+/// given a durable run whose write tool returns toolContent, when it runs, then the journal
 /// settles the call with the outcome attached, holding the output and the parts
 #[test]
 fn a_durable_run_journals_tool_content_as_attached() {

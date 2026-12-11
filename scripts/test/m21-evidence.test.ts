@@ -12,7 +12,10 @@
 // earlier pins, the window holds no M20 or M21 entry (a later milestone's entry under a
 // `Maintainer:` row is accepted, as FR-PRO0 accepts one), the pin record holds every reference test
 // file M20 and M21 listed, and every port manifest declares the pin; once M21 is done the pin has
-// moved. FR-PMD16: the size targets and tripwires of ADR 0026 §11 (Q2), each port package within
+// moved. FR-PMD15: once the pin has moved, each parity map has a row for every reference test file
+// M20 and M21 listed, their strict entries ported or a divergence (a `ts-only` gap only for the
+// browser's opaque redirect), no gap pending, each package they touch at 90 % of its counted usage
+// entries ported or more, and each map's total the spec suite's. FR-PMD16: the size targets and tripwires of ADR 0026 §11 (Q2), each port package within
 // its tripwire, each TypeScript package within its target. FR-PMD17: the new public names of both
 // ports, each used (not only excluded) by a usage test and, for the members, shown by one and named
 // in its API snapshot; a name already exported is checked at each commit, every name at exit.
@@ -27,6 +30,7 @@ import { describe, expect, it } from 'vitest'
 import { cargoReferenceProblems, pyprojectReferenceProblems } from '../lib/compatibility.ts'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY, referenceFile } from '../lib/layout.ts'
+import { languageWaveOf, parseParityMap, type SuiteFile, uncountedUsageGap } from '../lib/parity.ts'
 import {
   checkReference,
   type PinWindow,
@@ -660,6 +664,101 @@ function recordProblems(
   return problems
 }
 
+/** The folders whose entries are ported or a divergence (FR-LANG13), as `check-parity` reads them. */
+const STRICT = ['acceptance', 'unit', 'conformance', 'contracts', 'endpoints']
+/** A reference test entry: its file and the text a port carries. */
+type Entry = { readonly file: string; readonly title: string }
+/**
+ * FR-PMD15: the one entry M20 and M21 added that may take a `ts-only` gap, a platform mechanism the
+ * ports lack (the browser's opaque redirect, ADR 0026 §10).
+ */
+const TS_ONLY_ALLOWED: readonly Entry[] = [
+  {
+    file: 'packages/provider-http/test/endpoints/redirects.test.ts',
+    title:
+      'FR-PMD20: given the provider’s %s model in a browser, whose fetch answers an opaque redirect under redirect: manual, with maxRetries 1, when it is called, then one request is sent and the call fails with a ProviderError provider_error of status 0, not retryable',
+  },
+]
+
+/** What `parityProblems` reads, so that a test can plant a case. */
+type ParityTree = {
+  readonly suite: readonly SuiteFile[]
+  readonly maps: Readonly<Record<'python' | 'rust', string>>
+  /** The reference test files M20 and M21 listed. */
+  readonly tests: readonly string[]
+  /** The `D-n` rows of `conformance/divergences.md`. */
+  readonly divergences: readonly string[]
+}
+
+/**
+ * The problems of the parity maps after the move under FR-PMD15: an M20 or M21 reference test file
+ * without its row (or its package's out-of-scope row in a language that leaves the package out); a
+ * `pending` gap anywhere; a strict entry of those files neither ported nor a divergence naming a
+ * row, a `ts-only` gap allowed only for `TS_ONLY_ALLOWED`; a usage gap of those files that is
+ * neither `ts-only` nor a divergence; a package those files touch with less than 90 % of its
+ * counted usage entries ported; a map whose total differs from the spec suite's.
+ */
+function parityProblems({ suite, maps, tests, divergences }: ParityTree): string[] {
+  const problems: string[] = []
+  const packageOf = (path: string) => path.split('/')[1] ?? ''
+  const suiteTotal = suite.reduce((sum, file) => sum + file.entries.length, 0)
+  for (const language of ['python', 'rust'] as const) {
+    const map = `conformance/parity/${language}.md`
+    const { rows } = parseParityMap(maps[language])
+    const inScope = (path: string) => languageWaveOf(path, language) !== null
+    for (const row of rows) {
+      const where = `${map}:${row.line}: ${row.file}`
+      const folder = row.file.split('/')[3] ?? ''
+      for (const { title, reason } of row.gaps) {
+        if (reason.startsWith('pending')) problems.push(`${where}: "${title}" is pending`)
+        if (!tests.includes(row.file)) continue
+        const divergence = /^divergence (D-\d+)$/.exec(reason)?.[1]
+        if (divergence !== undefined && !divergences.includes(divergence)) {
+          problems.push(`${where}: ${divergence} names no row of conformance/divergences.md`)
+        }
+        const allowed = TS_ONLY_ALLOWED.some(
+          (entry) => entry.file === row.file && entry.title === title,
+        )
+        if (STRICT.includes(folder) && divergence === undefined) {
+          if (!(allowed && reason.startsWith('ts-only: '))) {
+            problems.push(`${where}: "${title}" is a strict entry neither ported nor a divergence`)
+          }
+        }
+        if (folder === 'usage' && !uncountedUsageGap(reason)) {
+          problems.push(
+            `${where}: "${title}" is a usage entry neither ported, ts-only nor a divergence`,
+          )
+        }
+      }
+    }
+    const named = new Set(rows.map((row) => row.file))
+    for (const id of tests) {
+      const row = inScope(id) ? id : `packages/${packageOf(id)}`
+      if (!named.has(row)) problems.push(`${map}: ${row}: missing row`)
+    }
+    const touched = [...new Set(tests.filter(inScope).map(packageOf))].sort()
+    for (const pkg of touched) {
+      let ported = 0
+      let counted = 0
+      for (const row of rows) {
+        if (packageOf(row.file) !== pkg || row.file.split('/')[3] !== 'usage') continue
+        ported += row.ported
+        counted += row.total - row.gaps.filter((gap) => uncountedUsageGap(gap.reason)).length
+      }
+      if (ported < 0.9 * counted) {
+        problems.push(
+          `${map}: ${pkg}: ${ported} of ${counted} counted usage entries ported, under 90 %`,
+        )
+      }
+    }
+    const total = rows.reduce((sum, row) => sum + row.total, 0)
+    if (total !== suiteTotal) {
+      problems.push(`${map}: ${total} entries in its rows, the spec suite lists ${suiteTotal}`)
+    }
+  }
+  return problems
+}
+
 /** The documents FR-PMD21 reads. */
 type Documents = { readonly readme: string; readonly agents: string; readonly matrix: string }
 
@@ -934,6 +1033,101 @@ describe('M21 evidence', () => {
       `${WINDOW_FILE}: the pin a912c290 is not a commit after 7a6eca59`,
       'packages/ag-ui/test/unit/run-finished-result.test.ts: not in the pin record of a912c290',
       `rust/core/Cargo.toml: follows reference ${M20_PIN}, but conformance/pin.json names a912c290`,
+    ])
+  })
+
+  it('FR-PMD15: given the parity maps after the move, when check-parity and m21-evidence read them, then each map has a row for every M20 and M21 reference test file, every strict entry of those files is ported or a divergence with its row, a ts-only gap only for the browser’s opaque redirect, no gap is pending, each package those files touch keeps at least 90 % of its counted usage entries ported, and each map’s total equals the spec suite’s', () => {
+    const tests = [...new Set([...Object.keys(base.window), ...Object.keys(FILES)])]
+      .filter((id) => /^packages\/[^/]+\/test\/.+\.test\.ts$/.test(id))
+      .sort()
+    // The 23 reference test files M20 added or amended, and M21's new ag-ui test.
+    expect(tests.length).toBe(24)
+    if (readPin(REPOSITORY) !== M20_PIN) {
+      const suite = (JSON.parse(read('conformance/spec-suite.json')) as { files: SuiteFile[] })
+        .files
+      for (const id of tests) {
+        expect(
+          suite.some((file) => file.path === id),
+          `${id} is in the spec suite`,
+        ).toBe(true)
+      }
+      const divergences = [...read('conformance/divergences.md').matchAll(/^\| (D-\d+) \|/gm)].map(
+        (match) => match[1] ?? '',
+      )
+      const maps = {
+        python: read('conformance/parity/python.md'),
+        rust: read('conformance/parity/rust.md'),
+      }
+      expect(parityProblems({ suite, maps, tests, divergences })).toEqual([])
+    }
+
+    // Planted: a suite of five files, four of them M20's or M21's; maps that pass, then maps with a
+    // missing row, a pending gap, a strict ts-only gap, a divergence naming no row, a usage share
+    // under 90 % and a total that differs from the suite's.
+    const [opaque] = TS_ONLY_ALLOWED
+    const redirects = opaque?.file ?? ''
+    const usage = Array.from({ length: 10 }, (_, index) => `u${index}`)
+    const plain = (title: string) => ({ kind: 'plain', title })
+    const suite: SuiteFile[] = [
+      { path: 'packages/ag-ui/test/unit/r.test.ts', entries: [plain('G')] },
+      { path: 'packages/core/test/acceptance/a.test.ts', entries: [plain('A1'), plain('A2')] },
+      { path: 'packages/core/test/unit/old.test.ts', entries: [plain('O')] },
+      { path: 'packages/core/test/usage/u.test.ts', entries: usage.map(plain) },
+      { path: redirects, entries: [plain(opaque?.title ?? ''), plain('R')] },
+    ]
+    const planted = suite.map(({ path }) => path).filter((path) => !path.endsWith('old.test.ts'))
+    const header = '| Reference file | Ported | Gaps |\n|---|---|---|'
+    const gap = (title: string, reason: string) => `${JSON.stringify(title)}: ${reason}`
+    const python = [
+      header,
+      '| `packages/ag-ui/test/unit/r.test.ts` | 1 / 1 | — |',
+      '| `packages/core/test/acceptance/a.test.ts` | 2 / 2 | — |',
+      '| `packages/core/test/unit/old.test.ts` | 1 / 1 | — |',
+      '| `packages/core/test/usage/u.test.ts` | 9 / 10 | "u9": ts-only: no such runtime |',
+      `| \`${redirects}\` | 1 / 2 | ${gap(opaque?.title ?? '', 'divergence D-53')} |`,
+      '',
+    ].join('\n')
+    const rust = [
+      header,
+      '| `packages/core/test/acceptance/a.test.ts` | 2 / 2 | — |',
+      '| `packages/core/test/unit/old.test.ts` | 1 / 1 | — |',
+      '| `packages/core/test/usage/u.test.ts` | 10 / 10 | — |',
+      `| \`${redirects}\` | 1 / 2 | ${gap(opaque?.title ?? '', 'ts-only: no opaque redirect outside a browser')} |`,
+      '| `packages/ag-ui` | 0 / 1 | "*": out-of-scope |',
+      '',
+    ].join('\n')
+    const tree = { suite, maps: { python, rust }, tests: planted, divergences: ['D-53'] }
+    expect(parityProblems(tree)).toEqual([])
+    const map = (language: 'python' | 'rust') => `conformance/parity/${language}.md`
+    const failing = {
+      python: [
+        header,
+        '| `packages/ag-ui/test/unit/r.test.ts` | 1 / 1 | — |',
+        '| `packages/core/test/unit/old.test.ts` | 1 / 1 | — |',
+        '| `packages/core/test/usage/u.test.ts` | 8 / 10 | "u8": pending T14<br>"u9": ts-only: no such runtime |',
+        `| \`${redirects}\` | 1 / 2 | ${gap(opaque?.title ?? '', 'divergence D-99')} |`,
+        '',
+      ].join('\n'),
+      rust: [
+        header,
+        `| \`packages/core/test/acceptance/a.test.ts\` | 1 / 2 | ${gap('A2', 'ts-only: a type refuses it')} |`,
+        `| \`packages/core/test/unit/old.test.ts\` | 0 / 1 | ${gap('O', 'pending T9')} |`,
+        '| `packages/core/test/usage/u.test.ts` | 10 / 10 | — |',
+        `| \`${redirects}\` | 0 / 2 | ${gap(opaque?.title ?? '', 'ts-only: no opaque redirect outside a browser')}<br>${gap('R', 'ts-only: no such runtime')} |`,
+        '| `packages/ag-ui` | 0 / 1 | "*": out-of-scope |',
+        '',
+      ].join('\n'),
+    }
+    expect(parityProblems({ ...tree, maps: failing })).toEqual([
+      `${map('python')}:5: packages/core/test/usage/u.test.ts: "u8" is pending`,
+      `${map('python')}:5: packages/core/test/usage/u.test.ts: "u8" is a usage entry neither ported, ts-only nor a divergence`,
+      `${map('python')}:6: ${redirects}: D-99 names no row of conformance/divergences.md`,
+      `${map('python')}: packages/core/test/acceptance/a.test.ts: missing row`,
+      `${map('python')}: core: 8 of 9 counted usage entries ported, under 90 %`,
+      `${map('python')}: 14 entries in its rows, the spec suite lists 16`,
+      `${map('rust')}:3: packages/core/test/acceptance/a.test.ts: "A2" is a strict entry neither ported nor a divergence`,
+      `${map('rust')}:4: packages/core/test/unit/old.test.ts: "O" is pending`,
+      `${map('rust')}:6: ${redirects}: "R" is a strict entry neither ported nor a divergence`,
     ])
   })
 

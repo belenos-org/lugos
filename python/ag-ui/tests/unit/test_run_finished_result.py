@@ -6,8 +6,10 @@
 AG-UI's schema (`conformance/ag-ui/schema.json`) forbids `null` as `RunFinishedEvent.result`, so
 a run whose output is JSON `null` finishes without `result`, as one with no output does. Python
 has no JSON-schema validator: the test reads the properties the schema declares never `null` and
-checks the written event against them. Its reference counterpart,
-`packages/ag-ui/test/unit/run-finished-result.test.ts`, is not at the pin yet.
+checks the written event against them, and the `interop` stage validates Python's streams against
+`conformance/ag-ui/schema.json` (FR-PRO8). Its reference counterpart,
+`packages/ag-ui/test/unit/run-finished-result.test.ts`, is not at the pin yet; its title is
+carried verbatim.
 """
 
 from lugos.ag_ui import RunFinishedEvent, agui_event_to_json, agui_events
@@ -34,8 +36,8 @@ class RunFinishedResultTest(OfflineTestCase):
 
     def test_result(self) -> None:
         """FR-PMD19: given runs ending with output null, with no output and with output "Done.",
-        when agui_events maps each, then every RUN_FINISHED passes the AG-UI schema's rule on
-        null, null and absent give no result, and the value gives result "Done."
+        when aguiEvents maps each, then every RUN_FINISHED passes the AG-UI schema, null and absent
+        give no result, and the value gives result "Done."
         """
         never_null = _never_null()
         self.assertIn("result", never_null)

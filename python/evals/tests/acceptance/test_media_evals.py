@@ -4,8 +4,7 @@
 """Cases, judges and passages with media (M21, ADR 0026 §5; ADR 0025 §5 and §7).
 
 The oracle is `conformance/fixtures/media/evals.json`: the cases the reference's `caseFromRun`
-gives, the requests its judges' models receive, and the scores of its passage scorers. The
-reference's two tests are ported beside it.
+gives, the requests its judges' models receive, and the scores of its passage scorers.
 """
 
 import json
@@ -15,27 +14,14 @@ from typing import TypeVar
 from lugos.core import (
     UNSET,
     AgentEvent,
-    AssistantMessage,
     Budget,
-    ContentPart,
-    ConversationRef,
-    FilePart,
-    ImagePart,
     JsonValue,
     ModelStreamPart,
     RunFinished,
     RunInput,
-    RunRecord,
     RunResult,
     RunStarted,
-    SerializedRunState,
-    StopEnd,
-    SystemMessage,
-    TextPart,
-    ToolResult,
-    ToolResultReported,
     Usage,
-    UserMessage,
     event_from_json,
     message_to_json,
     part_to_json,
@@ -57,20 +43,17 @@ from lugos.evals import (
     pairwise_scorer,
 )
 from lugos.testing import (
-    FakeModel,
     OfflineAsyncTestCase,
-    OfflineTestCase,
     fake_model,
     fixed_clock,
     sequential_ids,
 )
 
-from ..support.media import PNG_DATA, fixture, media_agent, run_input
+from ..support.media import fixture, media_agent, run_input
 from ..support.runs import as_int, as_list, as_object, as_str
 
 T = TypeVar("T")
 NO_USAGE = Usage(input_tokens=0, output_tokens=0)
-PDF_DATA = "JVBERi0xLjQK"
 
 
 def input_json(input: RunInput) -> JsonValue:
@@ -124,14 +107,6 @@ def scored_run(
 def turns(value: JsonValue) -> list[list[ModelStreamPart]]:
     """Return the scripted turns of a fixture."""
     return [[stream_part_from_json(part) for part in as_list(turn)] for turn in as_list(value)]
-
-
-def reply(value: JsonValue) -> list[ModelStreamPart]:
-    """Return a judge's reply: `value` as JSON text."""
-    return turns([[{"type": "text-delta", "delta": json.dumps(value)}, STOP]])[0]
-
-
-STOP: JsonValue = {"type": "finish", "finishReason": {"unified": "stop"}}
 
 
 def constant(value: T) -> Callable[[object], T]:
@@ -227,154 +202,3 @@ class MediaEvalsTest(OfflineAsyncTestCase):
                 self.assertEqual(scored_json(in_context), results["citationsInContext"])
                 no_forbidden = await no_forbidden_source(forbidden=barred).score(scored)
                 self.assertEqual(scored_json(no_forbidden), results["noForbiddenSource"])
-
-    async def test_judges_and_passages_with_media(self) -> None:
-        """FR-MED13: given a case whose input holds an image, a PDF and an image URL, judged by
-        judgeScorer and pairwiseJudge, and a run whose retrieval tool returns citations as tool
-        content, when they are scored, then each judge model sees [image image/png] and [file
-        application/pdf report.pdf] and no base64 or URL, and the content result yields no
-        passages
-        """
-        url = "https://files.example.test/scan.png?sig=SIGNED"
-        case = RunCase(
-            id="invoice",
-            input=(
-                TextPart(text="Is this invoice paid?"),
-                ImagePart(media_type="image/png", data=PNG_DATA),
-                FilePart(media_type="application/pdf", filename="report.pdf", data=PDF_DATA),
-                ImagePart(media_type="image/jpeg", url=url),
-            ),
-            expected=Expected(output="Paid on 3 May."),
-        )
-
-        def fixed(name: str, rubric: str, model: FakeModel) -> JudgeOptions:
-            return JudgeOptions(
-                name=name,
-                model=model,
-                rubric=rubric,
-                budget=Budget(max_steps=2),
-                clock=fixed_clock(0),
-                ids=sequential_ids("judge"),
-            )
-
-        def baseline_of(_case: RunCase) -> JsonValue:
-            return "Paid."
-
-        model = fake_model([reply({"reasoning": "Same date.", "score": 1})])
-        judge = judge_scorer(fixed("judge", "Grade the payment date.", model), scale="score")
-        judged = await judge.score(scored_run(case, "Paid on 3 May."))
-        assert isinstance(judged, Scored)
-        self.assertEqual((judged.score, judged.explanation), (1, "Same date."))
-        pair_model = fake_model(
-            [
-                reply({"reasoning": "A.", "verdict": "tie"}),
-                reply({"reasoning": "B.", "verdict": "tie"}),
-            ]
-        )
-        pair = pairwise_judge(fixed("pair", "Prefer the exact date.", pair_model))
-        compared = await pairwise_scorer(pair, baseline_of).score(
-            scored_run(case, "Paid on 3 May.")
-        )
-        assert isinstance(compared, Scored)
-        self.assertEqual(compared.label, "tie")
-
-        for each in (model, pair_model):
-            seen = json.dumps(
-                [
-                    [message_to_json(message) for message in request.messages[1:]]
-                    for request in each.requests
-                ]
-            )
-            self.assertIn("Is this invoice paid?", seen)
-            self.assertIn("[image image/png]", seen)
-            self.assertIn("[file application/pdf report.pdf]", seen)
-            self.assertIn("[image image/jpeg]", seen)
-            for text in (PNG_DATA, PDF_DATA, url, "files.example.test"):
-                self.assertNotIn(text, seen)
-
-        passage: JsonValue = {
-            "id": "inv#0",
-            "documentId": "inv",
-            "content": "Paid on 3 May.",
-            "similarity": 0.9,
-            "source": {},
-        }
-        retrieved = ToolResultReported(
-            result=ToolResult(
-                call_id="c1",
-                name="search",
-                kind="content",
-                output={"abstain": False, "passages": [passage]},
-                content=(ImagePart(media_type="image/png", data=PNG_DATA),),
-            )
-        )
-        scored = scored_run(case, "Paid on 3 May. [inv#0]", [retrieved])
-        cited = await citations_in_context(cited=lambda _input: ["inv#0"]).score(scored)
-        self.assertEqual(cited, Scored(score=0))
-        barred = await no_forbidden_source(forbidden=["inv#0"]).score(scored)
-        self.assertEqual(barred, Scored(score=1))
-
-
-def record(
-    content: Sequence[ContentPart], conversation: ConversationRef | None = None
-) -> RunRecord:
-    """Return a record of a run ended with `end`, whose user message holds `content`."""
-    state = SerializedRunState(
-        run_id="run-1",
-        agent="billing",
-        messages=(
-            SystemMessage(content="Answer from the invoices."),
-            UserMessage(content=tuple(content)),
-            AssistantMessage(content=(TextPart(text="Paid on 3 May."),)),
-        ),
-        step=1,
-        usage=Usage(input_tokens=10, output_tokens=5),
-        pending_tool_calls=(),
-        tool_results=(),
-        approvals=(),
-        conversation=conversation,
-    )
-    return RunRecord(
-        run_id="run-1",
-        status="ended",
-        version=2,
-        journal=(),
-        end=StopEnd(stop_reason="end", output="Paid on 3 May."),
-        state=state,
-    )
-
-
-class MediaCasesTest(OfflineTestCase):
-    """Cases from runs with media."""
-
-    def test_cases_from_runs_with_media(self) -> None:
-        """FR-MED13: given records with a text-only input and with an input holding an image and a
-        PDF, in a user message and as a conversation input, when caseFromRun reads them, then the
-        first gives the same string as before M20 and the others their parts
-        """
-        parts: tuple[ContentPart, ...] = (
-            TextPart(text="Is this invoice paid?"),
-            ImagePart(media_type="image/png", data=PNG_DATA),
-            FilePart(
-                media_type="application/pdf",
-                filename="report.pdf",
-                url="https://files.example.test/report.pdf?sig=abc",
-            ),
-        )
-        text = case_from_run(record=record([TextPart(text="Is it paid?")]))
-        self.assertEqual(
-            text,
-            RunCase(
-                id="run-1",
-                input="Is it paid?",
-                expected=Expected(output="Paid on 3 May.", trajectory=()),
-            ),
-        )
-        self.assertEqual(case_from_run(record=record(parts)).input, parts)
-        stored = record([TextPart(text="earlier")], ConversationRef(id="conv-1", input=parts))
-        self.assertEqual(case_from_run(record=stored).input, parts)
-        events: list[AgentEvent] = [
-            RunStarted(run_id="run-2", agent="billing"),
-            RunFinished(stop_reason="end", output="Paid."),
-        ]
-        self.assertEqual(case_from_run(id="case-1", input=parts, events=events).input, parts)

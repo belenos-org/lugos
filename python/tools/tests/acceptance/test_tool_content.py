@@ -91,23 +91,3 @@ class ToolContentTest(OfflineAsyncTestCase):
         )
         invalid = await result_of(scan({"shelf": 12}))
         self.assertEqual((invalid.kind, code_of(invalid.output)), ("error", "output_invalid"))
-
-    async def test_tool_content_from_define_tool(self) -> None:
-        """FR-MED9: given a defineTool with an output schema whose execute returns tool content,
-        with a valid output and then an invalid one, when the tool runs, then the schema validates
-        the output only: the valid one gives a content result with the validated output and the
-        parts, the invalid one output_invalid
-        """
-        self.assertEqual(
-            await result_of(scan({"shelf": "  B12  "})),
-            ToolResult(
-                call_id="call-1",
-                name="scan",
-                kind="content",
-                output={"shelf": "B12"},
-                content=PARTS,
-            ),
-        )
-        invalid = await result_of(scan({"shelf": 12}))
-        self.assertEqual(invalid.kind, "error")
-        self.assertEqual(code_of(invalid.output), "output_invalid")

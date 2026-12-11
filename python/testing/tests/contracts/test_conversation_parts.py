@@ -67,14 +67,3 @@ class ConversationPartsTest(OfflineAsyncTestCase):
             await failing(conversation_store_contract(TextOnly)),
             ["load: returns the exchanges whole, in append order"],
         )
-
-    async def test_conversation_store_contract_with_media_inputs(self) -> None:
-        """FR-MED10: given conversationStoreContract, when it runs against memoryConversationStore
-        and against a planted store that keeps a text input only, then the memory store passes
-        every case, and the planted store fails the case of whole exchanges alone
-        """
-        self.assertEqual(await failing(conversation_store_contract(memory_conversation_store)), [])
-        self.assertEqual(
-            await failing(conversation_store_contract(TextOnly)),
-            ["load: returns the exchanges whole, in append order"],
-        )

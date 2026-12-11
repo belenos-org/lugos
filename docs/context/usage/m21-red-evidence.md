@@ -313,3 +313,21 @@ first.
 | FR-PMD22 | python | `scripts/test/m21-evidence.test.ts` (`FR-PMD22:`) | the "Images and files" sections of `python/core/README.md` (its `python runnable` block) and `python/provider-http/README.md` | `3f2d26b6` | `toEqual` on the tree's READMEs: `[]` against `python/core/README.md: no "Images and files" section` and the same for `python/provider-http/README.md` (with the two Rust lines) |
 | FR-PMD22 | rust | `scripts/test/m21-evidence.test.ts` (`FR-PMD22:`) | the "Images and files" sections of `rust/core/README.md` (its doctest) and `rust/provider-http/README.md` | `3f2d26b6` | `toEqual` on the tree's READMEs: `[]` against `rust/core/README.md: no "Images and files" section` and the same for `rust/provider-http/README.md` (with the two Python lines) |
 | FR-PMD21 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD21:`) | the media bullet of `scripts/lib/compatibility.ts`, and so of `docs/compatibility.md` | `3f2d26b6` | `toEqual` on the tree's documents, the exit condition removed: `[]` against `docs/compatibility.md: the media bullet does not say that Python 0.1.0 and Rust 0.1.1 refuse a media record and that the repository's code reads it`; before it, the documents test of `media.test.ts` failed on `toContain` with the new bullet against the generated matrix |
+
+## Exit evidence (T14, `lugos-8op.13`)
+
+FR-PMD15 (ADR 0026 §7). The gate test ran with `bun test scripts/test/m21-evidence.test.ts -t
+FR-PMD15` in the pinned Bun image. `parityProblems` of `m21-evidence.test.ts` was written first as
+a stub returning `[]`, with its planted suite and maps (a missing row, a pending gap, a strict
+`ts-only` gap, a divergence naming no row, a usage share under 90 %, a total that differs from the
+suite's), and run red on its assertion before the function was written. Its tree half reads the
+real maps only once the pin has moved, so it was run against an uncommitted dry run of the move (the
+window emptied, the pin set to `24be643b`, whose reference files equal *X*'s, the spec suite
+regenerated): it failed on the M20 and M21 rows the maps lacked, the same rows `check-parity`
+listed, until the move commit added them. FR-PMD16 to FR-PMD18 needed no new test: their exit
+branches (`IN_EXIT`) ran on the tree once M21 was put in exit, FR-PMD18's on this record with its
+FR-PMD15 row.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD15 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD15:`) | `parityProblems` of the test as a stub (`[]`) | `24be643b` | `toEqual` on the planted failing maps: `[]` against the nine problems naming each map, row and rule (`"u8" is pending`, `D-99 names no row of conformance/divergences.md`, `packages/core/test/acceptance/a.test.ts: missing row`, `core: 8 of 9 counted usage entries ported, under 90 %`, `14 entries in its rows, the spec suite lists 16`, `"A2" is a strict entry neither ported nor a divergence`, …) |

@@ -11,7 +11,7 @@
 //! The transport answers every request with a 3xx and a `Location` on another origin; the `ureq`
 //! transport follows none (`max_redirects(0)`), nor does this one. The reference's browser case
 //! (an opaque redirect of status 0) has no counterpart in Rust, whose transports return the 3xx
-//! itself.
+//! itself (divergence D-53).
 
 mod support;
 

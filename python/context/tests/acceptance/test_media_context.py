@@ -5,8 +5,7 @@
 
 The oracle is `conformance/fixtures/media/context.json`: what the reference's `redactMessages`
 gives and is given, and, for a compaction whose head holds an image and a PDF by URL, what its
-trigger, its summarizer and the model see, with the default `mediaTokens` and with 500. The
-reference's two tests are ported beside it.
+trigger, its summarizer and the model see, with the default `mediaTokens` and with 500.
 """
 
 import json
@@ -16,25 +15,10 @@ from pathlib import Path
 from lugos.context import CompactionView, RedactWhere, Summary, compaction, redact_messages
 from lugos.core import (
     MEDIA_TOKENS,
-    Budget,
-    FilePart,
-    FinishPart,
-    FinishReason,
-    ImagePart,
     JsonValue,
     Message,
     Middleware,
-    ModelStreamPart,
     PrepareContext,
-    TextDeltaPart,
-    TextPart,
-    Tool,
-    ToolCall,
-    ToolContext,
-    ToolMessage,
-    ToolResult,
-    UserMessage,
-    define_agent,
     json_text,
     message_from_json,
     message_to_json,
@@ -45,12 +29,6 @@ from lugos.testing import OfflineAsyncTestCase, fake_model
 from ..support.runs import agent_of, as_int, as_list, as_object, as_str, run_input
 
 MEDIA = Path(__file__).resolve().parents[4] / "conformance" / "fixtures" / "media"
-MARK = "K-7731"
-PNG_DATA = (
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJ"
-    "RU5ErkJggg=="
-)
-PIXEL = ImagePart(media_type="image/png", data=PNG_DATA)
 
 
 def _fixture() -> dict[str, JsonValue]:
@@ -180,131 +158,3 @@ class MediaContextTest(OfflineAsyncTestCase):
                     view = as_object(each)
                     planned = as_list(view["messages"])
                     self.assertEqual(view["requestBytes"], bound(planned, case["tools"], count))
-
-    def test_redaction_of_media_messages(self) -> None:
-        """FR-MED12: given messages with text and media parts, a user message with an inline image
-        and a PDF by URL and a tool message with tool content holding a text part and an image,
-        when redactMessages runs, then each text is redacted, the tool content text as a tool
-        result, and each media part equals the input
-        """
-        pdf = FilePart(
-            media_type="application/pdf",
-            filename=f"{MARK}.pdf",
-            url=f"https://files.example.test/{MARK}.pdf",
-        )
-        scan = ToolResult(
-            call_id="c1",
-            name="scan",
-            kind="content",
-            output={"order": MARK},
-            content=(TextPart(text=f"Scan of {MARK}."), PIXEL),
-        )
-        messages: list[Message] = [
-            UserMessage(content=(TextPart(text=f"Read {MARK}."), PIXEL, pdf)),
-            ToolMessage(content=(scan,)),
-        ]
-        where: list[tuple[str, RedactWhere]] = []
-
-        def redact(text: str, at: RedactWhere) -> str:
-            where.append((text, at))
-            return text.replace(MARK, "[id]")
-
-        redacted_scan = ToolResult(
-            call_id="c1",
-            name="scan",
-            kind="content",
-            output={"order": "[id]"},
-            content=(TextPart(text="Scan of [id]."), PIXEL),
-        )
-        self.assertEqual(
-            redact_messages(messages, redact),
-            [
-                UserMessage(content=(TextPart(text="Read [id]."), PIXEL, pdf)),
-                ToolMessage(content=(redacted_scan,)),
-            ],
-        )
-        self.assertEqual(
-            where,
-            [(f"Read {MARK}.", "user"), (MARK, "tool.result"), (f"Scan of {MARK}.", "tool.result")],
-        )
-
-    async def test_compaction_of_media_messages(self) -> None:
-        """FR-MED12: given a compaction whose head holds an image and a PDF by URL, with the
-        default mediaTokens and then 500, when a run is compacted, then summarize receives the
-        head with its media parts, and the trigger's requestBytes counts each media part as
-        mediaTokens (default MEDIA_TOKENS) plus the JSON bytes without its data, a URL part's own
-        bytes counting, never the base64 length
-        """
-        data = "AAAA" * 7_500
-        parts = (
-            TextPart(text="Find the record in this scan."),
-            ImagePart(media_type="image/png", data=data),
-            FilePart(media_type="application/pdf", url="https://files.example.test/order.pdf"),
-        )
-
-        def lookup(input: object, _ctx: ToolContext) -> object:
-            return f"record {json.dumps(input, separators=(',', ':'))}"
-
-        async def compacted(
-            media_tokens: int | None,
-        ) -> tuple[list[tuple[list[JsonValue], int]], list[tuple[Message, ...]], JsonValue]:
-            views: list[tuple[list[JsonValue], int]] = []
-            heads: list[tuple[Message, ...]] = []
-
-            def trigger(view: CompactionView) -> bool:
-                views.append((_json(view.messages), view.request_bytes))
-                return True
-
-            async def summarize(head: tuple[Message, ...], _ctx: PrepareContext) -> Summary:
-                heads.append(head)
-                return Summary(text=f"summary {len(heads)}")
-
-            model = fake_model([_step(1), _step(2), _step(3), _ANSWER])
-            agent = define_agent(
-                name="researcher",
-                instructions="Find the record.",
-                model=model,
-                tools=[
-                    Tool[object](
-                        name="lookup",
-                        description="Looks up a record.",
-                        input_schema={"type": "object"},
-                        effect="read",
-                        execute=lookup,
-                    )
-                ],
-                budget=Budget(max_steps=4),
-                middleware=[compacting(trigger, summarize, media_tokens)],
-            )
-            result = await agent.run(parts).result
-            self.assertEqual(result.stop_reason, "end")
-            tools: JsonValue = [
-                {"name": s.name, "description": s.description, "inputSchema": s.input_schema}
-                for s in model.requests[0].tools
-            ]
-            return views, heads, tools
-
-        views, heads, tools = await compacted(None)
-        self.assertEqual(heads[0][0], UserMessage(content=parts))
-        self.assertGreater(len(views), 1)
-        for messages, request_bytes in views:
-            self.assertEqual(request_bytes, bound(messages, tools, MEDIA_TOKENS))
-            self.assertLess(request_bytes, len(data))
-
-        small, _, small_tools = await compacted(500)
-        first_messages, first_bytes = small[0]
-        self.assertEqual(first_bytes, bound(first_messages, small_tools, 500))
-        self.assertEqual(views[0][1] - first_bytes, 2 * (MEDIA_TOKENS - 500))
-
-
-def _step(n: int) -> list[ModelStreamPart]:
-    return [
-        ToolCall(call_id=f"c{n}", name="lookup", input=json_text({"n": n})),
-        FinishPart(finish_reason=FinishReason(unified="tool-calls")),
-    ]
-
-
-_ANSWER: list[ModelStreamPart] = [
-    TextDeltaPart(delta="Found it."),
-    FinishPart(finish_reason=FinishReason(unified="stop")),
-]
