@@ -10,7 +10,8 @@
 // that window, the SHA-256 of each file it lists and of the two lock files, captured with `git
 // show`. Once the pin has moved (M21 in exit, the data-only move of T14): the pin is none of the
 // earlier pins, the window holds no M20 or M21 entry (a later milestone's entry under a
-// `Maintainer:` row is accepted, as FR-PRO0 accepts one), the pin record holds every reference test
+// `Maintainer:` row is accepted, as FR-PRO0 accepts one, and so is an entry `OUTSIDE_MILESTONES`
+// allows, before or after the move), the pin record holds every reference test
 // file M20 and M21 listed, and every port manifest declares the pin; once M21 is done the pin has
 // moved. FR-PMD15: once the pin has moved, each parity map has a row for every reference test file
 // M20 and M21 listed, their strict entries ported or a divergence (a `ts-only` gap only for the
@@ -33,6 +34,8 @@ import { REPOSITORY, referenceFile } from '../lib/layout.ts'
 import { languageWaveOf, parseParityMap, type SuiteFile, uncountedUsageGap } from '../lib/parity.ts'
 import {
   checkReference,
+  isAllowedOutside,
+  OUTSIDE_MILESTONES,
   type PinWindow,
   readPin,
   readPinRecord,
@@ -111,7 +114,8 @@ const hasRow = (decisions: string, date: string, decision: string) =>
 /**
  * The problems of the window's entries that are not M20's: an M21 entry on a file outside ADR 0026
  * §7's list or under another row than the file's; before the move, any other task; after it, an
- * M21 entry, or a later milestone's entry under a row that is not a maintainer's.
+ * M21 entry, or a later milestone's entry under a row that is not a maintainer's. An entry
+ * `OUTSIDE_MILESTONES` allows (that file under that maintainer's row) is accepted, as in FR-PRO0.
  */
 function windowProblems(window: PinWindow, decisions: string, moved: boolean): string[] {
   const problems: string[] = []
@@ -140,6 +144,9 @@ function windowProblems(window: PinWindow, decisions: string, moved: boolean): s
         }
         continue
       }
+      // An entry OUTSIDE_MILESTONES allows, under its maintainer's row, as FR-PRO0 accepts one.
+      if (isAllowedOutside(id, { task, date, decision }) && hasRow(decisions, date, decision))
+        continue
       problems.push(`${id}: changed by ${task}, not an M21 task`)
     }
   }
@@ -952,6 +959,35 @@ describe('M21 evidence', () => {
       'scripts/test/pin-window.test.ts: outside the files ADR 0026 §7 lets M21 change',
       'packages/core/src/x.ts: changed by M22 T1, not an M21 task',
       'packages/core/src/x.ts: changed by M19 T3, not an M21 task',
+    ])
+
+    // An entry OUTSIDE_MILESTONES allows (that file under that maintainer's row, which decisions
+    // holds) passes before and after the move, as FR-PRO0 accepts one; the same task under an
+    // agent's row, or on a file OUTSIDE_MILESTONES does not map to that row, fails.
+    const [outsideId = '', outsideRow = ''] = Object.entries(OUTSIDE_MILESTONES)[0] ?? []
+    const outsideDate =
+      decisions
+        .split('\n')
+        .find((line) => line.includes(` | **${outsideRow}`))
+        ?.split(' | ')[0]
+        ?.slice(2) ?? ''
+    const outside = { task: 'lugos-x.1', date: outsideDate, decision: outsideRow }
+    expect(hasRow(decisions, outsideDate, outsideRow)).toBe(true)
+    for (const after of [false, true]) {
+      expect(windowProblems({ [outsideId]: [outside] }, decisions, after)).toEqual([])
+    }
+    expect(
+      windowProblems(
+        {
+          [outsideId]: [{ ...outside, decision: '(agent) lugos-x.1' }],
+          'packages/core/src/x.ts': [outside],
+        },
+        decisions,
+        true,
+      ),
+    ).toEqual([
+      `${outsideId}: changed by lugos-x.1, not an M21 task`,
+      'packages/core/src/x.ts: changed by lugos-x.1, not an M21 task',
     ])
 
     // Planted: an M20 entry dropped, one added; an M20-listed file changed with and without an
