@@ -96,3 +96,30 @@ fn a_request_debug_redacts_secret_header_values() {
     );
     assert!(!format!("{request:#?}").contains("PLANTED"));
 }
+
+#[test]
+fn a_request_debug_redacts_url_credentials() {
+    let planted = "sk-PLANTED0123456789abcdef";
+    let request = HttpRequest {
+        method: "GET".to_owned(),
+        url: format!(
+            "https://user:{planted}@api.example.invalid/v1/models?KEY={planted}&model=m&api-key={planted}&access_token={planted}&token={planted}&api_key={planted}#frag"
+        ),
+        ..HttpRequest::default()
+    };
+
+    let printed = format!("{request:?}");
+    assert!(!printed.contains("PLANTED"), "{printed}");
+    assert!(
+        printed.contains(r#"url: "https://[REDACTED]@api.example.invalid/v1/models?KEY=[REDACTED]&model=m&api-key=[REDACTED]&access_token=[REDACTED]&token=[REDACTED]&api_key=[REDACTED]#frag""#),
+        "{printed}"
+    );
+    assert!(!format!("{request:#?}").contains("PLANTED"));
+    let plain = HttpRequest {
+        url: "https://api.example.invalid/v1?monkey=1&tokens=2".to_owned(),
+        ..request
+    };
+    assert!(
+        format!("{plain:?}").contains(r#"url: "https://api.example.invalid/v1?monkey=1&tokens=2""#)
+    );
+}

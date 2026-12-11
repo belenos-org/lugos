@@ -8,7 +8,7 @@ use futures::{future::BoxFuture, stream::BoxStream};
 
 /// An HTTP request: its method, URL, headers in order, and body. Its `Debug` output shows the
 /// value of a secret header (a name holding `authorization`, `api-key`, `auth-token` or `cookie`,
-/// without case) as `[REDACTED]`.
+/// without case), the URL's userinfo and the values of its key query parameters as `[REDACTED]`.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
     /// The method, such as `POST`.
@@ -27,6 +27,37 @@ fn secret_header(name: &str) -> bool {
     ["authorization", "api-key", "auth-token", "cookie"].iter().any(|word| name.contains(word))
 }
 
+/// `url` with its userinfo and the values of its `key`, `api_key`, `api-key`, `access_token` and
+/// `token` query parameters (without case) shown as `[REDACTED]`: `lugos_testing`'s cassette rule.
+fn redact_url(url: &str) -> String {
+    let scheme = |c: char| c.is_ascii_alphanumeric() || "+.-".contains(c);
+    let start = url.find("://").filter(|&at| {
+        url[..at].starts_with(|c: char| c.is_ascii_alphabetic()) && url[..at].chars().all(scheme)
+    });
+    let start = start.map_or(0, |at| at + 3);
+    let host = url[start..].find(['/', '?', '#']).map_or(url.len(), |end| start + end);
+    let (mut out, mut from) = match url[start..host].rfind('@') {
+        Some(at) if start > 0 => (format!("{}[REDACTED]", &url[..start]), start + at),
+        _ => (String::new(), 0),
+    };
+    for (index, _) in url.match_indices(['?', '&']) {
+        let rest = &url[index + 1..];
+        let names = ["key=", "api_key=", "api-key=", "access_token=", "token="];
+        let name = names.into_iter().find(|name| {
+            rest.get(..name.len()).is_some_and(|text| text.eq_ignore_ascii_case(name))
+        });
+        let value = index + 1 + name.map_or(0, str::len);
+        let end = url[value..].find(['&', '#']).map_or(url.len(), |len| value + len);
+        if name.is_some() && index >= from && end > value {
+            out.push_str(&url[from..value]);
+            out.push_str("[REDACTED]");
+            from = end;
+        }
+    }
+    out.push_str(&url[from..]);
+    out
+}
+
 impl std::fmt::Debug for HttpRequest {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let headers: Vec<(&str, &str)> = self
@@ -39,7 +70,7 @@ impl std::fmt::Debug for HttpRequest {
         formatter
             .debug_struct("HttpRequest")
             .field("method", &self.method)
-            .field("url", &self.url)
+            .field("url", &redact_url(&self.url))
             .field("headers", &headers)
             .field("body", &self.body)
             .finish()

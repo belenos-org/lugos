@@ -455,13 +455,19 @@ class Guide:
 HookName: TypeAlias = Literal["beforeModel", "afterModel", "beforeTool", "afterTool"]
 
 # HttpRequest (lugos.core._ports.http)
-@dataclass(frozen=True, slots=True, kw_only=True)
+@dataclass(frozen=True, slots=True, kw_only=True, repr=False)
 class HttpRequest:
-    """One HTTP request. Header names compare without case; the body is bytes, empty by default."""
+    """One HTTP request. Header names compare without case; the body is bytes, empty by default.
+
+    Its repr shows secret header values, the URL's userinfo and its key parameters' values as
+    `[REDACTED]`; the fields themselves keep what the caller gave.
+    """
     url: str
     method: str = ...
     headers: Mapping[str, str] = ...
     body: bytes = ...
+    def __repr__(self) -> str:
+        ...
 
 # HttpResponse (lugos.core._ports.http)
 @dataclass(frozen=True, slots=True, kw_only=True)
