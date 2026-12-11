@@ -10,8 +10,9 @@ the longest gap between two chunks of a streamed reply. Either ends the attempt 
 `ProviderError` with status 0; a silent attempt is retried like a network error. The provider's
 `sleep` measures both, so a test drives them without a clock. A deadline for the whole run is the
 run's signal: `timeout_signal(ms)`. The TypeScript counterpart is
-`packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts`, newer than the spec pin.
-Reference: the package README, "Time limits".
+`packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts`, ported under its titles
+(`timeoutMs` is `timeout_ms`, `idleTimeoutMs` `idle_timeout_ms`; the body is closed). Reference:
+the package README, "Time limits".
 """
 
 import asyncio
@@ -108,8 +109,8 @@ class BoundAModelCallInTimeTest(OfflineAsyncTestCase):
     """Bound a model call in time."""
 
     async def test_headers(self) -> None:
-        """given timeout_ms and an endpoint that never sends its headers, when a model call runs,
-        then each attempt is cut after timeout_ms and retried, and the model call ends with a
+        """given timeoutMs and an endpoint that never sends its headers, when a model call runs,
+        then each attempt is cut after timeoutMs and retried, and the model call ends with a
         retryable ProviderError of status 0
         """
         endpoint = Silent()
@@ -141,9 +142,9 @@ class BoundAModelCallInTimeTest(OfflineAsyncTestCase):
         self.assertTrue(part.request_sent)
 
     async def test_idle(self) -> None:
-        """given idle_timeout_ms and a reply that stops after its first chunk, when a model call
-        runs, then the text that came is kept, the body is closed, and the model call ends with a
-        retryable ProviderError of status 0
+        """given idleTimeoutMs and a reply that stops after its first chunk, when a model call
+        runs, then the text that came is kept, the body is cancelled, and the model call ends with
+        a retryable ProviderError of status 0
         """
         endpoint = Stalled()
         clock = Instant()
@@ -196,7 +197,7 @@ class BoundAModelCallInTimeTest(OfflineAsyncTestCase):
 
     def test_invalid(self) -> None:
         """given a limit that is not a positive number, when the provider is configured, then it
-        raises a configuration error naming the option
+        throws a configuration error naming the option
         """
         with self.assertRaises(LugosConfigError) as raised:
             http_provider(base_url=BASE_URL, timeout_ms=0)

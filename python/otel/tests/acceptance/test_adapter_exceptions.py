@@ -132,8 +132,8 @@ class AdapterExceptionsTest(OfflineAsyncTestCase):
         self.assertEqual([span.name for span in tracer.spans if span.end is None], [])
 
     async def test_a_raising_tracer(self) -> None:
-        """Given a tracer whose spans raise on every call, when a traced run with a tool call
-        ends, then its result resolves and every span the tracer started is ended.
+        """given a tracer whose spans throw on every call, when a traced run with a tool call
+        ends, then its result resolves and every span the tracer started is ended
         """
         failing = frozenset({"set_attributes", "set_status", "end"})
         tracer = FailingTracer(failing)
@@ -141,8 +141,8 @@ class AdapterExceptionsTest(OfflineAsyncTestCase):
         self.assert_untouched(result, tracer)
 
     async def test_a_tracer_that_cannot_start_a_span(self) -> None:
-        """Given a tracer whose `start_span` raises for tool spans, when a traced run with a
-        tool call ends, then its result resolves and every other span is ended.
+        """given a tracer whose startSpan throws for tool spans, when a traced run with a tool
+        call ends, then its result resolves and every other span is ended
         """
         tracer = FailingTracer(frozenset({"start_span"}))
         result = await traced_agent(agent(), tracer=tracer).run("Find it.").result
@@ -152,8 +152,8 @@ class AdapterExceptionsTest(OfflineAsyncTestCase):
         self.assert_untouched(result, tracer)
 
     async def test_a_raising_meter(self) -> None:
-        """Given a meter whose instruments raise, when a traced run ends, then its result
-        resolves and every span is ended.
+        """given a meter whose instruments throw, when a traced run ends, then its result
+        resolves and every span is ended
         """
         tracer = RecordingTracer()
         traced = traced_agent(agent(), tracer=tracer, meter=FailingMeter())
@@ -161,9 +161,9 @@ class AdapterExceptionsTest(OfflineAsyncTestCase):
         self.assert_untouched(result, tracer)
 
     async def test_a_raising_redact(self) -> None:
-        """Given content 'span' and a redact that raises on tool results, when a traced run
+        """given content 'span' and a redact that throws on tool results, when a traced run
         ends, then its result resolves, every span is ended, the tool result is left out and
-        the other content is redacted.
+        the other content is redacted
         """
         tracer = RecordingTracer()
 
@@ -181,8 +181,8 @@ class AdapterExceptionsTest(OfflineAsyncTestCase):
         self.assertEqual(lookup["gen_ai.tool.call.arguments"], {"card": "[card]"})
 
     async def test_a_redact_that_always_raises(self) -> None:
-        """Given content 'span' and a redact that always raises, when a traced run ends, then
-        its result resolves, every span is ended and no content attribute is recorded.
+        """given content 'span' and a redact that always throws, when a traced run ends, then
+        its result resolves, every span is ended and no content attribute is recorded
         """
         tracer = RecordingTracer()
 

@@ -4,13 +4,21 @@
 """The cases of run_handle_contract, each checked against wrappers that break its rule.
 
 Each case fails on the violation it names. These guard the contract suite itself; how a wrapper
-author uses it is in tests/usage/test_check_an_agent_wrapper_with_the_run_handle_contract.py. The
-reference file, newer than the spec pin, is ported at the next pin move (lugos-9tm.16).
+author uses it is in tests/usage/test_check_an_agent_wrapper_with_the_run_handle_contract.py.
 """
 
+import asyncio
 from collections.abc import AsyncGenerator, Callable
 
-from lugos.core import AbortSignal, Agent, AgentEvent, ModelPort, RunHandle, TextDelta
+from lugos.core import (
+    AbortSignal,
+    Agent,
+    AgentEvent,
+    ModelPort,
+    RunHandle,
+    RunResult,
+    TextDelta,
+)
 from lugos.testing import AgentWrapper, OfflineAsyncTestCase, WrappedAgent, run_handle_contract
 
 
@@ -110,6 +118,28 @@ def _deltas_dropped(agent: Agent, signal: AbortSignal | None, model: ModelPort |
     return RunHandle(events(), lambda: None)
 
 
+class _ResultOfARunThatNeverRan(RunHandle):
+    """Gives a result of its own: reading only `result` runs nothing."""
+
+    @property
+    def result(self) -> "asyncio.Future[RunResult]":
+        future: asyncio.Future[RunResult] = asyncio.get_running_loop().create_future()
+        future.set_result(RunResult(stop_reason="end"))
+        return future
+
+
+def _result_never_ran(
+    agent: Agent, signal: AbortSignal | None, model: ModelPort | None
+) -> RunHandle:
+    inner = agent.run("Go", signal=signal, model=model)
+
+    async def events() -> AsyncGenerator[AgentEvent, None]:
+        async for event in inner:
+            yield event
+
+    return _ResultOfARunThatNeverRan(events(), lambda: None)
+
+
 class RunHandleCasesTest(OfflineAsyncTestCase):
     """Each case of run_handle_contract against a wrapper that breaks its rule."""
 
@@ -121,13 +151,14 @@ class RunHandleCasesTest(OfflineAsyncTestCase):
         self.assertEqual(await _failing(lambda agent: agent), [])
 
     async def test_planted(self) -> None:
-        """a wrapper that breaks the rule of a case fails that case"""
+        """a wrapper that breaks the rule of "%s" fails that case"""
         planted = [
             ("run_consumed", _consumed_twice),
             ("the caller's signal", _signal_dropped),
             ("run options", _options_dropped),
             ("breaking out before result", _break_not_aborting),
             ("yields the inner run", _deltas_dropped),
+            ("reading only result", _result_never_ran),
         ]
         for fragment, start in planted:
             with self.subTest(fragment):

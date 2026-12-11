@@ -53,9 +53,9 @@ class ClockStepsBackTest(OfflineTestCase):
     """The folds clamp each duration to 0 under a clock that steps back."""
 
     def test_a_clock_that_steps_back_gives_durations_of_0(self) -> None:
-        """Given a clock that steps back 100 ms at each event, when the span and metric folds
+        """given a clock that steps back 100 ms at each event, when the span and metric folds
         fold a run with chunks, a tool call and two model calls, then every duration they compute
-        is 0.
+        is 0
         """
         state = trace_state(content="none")
         fold = metric_fold()

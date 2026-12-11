@@ -64,11 +64,11 @@ class ToolNameCardinalityTest(OfflineAsyncTestCase):
     """Refused tool names are bounded in spans and metrics."""
 
     async def test_refused_names(self) -> None:
-        """Given a model that calls a, a tool b that the step did not offer and a made-up tool,
+        """given a model that calls a, a tool b that the step did not offer and a made-up tool,
         when the run is traced with a meter and content 'none', then the refused calls' spans
         are named execute_tool with gen_ai.tool.name _OTHER and their error code, their
         durations are labelled _OTHER, and no span or measurement holds the made-up name; with
-        content 'span' it is recorded as lugos.tool.requested_name.
+        content 'span' it is recorded as lugos.tool.requested_name
         """
         for content in ("none", "span"):
             tracer, meter = RecordingTracer(), RecordingMeter()
@@ -105,8 +105,8 @@ class ToolNameCardinalityTest(OfflineAsyncTestCase):
                 self.assertNotIn("secret_tool_9", recorded)
 
     async def test_random_names(self) -> None:
-        """Given 50 runs whose model calls a random made-up tool name, when they are traced
-        with a meter, then the tool spans have one name and the tool durations one label set.
+        """given 50 runs whose model calls a random made-up tool name, when they are traced
+        with a meter, then the tool spans have one name and the tool durations one label set
         """
         random = seeded_random(9)
         tracer, meter = RecordingTracer(), RecordingMeter()

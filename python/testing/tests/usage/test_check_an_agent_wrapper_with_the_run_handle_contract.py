@@ -6,8 +6,7 @@
 A wrapper takes an agent and returns an object that runs like one; its run handle must keep the
 protocol of every run: one consumer, `result` alone runs the run, closing the iteration early
 (`aclose()`) aborts it, and the caller's signal and options reach the inner run. `traced_agent`,
-`audited_agent` and `scored_agent` pass the same cases. The reference file, newer than the spec
-pin, is ported at the next pin move (lugos-9tm.16).
+`audited_agent` and `scored_agent` pass the same cases.
 """
 
 from collections.abc import AsyncGenerator, Sequence
@@ -78,26 +77,80 @@ async def failing(cases: Sequence[ContractCase]) -> list[str]:
     return failed
 
 
-class CheckAnAgentWrapperTest(OfflineAsyncTestCase):
-    """Check an agent wrapper with the run-handle contract."""
+STARTED: list[str] = []
 
-    async def test_each_case_as_a_test(self) -> None:
-        """given a wrapper that counts runs, when each contract case is registered as a test,
-        then each passes
-        """
-        started: list[str] = []
 
-        def counted(agent: Agent) -> WrappedAgent:
-            return Counted(agent, started)
+def counted(agent: Agent) -> WrappedAgent:
+    """Count the runs each agent starts, in `STARTED`."""
+    return Counted(agent, STARTED)
 
+
+class EachCaseAsATest(OfflineAsyncTestCase):
+    """given a wrapper that counts runs, when each contract case is registered as a test, then
+    each passes
+    """
+
+    async def run_case(self, prefix: str) -> None:
+        """Run the case whose name starts with `prefix` against the counting wrapper."""
+        named = [case for case in run_handle_contract(counted) if case.name.startswith(prefix)]
+        self.assertEqual(len(named), 1, prefix)
+        await named[0].run()
+
+    async def test_all(self) -> None:
+        """it(name, run)"""
         for case in run_handle_contract(counted):
             with self.subTest(case.name):
                 await case.run()
-        self.assertIn("contract", started)
+
+    async def test_result_only(self) -> None:
+        """reading only result runs the run and gives the inner run's result"""
+        await self.run_case("reading only result")
+
+    async def test_events(self) -> None:
+        """iterating yields the inner run's events unchanged, then result gives its result"""
+        await self.run_case("iterating yields")
+
+    async def test_consumed(self) -> None:
+        """a second iteration, or one after result was read, throws LugosError run_consumed"""
+        await self.run_case("a second iteration")
+
+    async def test_result_while_iterating(self) -> None:
+        """result read while iterating resolves once the iteration ends, every event to the
+        iterator
+        """
+        await self.run_case("result read while iterating")
+
+    async def test_break_before(self) -> None:
+        """breaking out before result is read aborts the model call, and the run ends aborted"""
+        await self.run_case("breaking out before")
+
+    async def test_break_after(self) -> None:
+        """breaking out after result was read leaves the run to end, and result gives its end"""
+        await self.run_case("breaking out after")
+
+    async def test_caller_signal(self) -> None:
+        """the caller's signal reaches the model call: aborting it ends the run aborted"""
+        await self.run_case("the caller's signal")
+
+    async def test_options(self) -> None:
+        """run options reach the inner run: a per-run model replaces the agent model"""
+        await self.run_case("run options")
+
+
+class CheckAnAgentWrapperTest(OfflineAsyncTestCase):
+    """check an agent wrapper with the run-handle contract."""
+
+    async def test_counted(self) -> None:
+        """given a wrapper that hands back the inner handle, when the contract runs, then every
+        case passes and the wrapper counted its runs
+        """
+        STARTED.clear()
+        self.assertEqual(await failing(run_handle_contract(counted)), [])
+        self.assertIn("contract", STARTED)
 
     async def test_broken_wrapper(self) -> None:
         """given a wrapper that re-yields the events through a generator of its own, when the
-        contract runs, then the case it breaks fails with the rule it names
+        contract runs, then the cases it breaks fail with the rule they name
         """
 
         def logged(agent: Agent) -> WrappedAgent:
