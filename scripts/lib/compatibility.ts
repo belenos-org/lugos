@@ -15,7 +15,8 @@ export type LanguageStatus = {
   readonly registry: string
   /** The pin a published release follows, when `version` is published; else the current pin. */
   readonly follows?: string
-  readonly ported: number
+  /** The entries ported and the total; `null` for a published release the tree has moved past. */
+  readonly ported: number | null
   readonly total: number
   readonly divergences: readonly string[]
 }
@@ -112,9 +113,10 @@ export function compatibilityMarkdown(
   ports: readonly LanguageStatus[],
   corpus: readonly CorpusRelease[] = [],
 ): string {
-  const rows = ports.map(
-    (port) =>
-      `| ${port.language} | ${port.version} | ${port.registry} | \`${port.follows ?? pin}\` | ${port.ported} of ${port.total} | ${port.divergences.length === 0 ? 'none' : port.divergences.join(', ')} |`,
+  const rows = ports.map((port) =>
+    port.ported === null
+      ? `| ${port.language} | ${port.version} | ${port.registry} | \`${port.follows ?? pin}\` | — | — |`
+      : `| ${port.language} | ${port.version} | ${port.registry} | \`${port.follows ?? pin}\` | ${port.ported} of ${port.total} | ${port.divergences.length === 0 ? 'none' : port.divergences.join(', ')} |`,
   )
   return `# Compatibility across languages
 
@@ -127,8 +129,8 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 | TypeScript (reference) | ${reference} | npm | itself | — | — |
 ${rows.join('\n')}
 
-- **Version** is the version in the repository; a release on the registry carries the same number.
-- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): \`${pin}\`). The entries ported and the divergences are the repository's.
+- **Version** is the version in the repository. A pre-release number (\`0.2.0-dev\`, \`0.2.0.dev0\`) is on no registry: right after a release the repository moves to the next version's pre-release, the release commit drops the suffix, and the row of the release it moved past keeps that release's pin ([versioning](versioning.md#python-and-rust)).
+- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): \`${pin}\`). The entries ported and the divergences are the repository's; a published release the repository has moved past keeps its row with its pin, and its counts are in its language's changelog ([Python](../python/CHANGELOG.md), [Rust](../rust/CHANGELOG.md)).
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).
 - **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the \`interop\` stage tests it at every commit.${corpus.length === 0 ? ' ' : ''}${dataPromise(corpus)}
 ${MEDIA_PROMISE}
@@ -161,10 +163,13 @@ export async function readCompatibility(root: string): Promise<string> {
     const follows = RELEASES.find(
       (release) => release.name === language && release.version === version,
     )?.pin
+    const published = RELEASES.some(
+      (release) => release.name === language && release.version === version,
+    )
     return {
       language,
       version,
-      registry,
+      registry: published ? registry : `none yet (${registry} at release)`,
       ...(follows ? { follows } : {}),
       ported: rows.reduce((sum, row) => sum + row.ported, 0),
       total: rows
@@ -184,10 +189,28 @@ export async function readCompatibility(root: string): Promise<string> {
       ? []
       : [{ name: release.name, version: release.version, sealed: entry.sealed }]
   })
+  // A published release the tree has moved past (to the next pre-release) keeps a row of its own.
+  const passed = (name: string, registry: string, version: string): LanguageStatus[] =>
+    RELEASES.filter((release) => release.name === name && release.version !== version).map(
+      (release) => ({
+        language: name,
+        version: release.version,
+        registry,
+        ...(release.pin === null ? {} : { follows: release.pin }),
+        ported: null,
+        total: 0,
+        divergences: [],
+      }),
+    )
   return compatibilityMarkdown(
     pin,
     reference,
-    [await port('Python', 'PyPI', python), await port('Rust', 'crates.io', rust)],
+    [
+      ...passed('Python', 'PyPI', python),
+      await port('Python', 'PyPI', python),
+      ...passed('Rust', 'crates.io', rust),
+      await port('Rust', 'crates.io', rust),
+    ],
     corpus,
   )
 }

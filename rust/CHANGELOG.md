@@ -1,0 +1,18 @@
+# Changelog: lugos in Rust
+
+The `lugos-*` crates on crates.io share one version, through `[workspace.package]` ([versioning](../docs/versioning.md#python-and-rust)). Each section names the conformance pin the version follows and its parity counts, as [ADR 0023](../docs/decisions/0023-multi-language-release-policy.md) §2 asks; between releases the repository carries the next version's pre-release, which is not on crates.io. Each crate's README lists what breaks since the last release; `cargo semver-checks` runs against it before a release ([releasing](../docs/releasing.md#rust-cratesio)).
+
+## Unreleased (next: 0.2.0)
+
+The repository still numbers the crates 0.1.1, although its code is ahead of the registry's 0.1.1: the move to `0.2.0-dev` waits for the maintainer's leave to amend `scripts/test/sbom-ports.test.ts`, which the pin record covers, so that it reads the Python version from the manifests and accepts a pre-release workspace version (`lugos-9tm.12`).
+
+Follows the reference at `e05aa52f`; 878 of 916 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-7, D-10, D-34, D-35, D-36, D-49 and D-53 ([compatibility](../docs/compatibility.md)).
+
+- **Added: the protocol ports** (milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md)): `lugos-mcp` and `lugos-a2a`, installed from the repository until they reach crates.io; take every lugos crate from that one source ([install](README.md#install)).
+- **Added: images, files and tool content** (milestone M21, [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)): `RunInput` with image and file parts, `tool_content`, `is_tool_content`, `request_byte_length_with` and `CompactionOptions::media_tokens`. Rust 0.1.1 refuses a record that holds them.
+- **Changed:** `HttpTransport`, `HttpRequest` and `HttpResponse` move to `lugos-core`, and `lugos-provider-http` re-exports them under the same names, so one transport serves the provider and the MCP and A2A clients.
+- **Changed, breaking:** `Agent::run` and the wrappers' `run` (`AuditedAgent`, `TracedAgent`, `ScoredAgent`, `Traceable`) take `impl Into<RunInput>`; `RunCase::input` is a `RunInput` and `RunCase` no longer implements `Default`; `ToolResult` gains `content`; `SettledOutcome` and `ToolResultKind` are `#[non_exhaustive]` and grow. The crate READMEs list each change.
+
+## 0.1.1 (9 December 2026)
+
+Follows the reference at `a912c290`; 796 of 831 reference entries ported (the parity map of `c91c9dde`, the commit it was published from). The eleven crates of waves 1 to 3 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, `lugos-context`, `lugos-models`, `lugos-governance`), each with its SBOM. It replaces 0.1.0, yanked the same day: it required a serde version that was itself yanked.

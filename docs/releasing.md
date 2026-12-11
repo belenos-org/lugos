@@ -16,7 +16,9 @@ ADR 0023 sets one checklist for npm, PyPI and crates.io. Each language keeps its
 6. After the upload, the release is checked in an empty project with the registry's own installer.
 7. A broken release is yanked or deprecated and fixed forward with a new version; a published version is never replaced.
 8. `docs/context/decisions.md` records the release, its pin and anything that went wrong.
-9. The release joins the data corpus (ADR 0023, Q5): add it to `RELEASES` in `scripts/lib/corpus.ts` with the pin its artifacts declare (`docs/compatibility.md` shows that pin for the release after later pin moves), run `scripts/corpus-write.ts` for it as its header shows (with the network: it installs the release from the registry), then `bun scripts/compatibility.ts --write`, and commit `conformance/corpus/<release>/` once `scripts/ci-local.sh all` prints `0`.
+9. Before any upload, the release-mode preflight passes for the language: `git tag --list | podman run -i --rm -v "$PWD:/app:Z" -w /app "$BUN_IMAGE" bun scripts/release-preflight.ts <typescript|python|rust>`, with the network (`BUN_IMAGE` as in [1. Version](#1-version)). It refuses a pre-release number, a version `RELEASES` records or a git tag holds (`v<version>`, `python-v<version>`, `rust-v<version>`), pending changesets for TypeScript, and a version that npm, PyPI or crates.io already lists for any package of the release, which it reads without credentials (`scripts/lib/release-preflight.ts`). It runs only here, never in `scripts/ci-local.sh`: its tests use fixtures.
+10. Right after a Python or Rust release, the tree moves to the next version's pre-release (Python `0.3.0.dev0`, Rust `0.3.0-dev` after 0.2.0) and its changelog opens a section for it ([versioning](versioning.md#python-and-rust)), so that the number of a published release never names changed code; `scripts/test/release-truth.test.ts` fails while the tree carries a version `RELEASES` records.
+11. The release joins the data corpus (ADR 0023, Q5): add it to `RELEASES` in `scripts/lib/corpus.ts` with the pin its artifacts declare (`docs/compatibility.md` shows that pin for the release after later pin moves), run `scripts/corpus-write.ts` for it as its header shows (with the network: it installs the release from the registry), then `bun scripts/compatibility.ts --write`, and commit `conformance/corpus/<release>/` once `scripts/ci-local.sh all` prints `0`.
 
 ## Before you start
 
@@ -51,6 +53,12 @@ The lockfile records each workspace's version, so refresh it in the pinned Bun i
 ```sh
 BUN_IMAGE=$(grep '^BUN_IMAGE=' scripts/ci-local.sh | cut -d"'" -f2)
 podman run --rm -v "$PWD:/app:Z" -w /app "$BUN_IMAGE" bun install
+```
+
+Then run the preflight, which refuses a version already tagged, recorded or on npm, or changesets still pending:
+
+```sh
+git tag --list | podman run -i --rm -v "$PWD:/app:Z" -w /app "$BUN_IMAGE" bun scripts/release-preflight.ts typescript
 ```
 
 Commit the versions, changelogs and lockfile with `git commit -s`.
@@ -111,7 +119,7 @@ The Python distributions (`lugos-<name>`, under `python/`) that [the rule](#whic
 The rule gives 15 of the 15 Python distributions, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-a2ui`, `lugos-ag-ui`, `lugos-mcp`, `lugos-a2a`. None is held back.
 <!-- /release-set:python-list -->
 
-1. **Version.** Raise `version` in every `python/*/pyproject.toml`, and the bounds of their `lugos-*` requirements when the minor version changes (`>=0.2.0,<0.3`). Refresh `python/uv.lock` in the uv image (`uv lock --project python`, with the network), run `scripts/ci-local.sh all` (it must print `0`) and commit with `git commit -s`.
+1. **Version.** Set `version` in every `python/*/pyproject.toml` to the release's, dropping the pre-release suffix (`0.2.0.dev0` becomes `0.2.0`), and the floor of every `lugos-*` requirement to that version (`>=0.2.0,<0.3`; `scripts/lib/py-metadata.ts` refuses any other floor). Date the version's section of [python/CHANGELOG.md](../python/CHANGELOG.md), which names the pin and the parity counts. Refresh `python/uv.lock` in the uv image (`uv lock --project python`, with the network), run the preflight (`… bun scripts/release-preflight.ts python`, checklist item 9), run `scripts/ci-local.sh all` (it must print `0`) and commit with `git commit -s`.
 2. **Build and check** the distributions of the list, one `uv build --package` each (it takes one name), in the uv image that `UV311_IMAGE` names in `scripts/ci-local.sh`:
 
    <!-- release-set:python-build -->
@@ -153,7 +161,7 @@ The rule gives 15 of the 15 Python distributions, in publication order: `lugos-c
    <!-- /release-set:python-publish -->
 
    `--check-url` skips the files already on PyPI, so a publish that stopped halfway is run again as it is. PyPI limits how many new projects an account creates per hour (`429 Too many new projects created`): a new distribution may have to wait; files added to an existing project are not limited.
-4. **After publishing**, check each page (`https://pypi.org/project/lugos-core/`), install `lugos-core` and `lugos-testing` in an empty virtual environment and run the root README's Python quickstart, then record the release in `docs/context/decisions.md`.
+4. **After publishing**, check each page (`https://pypi.org/project/lugos-core/`), install `lugos-core` and `lugos-testing` in an empty virtual environment and run the root README's Python quickstart, then record the release in `docs/context/decisions.md`, tag it `python-v<version>`, and move the tree to the next pre-release (checklist item 10): `version = "0.3.0.dev0"` and floors `>=0.3.0.dev0,<0.4`, with a new changelog section.
 
 ## Rust (crates.io)
 
@@ -163,7 +171,7 @@ The crates (`lugos-<name>`, under `rust/`) that [the rule](#which-python-and-rus
 The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`. None is held back.
 <!-- /release-set:rust-list -->
 
-1. **Version.** Raise `version` in `[workspace.package]` of `rust/Cargo.toml`, and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml`. Run `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
+1. **Version.** Set `version` in `[workspace.package]` of `rust/Cargo.toml` to the release's, dropping the pre-release suffix (`0.2.0-dev` becomes `0.2.0`), and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml` likewise; date the version's section of [rust/CHANGELOG.md](../rust/CHANGELOG.md). Run the preflight (`… bun scripts/release-preflight.ts rust`, checklist item 9) and `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
 2. **Dry run**, in the stable image with the network. `cargo publish --workspace` orders the crates by their dependencies and checks each one against the others; an `--exclude` leaves out each crate the rule holds back. Each crate's SBOM is git-ignored but packaged, so cargo counts it as an uncommitted change. `--allow-dirty` lets it through, after `git status` has shown that `rust/` holds no other change:
 
    <!-- release-set:rust-dry-run -->
@@ -174,6 +182,13 @@ The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-t
      -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty --dry-run
    ```
    <!-- /release-set:rust-dry-run -->
+
+   Then check the public API against the last release with `cargo-semver-checks`, which reads the baseline from crates.io: a breaking change needs a new minor version before 1.0 (a new major after), and the crate READMEs and the changelog must list it. The tool is installed into a cache folder of its own with its own lockfile, so it enters neither `rust/Cargo.lock` nor the images; record its version in the release's decisions row. Leave out each crate the last release did not publish, which has no baseline (after 0.1.1: `lugos-mcp` and `lugos-a2a`):
+
+   ```sh
+   podman run --rm -e CARGO_HOME=/app/.cache/semver-checks -e CARGO_TARGET_DIR=/app/.cache/semver-target -v "$PWD:/app:Z" -w /app/rust "$RUST_IMAGE" \
+     sh -c 'cargo install --locked cargo-semver-checks && cargo semver-checks --workspace --exclude lugos-mcp --exclude lugos-a2a --baseline-version 0.1.1'
+   ```
 
 3. **Publish.** The token is a crates.io API token with the scopes `publish-new`, `publish-update` and `yank` (to withdraw a broken release), restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:
 
@@ -187,4 +202,4 @@ The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-t
    <!-- /release-set:rust-publish -->
 
    A published version can be yanked, never replaced. A run that stops halfway is resumed by publishing the remaining crates in the printed order, with `-p <crate>` for each. crates.io limits how many new crates an account creates in a burst, so a new crate may have to wait.
-4. **After publishing**, check `https://crates.io/api/v1/crates/lugos-core` for each crate (200). Run `cargo add lugos-core lugos-testing` in an empty project and build the root README's Rust quickstart. Then update the version that `README.md`, `rust/README.md`, `rust/AGENTS.md` and each crate README's status line give, and drop their note that the code is ahead of it (`scripts/test/rust-readme-status.test.ts` checks them against `RELEASES`, step 9 of the checklist), and record the release in `docs/context/decisions.md`.
+4. **After publishing**, check `https://crates.io/api/v1/crates/lugos-core` for each crate (200). Run `cargo add lugos-core lugos-testing` in an empty project and build the root README's Rust quickstart. Then update the version that `README.md`, `rust/README.md`, `rust/AGENTS.md` and each crate README's status line give, and drop their note that the code is ahead of it (`scripts/test/rust-readme-status.test.ts` checks them against `RELEASES`, item 11 of the checklist), and record the release in `docs/context/decisions.md`. Tag it `rust-v<version>` and move the tree to the next pre-release (checklist item 10): `version = "0.3.0-dev"` in `[workspace.package]` and in every `lugos-*` requirement, with a new changelog section.
