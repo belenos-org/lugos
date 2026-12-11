@@ -30,6 +30,10 @@ export type Transport = {
   readonly maxRetries: number
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>
   readonly random: () => number
+  /** The longest wait for the response headers of an attempt, in ms; none when undefined. */
+  readonly timeoutMs?: number
+  /** The longest gap between two chunks of a streamed body, in ms; none when undefined. */
+  readonly idleTimeoutMs?: number
 }
 
 /** Waits `ms` milliseconds, or rejects with `signal.reason` as soon as the signal aborts. */
@@ -49,6 +53,45 @@ export function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
     }, ms)
     signal.addEventListener('abort', onAbort, { once: true })
   })
+}
+
+export const TIMED_OUT: unique symbol = Symbol('timed out')
+
+/**
+ * Runs `work`, bounded by `ms` measured with the transport's `sleep`; no bound when `ms` is
+ * undefined. Resolves to `TIMED_OUT` once the wait ends first, after aborting the signal `work`
+ * received, which also follows `signal`. The wait is ended as soon as `work` settles.
+ */
+export async function within<T>(
+  transport: Transport,
+  ms: number | undefined,
+  signal: AbortSignal,
+  work: (signal: AbortSignal) => Promise<T>,
+): Promise<T | typeof TIMED_OUT> {
+  if (ms === undefined) return work(signal)
+  const timer = new AbortController()
+  const deadline = new AbortController()
+  const expired = transport.sleep(ms, timer.signal).then(
+    (): typeof TIMED_OUT => TIMED_OUT,
+    // A wait ended by its signal never wins the race.
+    () => new Promise<never>(() => {}),
+  )
+  const working = work(AbortSignal.any([signal, deadline.signal]))
+  try {
+    const outcome = await Promise.race([working, expired])
+    if (outcome === TIMED_OUT) {
+      working.catch(() => undefined)
+      deadline.abort(new Error(`Timed out after ${ms} ms`))
+    }
+    return outcome
+  } finally {
+    timer.abort()
+  }
+}
+
+/** A ProviderError of status 0 for a time limit: retryable, as a network error is. */
+export function timedOut(message: string): ProviderError {
+  return new ProviderError({ status: 0, message: `Timed out: ${message}` })
 }
 
 type Attempted = { readonly failure: ProviderError; readonly retryAfter: string | null }
@@ -72,7 +115,12 @@ async function attempt(
     const url = `${transport.baseURL}${path}${transport.query}`
     // No redirect: it would carry the body and the Authorization header to another origin.
     // `manual`, not `error`, which Workers refuse before the 2026-12-22 compatibility date.
-    response = await send(url, { method: 'POST', headers, body, signal, redirect: 'manual' })
+    const sent = await within(transport, transport.timeoutMs, signal, (bounded) =>
+      send(url, { method: 'POST', headers, body, signal: bounded, redirect: 'manual' }),
+    )
+    const late = `no response within ${transport.timeoutMs} ms`
+    if (sent === TIMED_OUT) return { failure: timedOut(late), retryAfter: null }
+    response = sent
   } catch (cause) {
     signal.throwIfAborted()
     const message = cause instanceof Error ? cause.message : String(cause)

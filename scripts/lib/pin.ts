@@ -46,7 +46,10 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * window", `lugos-t72`), and the Rust README test, whose install line became the crates.io
  * name after the first upload, with the Rust SBOM test, which reads the workspace version that
  * 0.1.1 raised (9 Dec, "Maintainer: crates.io 0.1.1 with semver bounds, README
- * window, yank of 0.1.0", `lugos-6g4`).
+ * window, yank of 0.1.0", `lugos-6g4`), and the review follow-ups of 11 December: the opt-in
+ * model-call time limits of provider-http, its snapshot and usage test (`lugos-9tm.8`), with the
+ * M21 and M22 evidence tests, which then accept an entry this map allows as FR-PRO0 does
+ * (`lugos-9tm.1`) (11 Dec, "Maintainer: lugos-9tm reference window").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -88,6 +91,14 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m13-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
   'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
   'scripts/test/size.test.ts': 'Maintainer: lugos-t72 reference window',
+  'api/provider-http.d.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/provider-http/src/transport/http.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/provider-http/src/transport/provider.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/provider-http/src/transport/sse.ts': 'Maintainer: lugos-9tm reference window',
+  'packages/provider-http/test/usage/bound-a-model-call-in-time.test.ts':
+    'Maintainer: lugos-9tm reference window',
+  'scripts/test/m21-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/m22-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

@@ -115,7 +115,7 @@ const { stopReason } = await agent.run('Hi', { signal: AbortSignal.timeout(50) }
 console.log(stopReason) // 'aborted'
 ```
 
-The deadline bounds the whole run, every model call and tool call in it included: a model call waiting on a silent endpoint ends with it.
+A deadline bounds the whole run. To bound each model call instead, and retry the one that went silent, set `timeoutMs` and `idleTimeoutMs` on `httpProvider` (`@lugos/provider-http`, "Time limits").
 
 ## Images and files
 

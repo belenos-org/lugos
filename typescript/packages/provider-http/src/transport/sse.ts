@@ -6,17 +6,27 @@ import type { ModelStreamPart } from '@lugos/core'
 import { createParser } from 'eventsource-parser'
 import { ProviderError } from '../mapping/errors.ts'
 import type { ModelBody } from './credentials.ts'
-import { post, type Transport } from './http.ts'
+import { post, TIMED_OUT, type Transport, timedOut, within } from './http.ts'
 
-/** The `data` field of each server-sent event of `body`, in order. */
-async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+/**
+ * The `data` field of each server-sent event of `body`, in order. With `idleTimeoutMs`, a read
+ * that waits longer throws a retryable ProviderError of status 0, and the body is cancelled.
+ */
+async function* events(
+  body: ReadableStream<Uint8Array>,
+  transport: Transport,
+  signal: AbortSignal,
+): AsyncGenerator<string> {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   const queue: string[] = []
   const parser = createParser({ onEvent: (event) => queue.push(event.data) })
+  const idle = transport.idleTimeoutMs
   try {
     for (;;) {
-      const { done, value } = await reader.read()
+      const read = await within(transport, idle, signal, () => reader.read())
+      if (read === TIMED_OUT) throw timedOut(`no data for ${idle} ms`)
+      const { done, value } = read
       if (done) break
       parser.feed(decoder.decode(value, { stream: true }))
       yield* queue.splice(0)
@@ -72,7 +82,7 @@ export async function* streamParts<State>(
   let state = fold.initial
   try {
     if (response.body !== null) {
-      for await (const data of events(response.body)) {
+      for await (const data of events(response.body, transport, signal)) {
         const step = fold.read(state, data, response.status)
         state = step.state
         for (const part of step.parts) {
@@ -85,8 +95,11 @@ export async function* streamParts<State>(
     }
   } catch (cause) {
     signal.throwIfAborted()
+    // A time limit's ProviderError is the failure itself; anything else failed the read.
     const message = cause instanceof Error ? cause.message : String(cause)
-    yield { type: 'error', error: new ProviderError({ status: 0, message, cause }) }
+    const error =
+      cause instanceof ProviderError ? cause : new ProviderError({ status: 0, message, cause })
+    yield { type: 'error', error }
     return
   }
   for (const part of fold.end(state)) {

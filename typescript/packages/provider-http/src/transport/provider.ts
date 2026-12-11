@@ -31,8 +31,23 @@ export type HttpProviderConfig = ModelOptions & {
   readonly fetch?: Fetch
   /** Retries after a network error, 408, 409, 429 or 5xx, unless the error is not `retryable`. Default 2. */
   readonly maxRetries?: number
-  /** Waits before a retry and rejects with `signal.reason` on abort. Default: a timer. */
+  /**
+   * Waits before a retry, and measures `timeoutMs` and `idleTimeoutMs`; it rejects with
+   * `signal.reason` on abort. Default: a timer.
+   */
   readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>
+  /**
+   * The longest wait, in ms, for the response headers of each attempt; then the attempt fails as
+   * a retryable ProviderError of status 0, and is retried like a network error. Default: none,
+   * a request waits until its signal aborts.
+   */
+  readonly timeoutMs?: number
+  /**
+   * The longest gap, in ms, between two chunks of a model call's streamed reply; then the model
+   * call ends with a retryable ProviderError of status 0, after the parts already read. Default:
+   * none.
+   */
+  readonly idleTimeoutMs?: number
   /** A number in [0, 1) for retry jitter. Default `Math.random`. */
   readonly random?: () => number
   /** The chat request field that carries `maxOutputTokens`. Default `'max_tokens'`; `responses` always sends `max_output_tokens`. */
@@ -96,6 +111,15 @@ function credentialsOf(where: string, options: CredentialOptions | undefined): C
   return { ...(apiKey && { apiKey }), ...(headers && { headers }) }
 }
 
+/** A time limit: undefined, or a positive number of milliseconds. */
+function limitOf(option: string, value: unknown): number | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'number' || !(value > 0) || !Number.isFinite(value)) {
+    throw new LugosConfigError(`httpProvider: ${option} must be a positive number of milliseconds`)
+  }
+  return value
+}
+
 function idOf(modelId: string): string {
   if (modelId === '') throw new LugosConfigError('httpProvider: modelId must not be empty')
   return modelId
@@ -113,6 +137,8 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
       "httpProvider: maxTokensField must be 'max_tokens' or 'max_completion_tokens'",
     )
   }
+  const timeoutMs = limitOf('timeoutMs', config.timeoutMs)
+  const idleTimeoutMs = limitOf('idleTimeoutMs', config.idleTimeoutMs)
   const transport: Transport = {
     ...baseURLOf(config.baseURL),
     credentials: [credentialsOf('httpProvider', config)],
@@ -121,6 +147,8 @@ export function httpProvider(config: HttpProviderConfig): HttpProvider {
     maxRetries,
     sleep: config.sleep ?? abortableSleep,
     random: config.random ?? Math.random,
+    ...(timeoutMs !== undefined && { timeoutMs }),
+    ...(idleTimeoutMs !== undefined && { idleTimeoutMs }),
   }
   /** The transport of one model: the provider's, with that model's credentials applied last. */
   const scoped = (credentials: CredentialOptions | undefined): Transport =>

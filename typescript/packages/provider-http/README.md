@@ -4,7 +4,7 @@
 
 **Guide:** [Connecting a model endpoint](https://github.com/belenos-org/lugos/blob/main/docs/guides/provider-http.md), a task-oriented walk-through with a complete program.
 
-**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, add body fields, use a provider prompt cache, send a tool image through a chat endpoint, embed texts, transcribe audio), which you can copy.
+**Usage tests:** [`test/usage/`](https://github.com/belenos-org/lugos/tree/main/typescript/packages/provider-http/test/usage), one complete, offline program per task (connect an agent to a chat, Open Responses or Messages endpoint, supply credentials, handle failures and retries, branch on why a model call failed, cancel a model call, bound a model call in time, add body fields, use a provider prompt cache, send a tool image through a chat endpoint, embed texts, transcribe audio), which you can copy.
 
 ## Purpose
 
@@ -214,7 +214,7 @@ export const outputOnly: Middleware = {
 
 ## Time limits
 
-lugos sets no time limit ([ADR 0022](../../../docs/decisions/0022-rust-http-transport.md), amended on 11 December 2026): `fetch` waits for a silent endpoint until the request's signal aborts, and the platform's own limits, if any, apply. Bound a run with its signal:
+lugos sets no time limit by default ([ADR 0022](../../../docs/decisions/0022-rust-http-transport.md), amended on 11 December 2026): a model call waits for a silent endpoint until its signal aborts. Bound a run with its signal, and opt in to two limits per attempt:
 
 ```ts
 import { defineAgent } from '@lugos/core'
@@ -222,12 +222,15 @@ import { httpProvider } from '@lugos/provider-http'
 
 declare function readSecret(name: string): string // your secret store, read at each request
 
+const provider = httpProvider({
+  baseURL: 'https://inference.example.com/v1',
+  apiKey: () => readSecret('INFERENCE_API_KEY'),
+  timeoutMs: 30_000, // the longest wait for the response headers of each attempt
+  idleTimeoutMs: 15_000, // the longest gap between two chunks of a streamed reply
+})
 const agent = defineAgent({
   name: 'assistant',
-  model: httpProvider({
-    baseURL: 'https://inference.example.com/v1',
-    apiKey: () => readSecret('INFERENCE_API_KEY'),
-  }).chat('my-chat-model'),
+  model: provider.chat('my-chat-model'),
   budget: { maxSteps: 4 },
 })
 
@@ -235,14 +238,17 @@ const agent = defineAgent({
 const result = await agent.run('Say hello.', { signal: AbortSignal.timeout(120_000) }).result
 ```
 
-The signal reaches every model call of the run, its retries and their waits: the model call in progress rejects with the signal's reason, as [Behaviour of `chat(modelId).stream(request)`](#api-surface) says, and the interrupted model call is still charged.
+- `timeoutMs` bounds each attempt of every request (model calls, `embed`, `transcribe`) until its response headers arrive. A silent attempt fails as a `ProviderError` `provider_error` of status 0, `retryable`, with the message `Timed out: no response within <ms> ms`, and is retried like a network error, up to `maxRetries`.
+- `idleTimeoutMs` bounds each wait for the next chunk of a model call's streamed reply, the first one included. The model call then ends with an `error` part holding a `ProviderError` of status 0, `retryable`, with the message `Timed out: no data for <ms> ms`, after the parts already read; the body is cancelled. A reply that has started is not retried.
+- Both are measured with the provider's `sleep(ms, signal)`, so a test can drive them without a clock; the wait is ended through its signal as soon as the response or the chunk arrives.
+- The run's signal remains the only bound on the whole run: a run of many steps, or a tool that never returns, is ended by `AbortSignal.timeout(ms)` or your own `AbortController`.
 
 ## API surface
 
 | Export | Kind | Description |
 |---|---|---|
-| `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL` or with one holding a fragment, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name` or a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`. Performs no I/O. |
-| `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request; every request passes `redirect: 'manual'`, so a redirect fails after one request with a `ProviderError` `provider_error` of its 3xx status, or 0 for a browser's opaque redirect, never retried: give `baseURL` the endpoint's final URL), `maxRetries?` (default 2), `sleep?(ms, signal)` and `random?()` (retry timing, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
+| `httpProvider(config)` | function | Returns an `HttpProvider`. Throws `LugosConfigError` without an absolute `baseURL` or with one holding a fragment, with an `apiKey` that is not a function, `headers` that are neither an object nor a function, an invalid `maxRetries`, an empty `name`, a `maxTokensField` other than `'max_tokens'` and `'max_completion_tokens'`, or a `timeoutMs` or `idleTimeoutMs` that is not a positive number. Performs no I/O. |
+| `HttpProviderConfig` | type | `baseURL` (required; its query, such as `?api-version=…`, is kept after each path), `body?` (see [Body fields](#body-fields-and-caller-identity)), `apiKey?` and `headers?` (the `CredentialOptions` of every model, see [Authentication](#authentication)), `name?` (id prefix, default `openai-compatible`), `fetch?` (default: `globalThis.fetch`, read at each request; every request passes `redirect: 'manual'`, so a redirect fails after one request with a `ProviderError` `provider_error` of its 3xx status, or 0 for a browser's opaque redirect, never retried: give `baseURL` the endpoint's final URL), `maxRetries?` (default 2), `timeoutMs?` and `idleTimeoutMs?` (opt-in time limits, none by default, see [Time limits](#time-limits)), `sleep?(ms, signal)` and `random?()` (retry timing and the time limits' measure, injectable for tests), `maxTokensField?` (the chat request field that carries `maxOutputTokens`: `'max_tokens'`, the default, or `'max_completion_tokens'` for endpoints that ignore `max_tokens`). |
 | `HttpProvider` | type | `chat(modelId, options?)`, `responses(modelId, options?)` and `messages(modelId, { maxTokens, ...options })` return a `ModelPort`, `embedding(modelId, credentials?)` an `EmbeddingPort` and `transcription(modelId, credentials?)` a `TranscriptionPort`. `options` (`ModelOptions`) and `credentials` are applied after the provider's, for that model only. Each `id` is `<name>:<modelId>`. Each throws `LugosConfigError` for an empty `modelId`, credentials of the wrong type, or a static `body` (the provider's or the model's) that is not an object or sets a reserved field. |
 | `ModelOptions` | type | `CredentialOptions` and `body?: BodyOption`. |
 | `ResponsesOptions` | type | `ModelOptions` and `reasoningText?: boolean` (default `false`): keep a reasoning item's raw text and send it back, outside the 2026-04-24 schema (see the Open Responses section). |
