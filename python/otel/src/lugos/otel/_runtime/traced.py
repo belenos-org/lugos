@@ -164,26 +164,31 @@ class TracedAgent:
         measure = metric_fold()
 
         def apply(op: SpanOp) -> None:
+            # Each call to the caller's tracer is guarded: an exception drops that operation,
+            # never the run, and a span whose attributes or status failed still ends.
             if isinstance(op, StartOp):
                 parent = self._parent if op.key == "agent" else opened.get("agent")
-                opened[op.key] = self._tracer.start_span(
-                    op.name,
-                    parent=parent,
-                    kind=op.kind,
-                    attributes=op.attributes,
-                    start_time=op.at * 1_000_000,
-                )
+                try:
+                    opened[op.key] = self._tracer.start_span(
+                        op.name,
+                        parent=parent,
+                        kind=op.kind,
+                        attributes=op.attributes,
+                        start_time=op.at * 1_000_000,
+                    )
+                except Exception:
+                    pass
                 return
             span = opened.get(op.key)
             if span is None:
                 return
-            span.set_attributes(op.attributes)
+            _quietly(lambda: span.set_attributes(op.attributes))
             if isinstance(op, SetOp):
                 return
             if op.failed:
-                span.set_status("error")
-            span.end(op.at * 1_000_000)
+                _quietly(lambda: span.set_status("error"))
             del opened[op.key]
+            _quietly(lambda: span.end(op.at * 1_000_000))
 
         async for event in inner:
             now = self._clock.now()
@@ -196,8 +201,19 @@ class TracedAgent:
                 carrier.set(chat or opened.get("agent"))
             if record is not None:
                 for measurement in measure(event, now):
-                    record(measurement)
+                    try:
+                        record(measurement)
+                    except Exception:  # the caller's meter never breaks the run
+                        pass
             yield event
+
+
+def _quietly(call: Callable[[], None]) -> None:
+    """Run one call to the caller's tracer or meter; its exception stays out of the run."""
+    try:
+        call()
+    except Exception:
+        pass
 
 
 def _recorder(meter: Meter) -> Callable[[Measurement], None]:

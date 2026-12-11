@@ -155,7 +155,8 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
                 attributes[MODEL] = model[1]
             attributes["lugos.run.id"] = run_id
             if span and state.input is not None:
-                attributes["gen_ai.input.messages"] = [_user_message(state, state.input)]
+                given = state.input
+                _put(attributes, "gen_ai.input.messages", lambda: [_user_message(state, given)])
             return start(
                 replace(state, shared=shared, model=model or state.model),
                 "agent",
@@ -199,8 +200,12 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
         case ToolCalled(call=call):
             attributes = _tool(state, call.name, call.call_id)
             if span:
-                parsed = _redacted(state, _parsed(call.input), "tool.arguments")
-                attributes["gen_ai.tool.call.arguments"] = parsed
+                parsed = _parsed(call.input)
+                _put(
+                    attributes,
+                    "gen_ai.tool.call.arguments",
+                    lambda: _redacted(state, parsed, "tool.arguments"),
+                )
             return start(state, f"tool:{call.call_id}", f"execute_tool {call.name}", attributes)
         case ToolResultReported(result=result):
             # A resumed segment emits the result of a call whose `tool.call` an earlier one had.
@@ -209,14 +214,18 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
             if key not in state.open:
                 resumed = {**_tool(state, result.name, result.call_id), "lugos.resumed": True}
                 opened = start(state, key, f"execute_tool {result.name}", resumed)
-            attributes = {}
+            attributes: dict[str, JsonValue] = {}
             if result.kind == "error":
                 attributes[ERROR_TYPE] = code_of(result.output)
             elif result.kind == "denied":
                 attributes["lugos.tool.result"] = "denied"
             elif span:
-                output = _redacted(state, result.output, "tool.result")
-                attributes["gen_ai.tool.call.result"] = output
+                output = result.output
+                _put(
+                    attributes,
+                    "gen_ai.tool.call.result",
+                    lambda: _redacted(state, output, "tool.result"),
+                )
             ended, ops = _end(opened[0], key, attributes, result.kind == "error", now)
             return ended, [*opened[1], *ops]
         case Interrupted():
@@ -224,10 +233,14 @@ def spans(state: TraceState, event: AgentEvent, now: int) -> Step:
             interrupted = {"lugos.interrupted": True}
             return state, [SetOp(key=key, attributes=interrupted, at=now) for key in tools]
         case RunFinished(stop_reason=stop_reason, output=output):
-            attributes = {"lugos.stop_reason": stop_reason}
+            attributes: dict[str, JsonValue] = {"lugos.stop_reason": stop_reason}
             if span and output is not UNSET:
-                text = _redacted(state, output, "assistant")
-                attributes["gen_ai.output.messages"] = [_message("assistant", text)]
+                answer = output
+                _put(
+                    attributes,
+                    "gen_ai.output.messages",
+                    lambda: [_message("assistant", _redacted(state, answer, "assistant"))],
+                )
             return _end_all(state, attributes, None, now)
         case RunFailed(error=error):
             return _end_all(state, {}, error.code or error.name, now)
@@ -315,15 +328,34 @@ def _user_message(state: TraceState, input: RunInput) -> JsonValue:
     return {"role": "user", "parts": parts}
 
 
+class _UnredactableError(Exception):
+    """The caller's `redact` raised: the content it was given is not recorded."""
+
+
+def _put(attributes: dict[str, JsonValue], key: str, content: Callable[[], JsonValue]) -> None:
+    """Set the content attribute `key`, or leave it out when `redact` raised (fail closed)."""
+    try:
+        attributes[key] = content()
+    except _UnredactableError:
+        pass
+
+
 def _redacted(state: TraceState, value: JsonValue, where: RedactWhere) -> JsonValue:
-    """`value` with each string leaf passed to the caller's `redact`, keys kept."""
+    """`value` with each string leaf passed to the caller's `redact`, keys kept.
+
+    An exception of `redact` becomes `_UnredactableError`, so that the attribute is left out and the
+    run goes on: the caller's redaction never breaks the run it observes.
+    """
     redact = state.redact
     if redact is None:
         return value
 
     def walk(item: JsonValue) -> JsonValue:
         if isinstance(item, str):
-            return redact(item, where)
+            try:
+                return redact(item, where)
+            except Exception as error:
+                raise _UnredactableError from error
         if isinstance(item, list):
             return [walk(each) for each in item]
         if isinstance(item, dict):
