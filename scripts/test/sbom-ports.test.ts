@@ -62,6 +62,15 @@ const WORKSPACE_VERSION =
   /\[workspace\.package\]\nversion = "([^"]+)"/.exec(
     readFileSync(join(import.meta.dirname, '../../rust/Cargo.toml'), 'utf8'),
   )?.[1] ?? ''
+/**
+ * The version of the Python distributions, which move in lockstep, from lugos-core's manifest
+ * (amended on 11 Dec, decisions "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust
+ * testing tripwire": between releases the tree carries a pre-release, such as 0.2.0.dev0).
+ */
+const PYTHON_VERSION =
+  /^version = "([^"]+)"/m.exec(
+    readFileSync(join(import.meta.dirname, '../../python/core/pyproject.toml'), 'utf8'),
+  )?.[1] ?? ''
 
 describe('Python SBOMs, from python/uv.lock', () => {
   it('given uv.lock, when sbom.ts --python runs twice for lugos-governance, then both outputs are identical, timestamp-free, valid, and list lugos-core and lugos-hitl with their licence and graph', () => {
@@ -73,23 +82,25 @@ describe('Python SBOMs, from python/uv.lock', () => {
     expect(first.stdout).not.toMatch(/timestamp|serialNumber/)
 
     const bom: Bom = JSON.parse(first.stdout)
+    const v = PYTHON_VERSION
+    expect(v).toMatch(/^\d+\.\d+\.\d+(\.dev\d+)?$/)
     expect(checkAgainst(excerpt, bom)).toEqual([])
     expect(bom.metadata.component).toMatchObject({
       name: 'lugos-governance',
-      version: '0.1.0',
-      purl: 'pkg:pypi/lugos-governance@0.1.0',
+      version: v,
+      purl: `pkg:pypi/lugos-governance@${v}`,
     })
     expect(bom.components.map((c) => [c.name, c.version, c.purl, licenceOf(c)])).toEqual([
-      ['lugos-core', '0.1.0', 'pkg:pypi/lugos-core@0.1.0', 'CECILL-C'],
-      ['lugos-hitl', '0.1.0', 'pkg:pypi/lugos-hitl@0.1.0', 'CECILL-C'],
+      ['lugos-core', v, `pkg:pypi/lugos-core@${v}`, 'CECILL-C'],
+      ['lugos-hitl', v, `pkg:pypi/lugos-hitl@${v}`, 'CECILL-C'],
     ])
     expect(bom.dependencies).toEqual([
       {
-        ref: 'pkg:pypi/lugos-governance@0.1.0',
-        dependsOn: ['pkg:pypi/lugos-core@0.1.0', 'pkg:pypi/lugos-hitl@0.1.0'],
+        ref: `pkg:pypi/lugos-governance@${v}`,
+        dependsOn: [`pkg:pypi/lugos-core@${v}`, `pkg:pypi/lugos-hitl@${v}`],
       },
-      { ref: 'pkg:pypi/lugos-core@0.1.0', dependsOn: [] },
-      { ref: 'pkg:pypi/lugos-hitl@0.1.0', dependsOn: ['pkg:pypi/lugos-core@0.1.0'] },
+      { ref: `pkg:pypi/lugos-core@${v}`, dependsOn: [] },
+      { ref: `pkg:pypi/lugos-hitl@${v}`, dependsOn: [`pkg:pypi/lugos-core@${v}`] },
     ])
   })
 
@@ -175,9 +186,11 @@ describe.skipIf(!existsSync(METADATA))('Rust SBOMs, from cargo metadata', () => 
 
     const bom: Bom = JSON.parse(first.stdout)
     // The workspace version, which the crates.io releases raise (amended on 9 Dec, decisions
-    // "Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0").
+    // "Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0"), a
+    // pre-release such as 0.2.0-dev between releases (amended on 11 Dec, decisions
+    // "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire").
     const v = WORKSPACE_VERSION
-    expect(v).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(v).toMatch(/^\d+\.\d+\.\d+(-dev)?$/)
     expect(checkAgainst(excerpt, bom)).toEqual([])
     expect(bom.metadata.component.purl).toBe(`pkg:cargo/lugos-governance@${v}`)
     expect(bom.metadata.properties).toEqual([{ name: 'lugos:closure', value: RUST_RESOLVE_NOTE }])

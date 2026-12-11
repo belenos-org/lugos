@@ -13,7 +13,7 @@ repository.workspace = true
 include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
 
 [dependencies]
-lugos-core = { path = "../core", version = "0.1.1" }
+lugos-core = { path = "../core", version = "0.2.0-dev" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 futures = { workspace = true }

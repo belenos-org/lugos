@@ -49,7 +49,10 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * window, yank of 0.1.0", `lugos-6g4`), and the reference fixes of the 11 December review's
  * follow-ups, each file the follow-up that changed it names in `conformance/unpinned.json`,
  * with the M21 and M22 evidence tests, which then accept an entry this map allows as FR-PRO0
- * does (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm`).
+ * does (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm`), and the SBOM test of
+ * the ports once more, which reads the Python version from `python/core/pyproject.toml` and
+ * accepts the pre-release the tree carries between releases (11 Dec, "Maintainer: lugos-9tm.12
+ * version window and lugos-9tm.18 Rust testing tripwire", `lugos-9tm.12`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -57,7 +60,7 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m18-evidence.test.ts': 'Maintainer: a window entry outside M18',
   'scripts/test/readme-languages.test.ts': 'Maintainer: PyPI package READMEs',
   'scripts/test/sbom-ports.test.ts':
-    'Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0',
+    'Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire',
   'scripts/test/readme-rust.test.ts':
     'Maintainer: crates.io 0.1.1 with semver bounds, README window, yank of 0.1.0',
   'api/ag-ui.d.ts': 'Maintainer: AG-UI release option A',

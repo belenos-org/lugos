@@ -158,6 +158,13 @@
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }
+    ],
+    "scripts/test/sbom-ports.test.ts": [
+      {
+        "task": "lugos-9tm.12",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing tripwire"
+      }
     ]
   }
 }

@@ -8,7 +8,7 @@ build-backend = "uv_build"
 
 [project]
 name = "lugos-ag-ui"
-version = "0.1.0"
+version = "0.2.0.dev0"
 description = "Serve lugos agents to AG-UI clients: the AG-UI 1.0 mapping, the handler, the router and an ASGI application."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,7 +27,7 @@ classifiers = [
   "Topic :: Software Development :: Libraries",
   "Typing :: Typed",
 ]
-dependencies = ["lugos-core>=0.1.0,<0.2", "lugos-hitl>=0.1.0,<0.2"]
+dependencies = ["lugos-core>=0.2.0.dev0,<0.3", "lugos-hitl>=0.2.0.dev0,<0.3"]
 
 [project.urls]
 Homepage = "https://github.com/belenos-org/lugos"

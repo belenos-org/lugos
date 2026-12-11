@@ -46,11 +46,22 @@ describe('the versions after a release', () => {
     }
   })
 
-  // Pending the maintainer (lugos-9tm.12): the tree moves to Python 0.2.0.dev0 and Rust
-  // 0.2.0-dev once scripts/test/sbom-ports.test.ts, which the pin record covers, may read the
-  // Python version from python/core/pyproject.toml (it names 0.1.0) and accept a pre-release
-  // workspace version (it requires /^\d+\.\d+\.\d+$/).
-  it.todo('the tree carries no version a Python or Rust release already published')
+  // Allowed on 11 Dec (decisions, "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust
+  // testing tripwire"): scripts/test/sbom-ports.test.ts reads both versions from the manifests.
+  it('the tree carries no version a Python or Rust release already published, but the next pre-release, which its changelog opens on', () => {
+    const tree = { python: pythonVersion('core'), rust: rustVersion() }
+    const preRelease = { python: /^\d+\.\d+\.\d+\.dev\d+$/, rust: /^\d+\.\d+\.\d+-dev$/ }
+    for (const language of ['python', 'rust'] as const) {
+      const version = tree[language]
+      const headings = [...read(`${language}/CHANGELOG.md`).matchAll(/^## (\S+) \(/gm)].map(
+        ([, heading]) => heading,
+      )
+      const published = new Set([...released(language), ...headings.slice(1)])
+      expect(version).toMatch(preRelease[language])
+      expect(published.has(version) ? `${language} ${version} is already published` : '').toBe('')
+      expect(headings[0]).toBe(version)
+    }
+  })
 
   it('compatibility.md keeps the row of a release the tree has moved past, with its pin, beside the pre-release', async () => {
     const root = mkdtempSync(join(tmpdir(), 'lugos-release-'))
