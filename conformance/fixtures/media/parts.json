@@ -846,6 +846,534 @@
       }
     },
     {
+      "name": "url https://1.2.3.256/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://1.2.3.256/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://1.2.3/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://1.2.3/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://1.2.3.4./a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://1.2.3.4./a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://1.2.3.4.5/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://1.2.3.4.5/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://1.2.3.08/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://1.2.3.08/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://0x1.0x2.3.4/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://0x1.0x2.3.4/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://4294967295/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://4294967295/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://4294967296/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://4294967296/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://example.1/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://example.1/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[1::2::3]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[1::2::3]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[1:2:3:4:5:6:7:8]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[1:2:3:4:5:6:7:8]/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://[1:2:3:4:5:6:7]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[1:2:3:4:5:6:7]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[1::2:3:4:5:6:7:8]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[1::2:3:4:5:6:7:8]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[::ffff:1.2.3.4]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[::ffff:1.2.3.4]/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://[::1.2.3.256]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[::1.2.3.256]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[12345::1]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[12345::1]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://[::1%25eth0]/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://[::1%25eth0]/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://xn--/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://xn--/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://a.XN--/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://a.XN--/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://xn--nxasmq6b.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://xn--nxasmq6b.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://ex%61mple.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://ex%61mple.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://%31.2.3.4/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://%31.2.3.4/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://ex%20ample.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://ex%20ample.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://ex%FFample.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://ex%FFample.test/a.png"
+        }
+      ],
+      "verdict": {
+        "error": {
+          "name": "LugosConfigError",
+          "code": "config_invalid",
+          "message": "run input part 1: url must be an absolute https: URL"
+        }
+      }
+    },
+    {
+      "name": "url https://exa\tmple.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://exa\tmple.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "url https://exa\nmple.test/a.png",
+      "where": "run input",
+      "parts": [
+        {
+          "type": "text",
+          "text": "Look:"
+        },
+        {
+          "type": "image",
+          "mediaType": "image/png",
+          "url": "https://exa\nmple.test/a.png"
+        }
+      ],
+      "verdict": {
+        "accepted": true
+      }
+    },
+    {
       "name": "a url that is not a string",
       "where": "run input",
       "parts": [

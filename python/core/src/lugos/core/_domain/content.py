@@ -10,6 +10,7 @@ by hand, so that `https:host` reads as the reference reads it (ADR 0026 §3).
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from ipaddress import IPv6Address
 from typing import Literal, TypeAlias
 from urllib.parse import unquote
 
@@ -123,16 +124,56 @@ def _is_text(value: object) -> bool:
 def _url_rule(url: object) -> str | None:
     """Return the problem of a URL, which must be an absolute `https:` URL without userinfo.
 
-    Leading and trailing spaces and controls are left out, a special scheme skips the slashes
-    before its authority, and the host is a bracketed IPv6 address or a name with no forbidden
-    character once percent-decoded, as the WHATWG URL parser reads them.
+    Leading and trailing spaces and controls are left out, tabs and newlines removed, a special
+    scheme skips the slashes before its authority, and the host is one `_host` accepts, as the
+    WHATWG URL parser reads them.
     """
-    found = _HTTPS.match(url.strip(_SPACES)) if isinstance(url, str) else None
+    text = re.sub(r"[\t\n\r]", "", url.strip(_SPACES)) if isinstance(url, str) else ""
+    found = _HTTPS.match(text)
     userinfo, _, address = ("" if found is None else found[1]).rpartition("@")
     authority = _AUTHORITY.fullmatch(address)
     if found is None or authority is None or int(authority[2] or 0) > 65535:
         return "url must be an absolute https: URL"
-    if not authority[1].startswith("[") and not _NAME.fullmatch(unquote(authority[1])):
+    if not _host(authority[1]):
         return "url must be an absolute https: URL"
     user, _, password = userinfo.partition(":")
     return "url must hold no user or password" if user or password else None
+
+
+def _host(host: str) -> bool:
+    """Tell whether the WHATWG URL parser reads `host`, without UTS 46 (divergence D-54).
+
+    It is a bracketed IPv6 address, or a name that holds no forbidden character once
+    percent-decoded as UTF-8 and no empty `xn--` label, and that is an IPv4 address when its last
+    label is a number.
+    """
+    if host.startswith("["):
+        try:
+            IPv6Address(host[1:-1])
+        except ValueError:
+            return False
+        return True
+    try:
+        name = unquote(host, errors="strict")
+    except UnicodeDecodeError:
+        return False
+    labels = name.split(".")
+    if not _NAME.fullmatch(name) or "xn--" in (label.lower() for label in labels):
+        return False
+    parts = labels[:-1] if len(labels) > 1 and not labels[-1] else labels
+    if not re.fullmatch("[0-9]+", parts[-1]) and _ipv4_number(parts[-1]) is None:
+        return True
+    numbers = [number for number in map(_ipv4_number, parts) if number is not None]
+    if len(numbers) != len(parts) or len(parts) > 4:
+        return False
+    return all(number <= 255 for number in numbers[:-1]) and numbers[-1] < 256 ** (5 - len(parts))
+
+
+def _ipv4_number(part: str) -> int | None:
+    """Read an IPv4 address part as WHATWG does: decimal, `0x` hexadecimal or `0` octal."""
+    radix, digits = (16, part[2:]) if part[:2].lower() == "0x" else (10, part)
+    if radix == 10 and len(part) > 1 and part.startswith("0"):
+        radix, digits = 8, part[1:]
+    if not part or not all(digit in "0123456789abcdef"[:radix] for digit in digits.lower()):
+        return None
+    return int(digits or "0", radix)

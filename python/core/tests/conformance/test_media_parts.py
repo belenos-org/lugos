@@ -74,7 +74,7 @@ class MediaPartsTest(OfflineAsyncTestCase):
         """
         cases = fixture("parts.json")["cases"]
         assert isinstance(cases, list)
-        self.assertEqual(len(cases), 56)
+        self.assertEqual(len(cases), 82)
         for case in cases:
             assert isinstance(case, dict)
             with self.subTest(str(case["name"])):

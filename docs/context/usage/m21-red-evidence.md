@@ -331,3 +331,26 @@ FR-PMD15 row.
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PMD15 | gates | `scripts/test/m21-evidence.test.ts` (`FR-PMD15:`) | `parityProblems` of the test as a stub (`[]`) | `24be643b` | `toEqual` on the planted failing maps: `[]` against the nine problems naming each map, row and rule (`"u8" is pending`, `D-99 names no row of conformance/divergences.md`, `packages/core/test/acceptance/a.test.ts: missing row`, `core: 8 of 9 counted usage entries ported, under 90 %`, `14 entries in its rows, the spec suite lists 16`, `"A2" is a strict entry neither ported nor a divergence`, …) |
+
+## T16 fixes (`lugos-8op.17`, finding F1)
+
+The independent judgment of M21 (T15) found that the ported URL rules disagree with the reference
+outside `parts.json`: both ports accepted `https://1.2.3.256/`, `https://xn--/` and
+`https://[1::2::3]/`, which the reference's WHATWG `URL` refuses; Rust refused
+`https://ex%61mple.test/` and Python a host with a tab inside it, which the reference accepts. The
+generator `scripts/conformance/media/parts.ts` gained 26 run-input cases (an IPv4 host in its
+shorthand and invalid forms, IPv6 hosts compressed, too short or too long and ending in an IPv4
+address, an empty `xn--` label in either case, a valid Punycode label, percent-encoded hosts, a tab
+and a newline inside the host); `conformance/fixtures/media/parts.json` was regenerated with `bun
+scripts/conformance/generate.ts` in the pinned Bun image after `bun scripts/build.ts`, so each
+verdict is the reference's (82 cases). The fixture tests were run before any port code changed,
+Python's with its case count set to 82: Python failed 15 subtests (the IPv4, IPv6 and `xn--` cases
+it accepted, `ex%FFample.test` that it decoded with replacement characters, and the tab and newline
+it kept), Rust 14 cases (found by running its unchanged rule on each case; `cargo test` stops at the
+first). Both then passed with the rules of WHATWG's host parser (divergence D-54 for what UTS 46
+adds).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PMD3 | python | `python/core/tests/conformance/test_media_parts.py` (`FR-PMD3:`) | the IPv4, IPv6, Punycode, percent-decoding and tab rules of WHATWG's host parser in `_url_rule` | `5bc7dd7d` | `assertEqual` on the verdict, subtest `url https://1.2.3.256/a.png` first: `{'accepted': True}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL"; for the tab and the newline, that error against `{'accepted': True}` |
+| FR-PMD3 | rust | `rust/core/tests/conformance_media_parts.rs` (`FR-PMD3:`) | the IPv4, IPv6, Punycode and percent-decoding rules of WHATWG's host parser in `url_rule` | `5bc7dd7d` | `assert_eq!` on the case "url https://1.2.3.256/a.png": `{"accepted": true}` against the reference's `LugosConfigError` "run input part 1: url must be an absolute https: URL" |
