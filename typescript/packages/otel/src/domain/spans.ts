@@ -83,33 +83,32 @@ export type TraceState = {
   /** The keys of the open spans, in the order they started. */
   readonly open: readonly string[]
   readonly chat?: { readonly key: string; readonly at: number; readonly chunked: boolean }
-  /**
-   * The model call that just ended, its `end` held until the next event: a `run.error` right after
-   * it is the model call's own failure, as the metric fold reads it.
-   */
-  readonly held?: Readonly<{ key: string; attributes: Attributes; at: number; estimated: boolean }>
-  /**
-   * The tool calls whose span waits for their result, by span key: the result tells whether the
-   * name is one of the agent's tools, and so whether the span may carry it.
-   */
-  readonly pending?: Readonly<Record<string, Pending>>
   readonly tokens: { readonly input: number; readonly output: number }
 }
 
-/** A tool call's span, not started yet: its name, attributes and start time. */
-type Pending = Readonly<{ name: string; attributes: Attributes; at: number }>
-
-/** The refusals of a tool name the model gave: model output, recorded only with content. */
-const REFUSED = ['unknown_tool', 'tool_not_offered']
-/** The value of `gen_ai.tool.name` for a name that is none of the agent's tools. */
-export const OTHER_TOOL = '_OTHER'
-
-/** Whether a tool result refuses its tool's name: the name is model output, not one of the tools. */
-export function refusedName(kind: string, output: JsonValue): boolean {
-  return kind === 'error' && REFUSED.includes(codeOf(output))
+// The fold's own state, kept out of the exported `TraceState`: the spans it holds back. Only
+// `spans` reads or writes these fields; a `TraceState` from `traceState` has neither.
+type State = TraceState & {
+  // The model call that just ended, its `end` held until the next event: a `run.error` right
+  // after it is the model call's own failure, as the metric fold reads it.
+  readonly held?: Readonly<{ key: string; attributes: Attributes; at: number; estimated: boolean }>
+  // The tool calls whose span waits for their result, by span key: the result tells whether the
+  // name is one of the agent's tools, and so whether the span may carry it.
+  readonly pending?: Readonly<Record<string, Pending>>
 }
 
+// A tool call's span, not started yet: its name, attributes and start time.
+type Pending = Readonly<{ name: string; attributes: Attributes; at: number }>
+
+// The refusals of a tool name the model gave: model output, recorded only with content. The
+// metric fold keeps the same list and value (metrics.ts), unexported in both modules so that
+// they stay out of the package's declarations.
+const REFUSED = ['unknown_tool', 'tool_not_offered']
+// The value of `gen_ai.tool.name` for a name that is none of the agent's tools.
+const OTHER_TOOL = '_OTHER'
+
 type Step = { readonly state: TraceState; readonly ops: readonly SpanOp[] }
+type Folded = { readonly state: State; readonly ops: readonly SpanOp[] }
 
 /** The state before a run's first event; `input` and `conversation` are the run's. */
 export function traceState(
@@ -121,17 +120,17 @@ export function traceState(
   return { ...options, shared: {}, open: [], tokens: { input: 0, output: 0 } }
 }
 
-/** The run's own failures after a complete reply: the model call itself succeeded. */
-export const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
+// The run's own failures after a complete reply: the model call itself succeeded. The metric
+// fold keeps the same list (metrics.ts).
+const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
 
-/**
- * Folds one event, observed at `now` in ms. A model call that ended just before is ended first:
- * with status ERROR and `error.type` when the event is a `run.error` that is its own failure (the
- * reply was incomplete, or its usage is an estimate, which the core charges for a model call that
- * failed before its `finish`, and the error is not one the run raises after a complete reply).
- */
+/** Folds one event, observed at `now` in ms. */
 export function spans(state: TraceState, event: AgentEvent, now: number): Step {
-  const { held, ...rest } = state
+  // A model call that ended just before is ended first: with status ERROR and `error.type` when
+  // the event is a `run.error` that is its own failure (the reply was incomplete, or its usage is
+  // an estimate, which the core charges for a model call that failed before its `finish`, and the
+  // error is not one the run raises after a complete reply).
+  const { held, ...rest }: State = state
   if (held === undefined) return fold(state, event, now)
   const error = event.type === 'run.error' ? (event.error.code ?? event.error.name) : undefined
   const failed =
@@ -143,7 +142,7 @@ export function spans(state: TraceState, event: AgentEvent, now: number): Step {
   return { state: next.state, ops: [ended, ...next.ops] }
 }
 
-function fold(state: TraceState, event: AgentEvent, now: number): Step {
+function fold(state: State, event: AgentEvent, now: number): Folded {
   const span = state.content === 'span'
   switch (event.type) {
     case 'run.started': {
@@ -230,7 +229,8 @@ function fold(state: TraceState, event: AgentEvent, now: number): Step {
       const { [key]: called, ...pending } = state.pending ?? {}
       const resumed = { name, attributes: tool(state, name, callId, { [RESUMED]: true }), at: now }
       const { name: given, attributes: own, at } = called ?? resumed
-      const refused = refusedName(kind, output)
+      // A name the agent's tools refused is model output, not one of the tools.
+      const refused = kind === 'error' && REFUSED.includes(codeOf(output))
       const other = { [TOOL_NAME]: OTHER_TOOL, ...(span && { [REQUESTED_NAME]: given }) }
       const named = refused ? { ...own, ...other } : own
       const start = started(key, refused ? 'execute_tool' : `execute_tool ${given}`, named, at)
@@ -275,7 +275,7 @@ function started(key: string, name: string, attributes: Attributes, at: number):
  * Ends every open span, the agent span last with the run's totals and `attributes`; a tool call
  * still waiting for its result has its span started first, under the name it was given.
  */
-function endAll(from: TraceState, attributes: Attributes, at: number, error?: string): Step {
+function endAll(from: State, attributes: Attributes, at: number, error?: string): Folded {
   const { pending = {}, chat: _ended, ...state } = from
   const waiting = Object.entries(pending)
   const starts = waiting.map(([key, call]) =>

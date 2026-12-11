@@ -4,7 +4,7 @@
 // time it was observed, the same as the spans', give the measurements to record. The runtime
 // records them through the caller's `Meter`; this file knows nothing of OpenTelemetry's API.
 import type { AgentEvent } from '@lugos/core'
-import { AFTER_REPLY, codeOf, OTHER_TOOL, refusedName, split } from './spans.ts'
+import { codeOf, split } from './spans.ts'
 
 // Instrument names, units and bucket advice of semantic-conventions-genai v0.1.0, copied.
 const SECONDS = [
@@ -70,6 +70,13 @@ const COUNTERS = [
   ['reasoningTokens', 'reasoning.output_tokens'],
 ] as const
 const UNKNOWN = { 'gen_ai.token.modality': 'unknown' }
+/** The run's own failures after a complete reply: the model call itself succeeded. */
+const AFTER_REPLY = ['tool_call_missing', 'output_invalid', 'run_store_failed', 'lease_lost']
+// A tool name the model made up is refused with one of these codes; `OTHER` replaces it. The
+// span fold keeps the same list and value (`REFUSED`, `OTHER_TOOL` in spans.ts), unexported in
+// both modules so that they stay out of the package's declarations.
+const REFUSED = ['unknown_tool', 'tool_not_offered']
+const OTHER = '_OTHER'
 
 /**
  * The fold of one execution: each call folds one event, observed at `now` in ms, into the
@@ -172,7 +179,7 @@ export function metricFold(): (event: AgentEvent, now: number) => readonly Measu
         const at = calls.get(callId)
         // A name the model made up is model output: `_OTHER` keeps the series bounded.
         const attributes = {
-          'gen_ai.tool.name': refusedName(kind, output) ? OTHER_TOOL : name,
+          'gen_ai.tool.name': kind === 'error' && REFUSED.includes(codeOf(output)) ? OTHER : name,
           'gen_ai.agent.name': agent['gen_ai.agent.name'] ?? '',
           ...(kind === 'error' && { 'error.type': codeOf(output) }),
         }
