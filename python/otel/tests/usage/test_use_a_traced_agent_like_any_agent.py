@@ -3,15 +3,17 @@
 # Ports: packages/otel/test/usage/use-a-traced-agent-like-any-agent.test.ts
 """Task: use the traced agent wherever an agent goes.
 
-Iterate its events, await only its result, stop it, cancel it. The traced agent re-yields every
-event unchanged; this page proves it and shows what happens to the spans when a consumer stops.
-The reference also serves a traced agent over AG-UI; the protocol packages are outside M15 (ADR
-0018, Follow-ups), so this port leaves that consumer out.
+Iterate its events, await only its result, stop it, cancel it, serve it over AG-UI. The traced
+agent re-yields every event unchanged; this page proves it and shows what happens to the spans when
+a consumer stops. A traced agent goes wherever an agent goes: `agui_handler`, `agui_router`,
+`scored_agent` and `agent_tool` take any `RunnableAgent`.
 """
 
+import json
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
+from lugos.ag_ui import AguiStart, AguiStartContext, agui_handler
 from lugos.core import (
     AbortController,
     AbortSignal,
@@ -22,6 +24,7 @@ from lugos.core import (
     Conversation,
     FinishPart,
     FinishReason,
+    HttpRequest,
     JsonValue,
     LugosError,
     ModelPort,
@@ -179,6 +182,32 @@ class UseATracedAgentLikeAnyAgentTest(OfflineAsyncTestCase):
         self.assertEqual(await result_only.result, await iterated.result)
         self.assertEqual(shape(awaiting), shape(iterating))
         self.assertEqual(len(awaiting.ended), 4)
+
+        # Served by the AG-UI handler, read frame by frame in process (no socket).
+        serving = RecordingTracer()
+
+        def go(_ctx: AguiStartContext) -> AguiStart:
+            return AguiStart(input="Go")
+
+        handler = agui_handler(agent=traced_agent(support(), tracer=serving), start=go)
+        body: dict[str, JsonValue] = {"threadId": "t1", "runId": "r1", "messages": []}
+        response = await handler(
+            HttpRequest(
+                url="http://support.test/agents/support/runs",
+                method="POST",
+                headers={"content-type": "application/json"},
+                body=json.dumps(body).encode(),
+            ),
+            AbortController().signal,
+        )
+        text = b"".join([chunk async for chunk in response.body]).decode()
+        frames = [json.loads(frame[len("data: ") :]) for frame in text.strip().split("\n\n")]
+        self.assertEqual(frames[-1]["type"], "RUN_FINISHED")
+        self.assertEqual(
+            sorted(span.name for span in serving.spans),
+            ["chat model", "chat model", "execute_tool lookup", "invoke_agent support"],
+        )
+        self.assertEqual(len(serving.ended), len(serving.spans))
 
     async def test_hand_written_agent(self) -> None:
         """given a hand-written agent whose step streams a structured object as object.delta

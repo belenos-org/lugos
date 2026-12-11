@@ -39,7 +39,7 @@ class TruncatedResult(TypedDict):
     ...
 
 # agent_tool (lugos.tools._runtime.agent_tool)
-def agent_tool(*, name: str, description: str, effect: Effect, child: Callable[[IdGen], Agent], context: Callable[[ToolContext], object] | None = ..., output: Callable[[RunResult], JsonValue] | None = ..., on_event: Callable[[AgentEvent], None] | None = ...) -> Tool[str]:
+def agent_tool(*, name: str, description: str, effect: Effect, child: Callable[[IdGen], RunnableAgent], context: Callable[[ToolContext], object] | None = ..., output: Callable[[RunResult], JsonValue] | None = ..., on_event: Callable[[AgentEvent], None] | None = ...) -> Tool[str]:
     """Return a tool that runs the child agent on the model's `task`, with the parent's signal.
 
     `effect` is required: the caller knows what the child's tools do. `child` builds the child

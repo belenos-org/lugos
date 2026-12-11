@@ -11,7 +11,6 @@ from contextlib import aclosing
 
 from lugos.core import (
     UNSET,
-    Agent,
     AgentEvent,
     Effect,
     IdGen,
@@ -20,6 +19,7 @@ from lugos.core import (
     JsonSchema,
     JsonValue,
     PartialUsage,
+    RunnableAgent,
     RunResult,
     Tool,
     ToolContext,
@@ -68,7 +68,7 @@ def agent_tool(
     name: str,
     description: str,
     effect: Effect,
-    child: Callable[[IdGen], Agent],
+    child: Callable[[IdGen], RunnableAgent],
     context: Callable[[ToolContext], object] | None = None,
     output: Callable[[RunResult], JsonValue] | None = None,
     on_event: Callable[[AgentEvent], None] | None = None,

@@ -106,7 +106,7 @@ Everything public is listed in `lugos.tools.__all__`; the snapshot is [python/ap
 - `retrying(tool, policy)`: returns `tool` itself unless it is idempotent; otherwise a copy that runs again, with the same tool context and idempotency key, after a raise, `tool_failed` or `tool_timeout`, up to `policy.max_retries` times.
 - `RetryPolicy(max_retries, delay_ms, sleep)`: no default count or delay; put jitter in `delay_ms`.
 - `todo_tool(*, name, description)`: returns the pair `(tool, middleware)` of an opt-in planning tool; give the agent both.
-- `agent_tool(*, name, description, effect, child, context, output, on_event)`: a tool that runs a child agent on the model's `task`, under the parent's signal; its usage is reported to the parent, and an interrupted child surfaces as the parent's returned ask.
+- `agent_tool(*, name, description, effect, child, context, output, on_event)`: a tool that runs a child agent (any core `RunnableAgent`) on the model's `task`, under the parent's signal; its usage is reported to the parent, and an interrupted child surfaces as the parent's returned ask.
 
 ## Non-goals
 

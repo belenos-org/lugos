@@ -15,7 +15,6 @@ from urllib.parse import unquote, urlsplit
 
 from lugos.core import (
     AbortSignal,
-    Agent,
     ApprovalAnswer,
     ApprovalRecord,
     ConversationStore,
@@ -23,6 +22,7 @@ from lugos.core import (
     HttpResponse,
     Interrupted,
     LugosConfigError,
+    RunnableAgent,
     approval_record_to_json,
     json_text,
 )
@@ -138,7 +138,7 @@ def _name(segment: str) -> str | None:
         return None
 
 
-def _check(agents: Mapping[str, Agent], approvals: AguiApprovals | None) -> None:
+def _check(agents: Mapping[str, RunnableAgent], approvals: AguiApprovals | None) -> None:
     """Raise `LugosConfigError` for a missing hook, a bad `on_refusal` or a shared agent name.
 
     Approvals fail closed, and a run resumes only on the route of the agent whose name its stored
@@ -274,7 +274,7 @@ def _recorder(
 
 def agui_router(
     *,
-    agents: Mapping[str, Agent],
+    agents: Mapping[str, RunnableAgent],
     start: Start,
     approvals: AguiApprovals | None = None,
     activities: Activities | None = None,
