@@ -68,3 +68,31 @@ fn fr_rpp4_a_core_transport_sends_reads_and_sleeps() {
     assert_eq!(*recording.requests.lock().expect("unpoisoned"), vec![request]);
     assert_eq!(*recording.sleeps.lock().expect("unpoisoned"), vec![250]);
 }
+
+/// Given a request holding a planted key in its authorization, api-key, token and cookie headers,
+/// when it is formatted with `Debug`, then those values are redacted and the other fields shown
+/// (promise-rs-02).
+#[test]
+fn a_request_debug_redacts_secret_header_values() {
+    let planted = "sk-PLANTED0123456789abcdef";
+    let request = HttpRequest {
+        method: "POST".to_owned(),
+        url: "https://api.example.invalid/v1/chat/completions".to_owned(),
+        headers: vec![
+            ("Authorization".to_owned(), format!("Bearer {planted}")),
+            ("x-api-key".to_owned(), planted.to_owned()),
+            ("x-auth-token".to_owned(), planted.to_owned()),
+            ("cookie".to_owned(), format!("session={planted}")),
+            ("content-type".to_owned(), "application/json".to_owned()),
+        ],
+        body: b"{}".to_vec(),
+    };
+
+    let printed = format!("{request:?}");
+    assert!(!printed.contains("PLANTED"), "{printed}");
+    assert_eq!(
+        printed,
+        r#"HttpRequest { method: "POST", url: "https://api.example.invalid/v1/chat/completions", headers: [("Authorization", "[REDACTED]"), ("x-api-key", "[REDACTED]"), ("x-auth-token", "[REDACTED]"), ("cookie", "[REDACTED]"), ("content-type", "application/json")], body: [123, 125] }"#
+    );
+    assert!(!format!("{request:#?}").contains("PLANTED"));
+}

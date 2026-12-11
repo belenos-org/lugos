@@ -6,8 +6,10 @@
 use super::BoxError;
 use futures::{future::BoxFuture, stream::BoxStream};
 
-/// An HTTP request: its method, URL, headers in order, and body.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// An HTTP request: its method, URL, headers in order, and body. Its `Debug` output shows the
+/// value of a secret header (a name holding `authorization`, `api-key`, `auth-token` or `cookie`,
+/// without case) as `[REDACTED]`.
+#[derive(Clone, PartialEq, Eq, Default)]
 pub struct HttpRequest {
     /// The method, such as `POST`.
     pub method: String,
@@ -17,6 +19,31 @@ pub struct HttpRequest {
     pub headers: Vec<(String, String)>,
     /// The body's bytes; empty for none.
     pub body: Vec<u8>,
+}
+
+/// Whether the header `name` carries a credential, so that `Debug` must not print its value.
+fn secret_header(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    ["authorization", "api-key", "auth-token", "cookie"].iter().any(|word| name.contains(word))
+}
+
+impl std::fmt::Debug for HttpRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let headers: Vec<(&str, &str)> = self
+            .headers
+            .iter()
+            .map(|(name, value)| {
+                (name.as_str(), if secret_header(name) { "[REDACTED]" } else { value.as_str() })
+            })
+            .collect();
+        formatter
+            .debug_struct("HttpRequest")
+            .field("method", &self.method)
+            .field("url", &self.url)
+            .field("headers", &headers)
+            .field("body", &self.body)
+            .finish()
+    }
 }
 
 /// A response body, read chunk by chunk as it arrives.

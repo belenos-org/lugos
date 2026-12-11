@@ -145,9 +145,28 @@
         "decision": "Maintainer: lugos-9tm reference window"
       }
     ],
+    "packages/testing/src/index.ts": [
+      {
+        "task": "lugos-9tm.18",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
+    "packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts": [
+      {
+        "task": "lugos-9tm.18",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      }
+    ],
     "scripts/test/m21-evidence.test.ts": [
       {
         "task": "lugos-9tm.1",
+        "date": "11 Dec",
+        "decision": "Maintainer: lugos-9tm reference window"
+      },
+      {
+        "task": "lugos-9tm.18",
         "date": "11 Dec",
         "decision": "Maintainer: lugos-9tm reference window"
       }

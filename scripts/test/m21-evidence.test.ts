@@ -326,7 +326,10 @@ const TARGETS = {
  * ADR 0026 §11 (Q2): the tripwire of every port package: Python core 3,550, Rust core 4,150 and
  * Rust context 460 new, the others as the doc comments of `size-languages.ts` and
  * `SIZE_TRIPWIRES_PY` and `SIZE_TRIPWIRES_RS` give them at M21's base; Rust core 4,180 since ADR
- * 0027 §8 (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+ * 0027 §8 (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved");
+ * Rust testing 3,740, raised from 3,720 for `lugos-9tm.18` (ADR 0026 §11, amendment of 11 Dec;
+ * decisions, 11 Dec, "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing
+ * tripwire").
  */
 const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, number>>>> = {
   python: {
@@ -349,7 +352,7 @@ const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, numb
   },
   rust: {
     core: 4180,
-    testing: 3720,
+    testing: 3740,
     'provider-http': 2650,
     tools: 820,
     hitl: 2150,

@@ -436,8 +436,8 @@
   {
     "id": "ch-replay-ignores-the-query-string",
     "file": "packages/testing/src/index.ts",
-    "find": "redact(cassette.request.url) === url &&",
-    "replace": "redact(cassette.request.url).split('?')[0] === url.split('?')[0] &&",
+    "find": "redactURL(cassette.request.url) === url &&",
+    "replace": "redactURL(cassette.request.url).split('?')[0] === url.split('?')[0] &&",
     "guarantee": "recordReplay replay: a cassette matches on the URL, query string included (README: 'matches the method, URL and normalized body'); added in M10 T5 from the T4 challenge"
   },
   {

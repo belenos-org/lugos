@@ -65,6 +65,9 @@ const KEY_LIKE = [
 ]
   .map((pattern) => pattern.source)
   .join('|')
+// A URL's userinfo, and the value of a well-known key parameter of its query, whatever its length.
+const USERINFO = /^([a-z][a-z\d+.-]*:\/\/)[^/?#]*@/i
+const KEY_PARAMETER = /([?&](?:key|api_key|api-key|access_token|token)=)[^&#]+/gi
 const SECRET_HEADER = /authorization|api-key|auth-token|cookie/i
 const UNREPLAYABLE_HEADER = /^(?:content-encoding|content-length|transfer-encoding)$/i
 
@@ -74,6 +77,8 @@ export function findKeyLike(text: string): string[] {
 }
 
 const redact = (text: string) => text.replace(new RegExp(KEY_LIKE, 'gi'), REDACTED)
+const redactURL = (url: string) =>
+  redact(url.replace(USERINFO, `$1${REDACTED}@`).replace(KEY_PARAMETER, `$1${REDACTED}`))
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 const sorted = (_key: string, value: unknown) =>
@@ -262,7 +267,7 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
     if (input instanceof Request) input.signal.throwIfAborted()
     const request = new Request(input, init)
     const method = request.method
-    const url = redact(request.url)
+    const url = redactURL(request.url)
     const form = await multipart(request)
     const body: CassetteBody = form
       ? { multipart: form }
@@ -275,7 +280,7 @@ export function recordReplay(options: RecordReplayOptions): Fetch {
         (cassette) =>
           !used.has(cassette) &&
           cassette.request.method === method &&
-          redact(cassette.request.url) === url &&
+          redactURL(cassette.request.url) === url &&
           redact(normalize(cassette.request.body)) === key,
       )
       if (!match) throw new Error(`recordReplay: no cassette in ${dir} matches ${method} ${url}`)

@@ -7,7 +7,7 @@ use crate::cassette::{
     Cassette, CassetteBody, CassetteFormField, CassetteRequest, CassetteResponse,
 };
 use crate::http::{Fetch, HttpRequest as Whole, HttpResponse as WholeResponse, find, through};
-use crate::secrets::{REDACTED, redact};
+use crate::secrets::{REDACTED, redact, redact_url};
 use crate::sha256::sha256;
 use futures::future::{self, BoxFuture, FutureExt};
 use futures::stream;
@@ -67,9 +67,10 @@ pub struct RecordReplay {
 /// matches with its keys sorted, other text as is, and a multipart body part by part whatever its
 /// boundary, a file part by its name, media type, size and SHA-256 digest; its bytes are never
 /// written; a response's body arrives as one chunk. Record sends each request through
-/// `options.transport` and writes its exchange, with secret headers (and `options.redact_headers`)
-/// and key-like values redacted. `sleep` returns at once. Nothing happens until the returned
-/// future is polled; dropping it abandons the request.
+/// `options.transport` and writes its exchange, with secret headers (and `options.redact_headers`),
+/// the URL's userinfo and the values of its `key`, `api_key`, `api-key`, `access_token` and `token`
+/// query parameters, and key-like values redacted. `sleep` returns at once. Nothing happens until
+/// the returned future is polled; dropping it abandons the request.
 ///
 /// ```
 /// use futures::executor::block_on;
@@ -112,7 +113,7 @@ impl Fetch for RecordReplay {
 
 impl RecordReplay {
     async fn exchange(&self, request: HttpRequest) -> Result<WholeResponse, String> {
-        let url = redact(&request.url);
+        let url = redact_url(&request.url);
         let body = match multipart(&request) {
             Some(multipart) => CassetteBody::Multipart { multipart },
             None => {
@@ -128,7 +129,7 @@ impl RecordReplay {
             let found = cassettes.iter_mut().find(|(cassette, used)| {
                 !used
                     && cassette.request.method == request.method
-                    && redact(&cassette.request.url) == url
+                    && redact_url(&cassette.request.url) == url
                     && redact(&normalize(&cassette.request.body)) == key
             });
             let Some((cassette, used)) = found else {

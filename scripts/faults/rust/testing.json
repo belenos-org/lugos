@@ -351,7 +351,7 @@
     "id": "ch-record-keeps-a-key-in-the-url",
     "translates": "ch-record-keeps-a-key-in-the-url",
     "file": "rust/testing/src/record_replay.rs",
-    "find": "let url = redact(&request.url);",
+    "find": "let url = redact_url(&request.url);",
     "replace": "let url = request.url.clone();",
     "guarantee": "record_replay record: a key-like value in the URL (?api_key=...) is redacted in the cassette."
   },
@@ -399,8 +399,8 @@
     "id": "ch-replay-ignores-the-query-string",
     "translates": "ch-replay-ignores-the-query-string",
     "file": "rust/testing/src/record_replay.rs",
-    "find": "&& redact(&cassette.request.url) == url",
-    "replace": "&& pathname(&redact(&cassette.request.url)) == pathname(&url)",
+    "find": "&& redact_url(&cassette.request.url) == url",
+    "replace": "&& pathname(&redact_url(&cassette.request.url)) == pathname(&url)",
     "guarantee": "record_replay replay: a cassette matches on the URL, query string included."
   },
   {

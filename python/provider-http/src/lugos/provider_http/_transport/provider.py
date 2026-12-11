@@ -101,6 +101,11 @@ def _base_url_of(base_url: str) -> tuple[str, str]:
         raise LugosConfigError("httpProvider: baseURL must be an absolute URL")
     if "#" in base_url:
         raise LugosConfigError("httpProvider: baseURL must not have a fragment")
+    if "@" in url.netloc:
+        # The credentials would be dropped on the wire and written into cassettes (promise-py-01).
+        raise LugosConfigError(
+            "httpProvider: baseURL must not hold credentials; give them as api_key or headers"
+        )
     path, _, query = base_url.partition("?")
     return path.rstrip("/"), f"?{query}" if query else ""
 
