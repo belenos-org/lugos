@@ -178,7 +178,7 @@ from ._ports.transcription import (
     TranscriptionSegment,
 )
 from ._ports.vector import VectorHit, VectorPort, VectorRecord
-from ._runtime.agent import Agent, Conversation, OutputSchema, define_agent
+from ._runtime.agent import Agent, Conversation, OutputSchema, RunnableAgent, define_agent
 from ._runtime.ids import random_ids
 from ._runtime.run_handle import RunHandle
 
@@ -279,6 +279,7 @@ __all__ = [
     "RunStatus",
     "RunStore",
     "RunWrite",
+    "RunnableAgent",
     "Save",
     "SaveEnd",
     "SaveEntry",

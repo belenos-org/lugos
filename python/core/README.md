@@ -255,7 +255,7 @@ assert text == '{"price":12,"stock":{"2":0,"10":1}}'
 
 Everything public is listed in `lugos.core.__all__`; the snapshot is [python/api/core.pyi](https://github.com/belenos-org/lugos/blob/main/python/api/core.pyi).
 
-- **Agents and runs:** `define_agent`, `Agent`, `RunHandle` (iterate it with `async for`, await `run.result`), `RunResult`, `result_from_events`, `Budget`, `Conversation`, `ToolChoice`, `NamedTool`, `OutputSchema`, `StopReason`, `Approvals`.
+- **Agents and runs:** `define_agent`, `Agent`, `RunnableAgent` (what every consumer of an agent takes: a `name` and `Agent`'s `run`, so a traced, audited or scored agent, or a wrapper of your own, goes wherever an `Agent` goes), `RunHandle` (iterate it with `async for`, await `run.result`), `RunResult`, `result_from_events`, `Budget`, `Conversation`, `ToolChoice`, `NamedTool`, `OutputSchema`, `StopReason`, `Approvals`.
 - **Events** (`AgentEvent`, one frozen dataclass per variant, consumed with `match`): `RunStarted`, `StepStarted`, `TextDelta`, `ObjectDelta`, `ToolCalled`, `ToolResultReported`, `DecisionMade`, `Interrupted`, `UsageReported`, `RunFinished`, `RunFailed`.
 - **Messages and parts:** `Message`, `SystemMessage`, `UserMessage`, `AssistantMessage`, `ToolMessage`, `MessagePart`, `TextPart`, `ToolCallPart`, `ToolResultPart`, `ProviderDataPart`.
 - **Images and files** (run input and tool content; a run input is a string or a sequence of parts, checked before the run starts): `RunInput`, `ContentPart`, `ImagePart`, `FilePart`, `ToolContent`, `tool_content`, `is_tool_content`, and `MEDIA_TOKENS`, what each media part counts for in the request size instead of its data, which `Budget.media_tokens` overrides.

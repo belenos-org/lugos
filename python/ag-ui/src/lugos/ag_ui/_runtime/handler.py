@@ -16,7 +16,6 @@ from typing import NoReturn, TypeVar
 from lugos.core import (
     AbortController,
     AbortSignal,
-    Agent,
     AgentEvent,
     Approved,
     Conversation,
@@ -28,6 +27,7 @@ from lugos.core import (
     RunFailed,
     RunFinished,
     RunHandle,
+    RunnableAgent,
     RunStarted,
     SerializableError,
     UsageReported,
@@ -266,7 +266,7 @@ async def _releasing(handle: RunHandle, resumed: AguiResume) -> AsyncGenerator[A
 
 def agui_handler(
     *,
-    agent: Agent,
+    agent: RunnableAgent,
     start: Start,
     resume: Resume | None = None,
     interrupts: Interrupts | None = None,

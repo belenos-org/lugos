@@ -13,7 +13,6 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from lugos.core import (
     AbortController,
     AbortSignal,
-    Agent,
     AgentEvent,
     Approvals,
     Clock,
@@ -23,6 +22,7 @@ from lugos.core import (
     RunFinished,
     RunHandle,
     RunInput,
+    RunnableAgent,
     RunStarted,
     SavePort,
     SerializedRunState,
@@ -39,7 +39,7 @@ class ScoredAgent:
 
     def __init__(
         self,
-        agent: Agent,
+        agent: RunnableAgent,
         scorers: Sequence[Scorer[EvalCase]],
         sample: Callable[[ScorerInput[EvalCase]], bool],
         sink: Callable[[Sequence[Feedback]], Awaitable[None] | None],
@@ -172,7 +172,7 @@ class ScoredAgent:
 
 
 def scored_agent(
-    agent: Agent,
+    agent: RunnableAgent,
     *,
     scorers: Sequence[Scorer[EvalCase]],
     sample: Callable[[ScorerInput[EvalCase]], bool],

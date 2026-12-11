@@ -4,10 +4,10 @@
 
 from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass, replace
-from typing import Literal, Never
+from typing import Literal, Never, Protocol
 
 from .._domain.budget import Budget
-from .._domain.content import ContentPart, input_parts, parts_problem
+from .._domain.content import ContentPart, RunInput, input_parts, parts_problem
 from .._domain.decision import (
     ApprovalAnswer,
     ApprovalRequest,
@@ -68,6 +68,34 @@ class Conversation:
     store: ConversationStore
     id: str | None = None
     last: int | None = None
+
+
+class RunnableAgent(Protocol):
+    """What every consumer of an agent takes: an `Agent`, a wrapped one, or one that runs like it.
+
+    A traced, audited or scored agent, or a class of the caller's own with this `name` and `run`,
+    fits it with no base class, so it goes wherever an `Agent` goes.
+    """
+
+    @property
+    def name(self) -> str:
+        """The agent's name."""
+        ...
+
+    def run(
+        self,
+        input: RunInput | None = None,
+        *,
+        context: object = None,
+        signal: AbortSignal | None = None,
+        model: ModelPort | None = None,
+        resume: SerializedRunState | None = None,
+        approvals: Approvals | None = None,
+        conversation: Conversation | None = None,
+        durable: SavePort | None = None,
+    ) -> RunHandle:
+        """Start a run; nothing happens until its handle is iterated or awaited."""
+        ...
 
 
 class Agent:

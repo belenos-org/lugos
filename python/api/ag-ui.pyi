@@ -373,7 +373,7 @@ def agui_events(*, events: Iterable[AgentEvent], thread_id: str, run_id: str, in
     ...
 
 # agui_handler (lugos.ag_ui._runtime.handler)
-def agui_handler(*, agent: Agent, start: Start, resume: Resume | None = ..., interrupts: Interrupts | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ...) -> Serve:
+def agui_handler(*, agent: RunnableAgent, start: Start, resume: Resume | None = ..., interrupts: Interrupts | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ...) -> Serve:
     """Serve `agent` over AG-UI: a request whose body is a `RunAgentInput` gets the run's events.
 
     An invalid body gets 400; a hook's `HttpResponse` is sent as is; a hook that raises gets 500
@@ -396,7 +396,7 @@ def agui_handler(*, agent: Agent, start: Start, resume: Resume | None = ..., int
     ...
 
 # agui_router (lugos.ag_ui._runtime.router)
-def agui_router(*, agents: Mapping[str, Agent], start: Start, approvals: AguiApprovals | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ..., prefix: str = ...) -> Serve:
+def agui_router(*, agents: Mapping[str, RunnableAgent], start: Start, approvals: AguiApprovals | None = ..., activities: Activities | None = ..., conversations: ConversationStore | None = ..., prefix: str = ...) -> Serve:
     """Serve each agent over AG-UI at `POST {prefix}/agents/{name}/runs`, and the queue.
 
     A body with `resume` entries resumes a run; an unknown name gets 404 `Unknown agent.`. With

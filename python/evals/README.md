@@ -70,7 +70,7 @@ Everything public is listed in `lugos.evals.__all__`; the snapshot is [python/ap
 - `define_scorer(*, name, score)` and `define_summary_scorer(*, name, score)`: a `Scorer` scores one `ScorerInput`, a `SummaryScorer` every run (`SummaryInput`), as `Scored` or `NotScored`, never 0 for a run it cannot judge; an empty name or a score outside [0, 1] raises `LugosConfigError`.
 - Built-in scorers: `exact_match`, `includes`, `json_match(*, ignore)`, `regex_match` (Python's `re` dialect, divergence D-24), `embedding_similarity(*, embedder)`, `schema_valid(validate)`, `trajectory_match`, `abstained_correctly`, `citations_in_context`, `no_forbidden_source`.
 - Judges on the caller's model: `judge_scorer(options, *, scale, trajectory)`, `pairwise_judge(options)` (a `PairwiseCompare` of a `PairwiseInput`, giving `PairwiseVerdicts` or `NotScored`) and `pairwise_scorer(compare, baseline_of)`; `JudgeOptions`, `JudgeScale`, `PairwiseVerdict`, `PairwiseResult`.
-- `scored_agent(agent, *, scorers, sample, sink, clock, link, max_pending, on_error, on_drop)`: a `ScoredAgent` that scores sampled runs off the hot path; `flush()` waits for the scorings pending.
+- `scored_agent(agent, *, scorers, sample, sink, clock, link, max_pending, on_error, on_drop)`: a `ScoredAgent` that scores sampled runs off the hot path; `flush()` waits for the scorings pending. `agent` is any core `RunnableAgent`, such as a traced, audited or scored agent.
 
 ## Non-goals
 

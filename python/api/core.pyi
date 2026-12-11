@@ -877,6 +877,22 @@ class RunWrite:
     end: RunEnd | None = ...
     entry: JournalEntry | None = ...
 
+# RunnableAgent (lugos.core._runtime.agent)
+class RunnableAgent(Protocol):
+    """What every consumer of an agent takes: an `Agent`, a wrapped one, or one that runs like it.
+
+    A traced, audited or scored agent, or a class of the caller's own with this `name` and `run`,
+    fits it with no base class, so it goes wherever an `Agent` goes.
+    """
+    @property
+    def name(self) -> str:
+        """The agent's name."""
+        ...
+    
+    def run(self, input: RunInput | None = ..., *, context: object = ..., signal: AbortSignal | None = ..., model: ModelPort | None = ..., resume: SerializedRunState | None = ..., approvals: Approvals | None = ..., conversation: Conversation | None = ..., durable: SavePort | None = ...) -> RunHandle:
+        """Start a run; nothing happens until its handle is iterated or awaited."""
+        ...
+
 # Save (lugos.core._domain.outcomes)
 Save: TypeAlias = SaveState | SaveEntry | SaveEnd
 

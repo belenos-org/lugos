@@ -208,7 +208,7 @@ class Scored:
 # ScoredAgent (lugos.evals._runtime.online)
 class ScoredAgent:
     """An agent whose ended runs are scored; `flush()` returns once no scoring is pending."""
-    def __init__(self, agent: Agent, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None, max_pending: int, on_error: Callable[[BaseException], None] | None, on_drop: Callable[[str], None] | None) -> None:
+    def __init__(self, agent: RunnableAgent, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None, max_pending: int, on_error: Callable[[BaseException], None] | None, on_drop: Callable[[str], None] | None) -> None:
         """Keep the agent and the options; use `scored_agent`."""
         ...
     
@@ -565,7 +565,7 @@ def schema_valid(validate: Validator[object]) -> Scorer[EvalCase]:
     ...
 
 # scored_agent (lugos.evals._runtime.online)
-def scored_agent(agent: Agent, *, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None = ..., max_pending: int = ..., on_error: Callable[[BaseException], None] | None = ..., on_drop: Callable[[str], None] | None = ...) -> ScoredAgent:
+def scored_agent(agent: RunnableAgent, *, scorers: Sequence[Scorer[EvalCase]], sample: Callable[[ScorerInput[EvalCase]], bool], sink: Callable[[Sequence[Feedback]], Awaitable[None] | None], clock: Clock, link: Callable[[str], FeedbackLink] | None = ..., max_pending: int = ..., on_error: Callable[[BaseException], None] | None = ..., on_drop: Callable[[str], None] | None = ...) -> ScoredAgent:
     """Wrap `agent` so that each run ending with `run.finished` or `run.error` is scored.
 
     `sample(run)` chooses the runs to score (no default rate); the scorers receive the case
