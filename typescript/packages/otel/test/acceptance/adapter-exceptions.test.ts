@@ -5,11 +5,11 @@
 // rejects: the run ends as it would untraced, every span started is ended, and content that
 // `redact` could not redact is left out rather than recorded as it is.
 import { defineAgent } from '@lugos/core'
-import { type Redact, tracedAgent } from '@lugos/otel'
 import { fakeModel } from '@lugos/testing'
 import type { Meter, Span, Tracer } from '@opentelemetry/api'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { describe, expect, it } from 'vitest'
+import { type Redact, tracedAgent } from '../../src/index.ts'
 import { memoryMeter } from '../support/metrics.ts'
 
 const SECRET = '4111111111111111'

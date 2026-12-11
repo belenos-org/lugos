@@ -6,9 +6,9 @@
 // series stay bounded; the name the model gave is recorded, as `lugos.tool.requested_name`, only
 // with content 'span'.
 import { defineAgent, type Middleware, type Tool } from '@lugos/core'
-import { tracedAgent } from '@lugos/otel'
 import { fakeModel, seededRandom } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
+import { tracedAgent } from '../../src/index.ts'
 import { memoryMeter } from '../support/metrics.ts'
 import { memoryTracing } from '../support/tracing.ts'
 
