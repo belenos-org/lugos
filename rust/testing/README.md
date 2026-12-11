@@ -44,8 +44,9 @@ The whole surface, one line per item, is [`rust/api/testing.txt`](../api/testing
 |---|---|
 | `fake_model(turns)`, `FakeModel`, `Turn` | A model that streams one scripted turn per model call and keeps the requests |
 | `fixed_clock(start, step)`, `sequential_ids(prefix)`, `seeded_random(seed)` | Deterministic time, ids and draws (the reference's generator, draw for draw) |
-| `record_replay(options)`, `RecordReplay`, `Mode`, `Cassette`, `find_key_like` | Record and replay HTTP exchanges as cassettes, without secrets |
-| `deny_network()`, `NetworkDenial`, `Fetch`, `HttpRequest`, `HttpResponse` | A transport that refuses every request and records the attempt |
+| `record_replay(options)`, `RecordReplay`, `Mode`, `Cassette`, `find_key_like` | Record and replay HTTP exchanges as cassettes, without secrets: a `lugos_core::HttpTransport`, which record mode sends through `options.transport` |
+| `deny_network()`, `NetworkDenial` | A `lugos_core::HttpTransport` that refuses every request and records the attempt |
+| `Fetch`, `HttpRequest`, `HttpResponse` | Deprecated: the first transport shape of these helpers, kept for existing callers; use `lugos_core::HttpTransport` |
 | `model_port_contract`, `run_store_contract`, `conversation_store_contract`, `approval_store_contract`, `ContractCase` | The port contracts, one case per rule, to run against an adapter |
 | `hash_embedder(dimensions)`, `memory_vector_port()`, `vector_port_contract` | A deterministic embedder (lexical, not semantic), an in-memory vector port, and the vector-port contract |
 | `ListableVectorPortShape`, `DocumentListQueryShape`, `DocumentPageShape`, `ListedDocumentShape`, `listable_vector_port_contract` | A vector port that lists its documents (the same trait as `lugos-rag`'s `ListableVectorPort`, with the same JSON forms), which `MemoryVectorPort` implements in ascending order of document id, and its contract |
@@ -54,7 +55,7 @@ The whole surface, one line per item, is [`rust/api/testing.txt`](../api/testing
 
 ## Non-goals
 
-- No async runtime and no HTTP client: a transport is the caller's, and the tests run with `futures::executor::block_on`.
+- No async runtime and no HTTP client: a transport is the caller's, and the tests run with `futures::executor::block_on`. `record_replay` and `deny_network` are passed as they are to `http_provider`, `connect_mcp` or `connect_a2a`; their `sleep` returns at once, since they hold no timer.
 - No network: a test that needs an endpoint replays a cassette.
 - `hash_embedder` captures no meaning: two texts are close when they share words. It makes tests deterministic; it is not a model.
 

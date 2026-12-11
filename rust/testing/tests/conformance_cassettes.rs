@@ -6,10 +6,10 @@
 //! `Cassette` type, and every text-body cassette of `@lugos/provider-http` replayed through
 //! `record_replay` from its own folder. No cassette is copied under `rust/`.
 
-use futures::executor::block_on;
-use lugos_testing::{
-    Cassette, CassetteBody, Fetch, HttpRequest, Mode, RecordReplayOptions, canonical, record_replay,
-};
+mod support;
+
+use lugos_core::HttpRequest;
+use lugos_testing::{Cassette, CassetteBody, Mode, RecordReplayOptions, canonical, record_replay};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -41,10 +41,12 @@ fn folders(dir: &Path, found: &mut BTreeMap<PathBuf, Vec<PathBuf>>) {
 /// The request a cassette recorded, rebuilt.
 fn recorded(cassette: &Cassette) -> Option<HttpRequest> {
     match &cassette.request.body {
-        CassetteBody::Text(text) => Some(
-            HttpRequest::new(&cassette.request.method, &cassette.request.url)
-                .with_body(text.as_bytes()),
-        ),
+        CassetteBody::Text(text) => Some(HttpRequest {
+            method: cassette.request.method.clone(),
+            url: cassette.request.url.clone(),
+            headers: Vec::new(),
+            body: text.as_bytes().to_vec(),
+        }),
         _ => None,
     }
 }
@@ -67,7 +69,7 @@ fn every_text_cassette_replays_in_place_and_a_changed_body_fails() {
             let text = std::fs::read_to_string(file).expect("readable");
             let cassette: Cassette = serde_json::from_str(&text).expect("a cassette");
             let Some(request) = recorded(&cassette) else { continue };
-            let response = block_on(replay.fetch(request))
+            let response = support::send(&replay, request)
                 .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
             assert_eq!(response.status, cassette.response.status, "{}", file.display());
             assert_eq!(response.text(), cassette.response.body, "{}", file.display());
@@ -86,8 +88,13 @@ fn every_text_cassette_replays_in_place_and_a_changed_body_fails() {
     changed["model"] = Value::from("another-model");
     let mut options = RecordReplayOptions::default();
     options.dir = dir.clone();
-    let request = HttpRequest::new("POST", &cassette.request.url).with_body(changed.to_string());
-    let error = block_on(record_replay(options).fetch(request)).expect_err("no cassette matches");
+    let request = HttpRequest {
+        method: "POST".to_owned(),
+        url: cassette.request.url.clone(),
+        headers: Vec::new(),
+        body: changed.to_string().into_bytes(),
+    };
+    let error = support::send(&record_replay(options), request).expect_err("no cassette matches");
     assert_eq!(
         error.to_string(),
         format!(

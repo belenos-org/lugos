@@ -34,6 +34,15 @@ pub(crate) fn from_json<T: DeserializeOwned>(value: Value) -> Result<T, String> 
     serde_json::from_value(value).map_err(text)
 }
 
+pub(crate) fn sorted(mut values: Vec<String>) -> Vec<String> {
+    values.sort();
+    values
+}
+
+pub(crate) fn names(ids: &[&str]) -> Vec<String> {
+    ids.iter().map(|id| (*id).to_owned()).collect()
+}
+
 fn exchange(run_id: &str, output: Value) -> ConversationExchange {
     ConversationExchange {
         run_id: run_id.to_owned(),

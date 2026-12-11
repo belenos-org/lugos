@@ -123,8 +123,8 @@
     "id": "record-ignores-the-fetch-option",
     "translates": "record-ignores-the-fetch-option",
     "file": "rust/testing/src/record_replay.rs",
-    "find": "let upstream = fetch.fetch(request).await",
-    "replace": "let upstream = { let _ = &fetch; crate::deny_network::deny_network().fetch(request).await }",
+    "find": "(Some(transport), _) => through(transport.as_ref(), whole).await,\n            (None, Some(fetch)) => fetch.fetch(whole).await,",
+    "replace": "(Some(_), _) | (None, Some(_)) => crate::deny_network::deny_network().fetch(whole).await,",
     "guarantee": "record_replay record: sends each request through options.fetch, not another transport (Rust has no global fetch; the fault uses another transport instead)."
   },
   {
@@ -367,16 +367,16 @@
     "id": "ch-record-writes-status-200",
     "translates": "ch-record-writes-status-200",
     "file": "rust/testing/src/record_replay.rs",
-    "find": "            status: upstream.status,\n            headers: headers.clone(),",
-    "replace": "            status: 200,\n            headers: headers.clone(),",
+    "find": "let (status, text) = (upstream.status, redact(&upstream.text()));",
+    "replace": "let (status, text) = (200, redact(&upstream.text()));",
     "guarantee": "record_replay record: the cassette keeps the response status, so a recorded 429 or 500 replays as such."
   },
   {
     "id": "ch-replay-drops-response-headers",
     "translates": "ch-replay-drops-response-headers",
     "file": "rust/testing/src/record_replay.rs",
-    "find": "headers: headers.into_iter().collect(),\n                body: body.into(),",
-    "replace": "headers: { let _ = headers; Vec::new() },\n                body: body.into(),",
+    "find": "let headers = headers.into_iter().collect();\n            return Ok(WholeResponse {",
+    "replace": "let headers = { let _ = headers; Vec::new() };\n            return Ok(WholeResponse {",
     "guarantee": "record_replay replay: the recorded response headers (content-type...) are served back."
   },
   {

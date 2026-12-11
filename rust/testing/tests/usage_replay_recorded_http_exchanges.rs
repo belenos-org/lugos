@@ -3,29 +3,28 @@
 //! Ports: packages/testing/test/usage/replay-recorded-http-exchanges.test.ts
 //!
 //! Task: test code that speaks HTTP offline, by passing it a transport that replays recorded
-//! cassettes. `record_replay` returns a value implementing `Fetch`; pass it wherever the code
+//! cassettes. `record_replay` returns a `lugos_core::HttpTransport`; pass it wherever the code
 //! under test takes its transport. Recording is in usage_record_http_exchanges_without_secrets.rs.
 
 mod support;
 
-use futures::executor::block_on;
-use lugos_core::BoxError;
+use lugos_core::HttpTransport;
 use lugos_testing::{
-    Cassette, CassetteBody, CassetteRequest, CassetteResponse, Fetch, HttpRequest, HttpResponse,
-    Mode, RecordReplay, RecordReplayOptions, record_replay,
+    Cassette, CassetteBody, CassetteRequest, CassetteResponse, Mode, RecordReplay,
+    RecordReplayOptions, record_replay,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::path::Path;
-use support::{Service, TempDir, multipart, response, upload};
+use support::{Build, Service, TempDir, multipart, request, response, send, upload};
 
 /// The code under test: a client that takes its transport, as every lugos adapter does.
-fn today(fetch: &dyn Fetch, city: &str) -> Result<(u16, String), BoxError> {
+fn today(transport: &dyn HttpTransport, city: &str) -> Result<(u16, String), String> {
     let body = json!({ "city": city, "units": "metric" }).to_string();
-    let request = HttpRequest::new("POST", "https://api.example.invalid/v1/weather")
+    let request = request("POST", "https://api.example.invalid/v1/weather")
         .with_header("content-type", "application/json")
         .with_body(body);
-    let response = block_on(fetch.fetch(request))?;
+    let response = send(transport, request)?;
     Ok((response.status, response.text()))
 }
 
@@ -37,16 +36,12 @@ fn options(dir: &Path, mode: Mode) -> RecordReplayOptions {
 }
 
 /// Records each request through a stand-in service, then returns a replaying transport.
-fn recorded(dir: &Path, replies: &[&str], requests: impl Fn(&dyn Fetch)) -> RecordReplay {
+fn recorded(dir: &Path, replies: &[&str], requests: impl Fn(&dyn HttpTransport)) -> RecordReplay {
     let service = Service::new(replies.iter().map(|reply| response(200, &[], reply)).collect());
     let mut record = options(dir, Mode::Record);
-    record.fetch = Some(service.fetch());
+    record.transport = Some(service.transport());
     requests(&record_replay(record));
     record_replay(options(dir, Mode::Replay))
-}
-
-fn send(fetch: &dyn Fetch, request: HttpRequest) -> Result<HttpResponse, String> {
-    block_on(fetch.fetch(request)).map_err(|error| error.to_string())
 }
 
 /// FR-K3: given recordReplay in replay mode, when a request has no matching cassette, then it
@@ -89,9 +84,9 @@ fn replay_serves_the_matching_cassette_and_refuses_another_request() {
 #[test]
 fn identical_requests_get_their_responses_in_order() {
     let dir = TempDir::new();
-    let replay = recorded(dir.path(), &["first", "second"], |fetch| {
-        today(fetch, "Paris").expect("recorded");
-        today(fetch, "Paris").expect("recorded");
+    let replay = recorded(dir.path(), &["first", "second"], |transport| {
+        today(transport, "Paris").expect("recorded");
+        today(transport, "Paris").expect("recorded");
     });
 
     assert_eq!(today(&replay, "Paris").expect("first"), (200, "first".to_owned()));
@@ -105,18 +100,18 @@ fn identical_requests_get_their_responses_in_order() {
 fn method_and_body_are_part_of_the_match() {
     let dir = TempDir::new();
     let url = "https://api.example.invalid/v1/models";
-    let replay = recorded(dir.path(), &["models", "again"], |fetch| {
-        send(fetch, HttpRequest::new("GET", url)).expect("recorded");
-        send(fetch, HttpRequest::new("GET", url)).expect("recorded");
+    let replay = recorded(dir.path(), &["models", "again"], |transport| {
+        send(transport, request("GET", url)).expect("recorded");
+        send(transport, request("GET", url)).expect("recorded");
     });
 
-    let post = send(&replay, HttpRequest::new("POST", url)).expect_err("no cassette");
+    let post = send(&replay, request("POST", url)).expect_err("no cassette");
     assert!(post.contains("no cassette") && post.contains(" POST "), "{post}");
-    let body = send(&replay, HttpRequest::new("POST", url).with_body("a")).expect_err("no match");
+    let body = send(&replay, request("POST", url).with_body("a")).expect_err("no match");
     assert!(body.contains("no cassette"), "{body}");
     // Rust has one request type, so a request matches by its parts alone.
-    assert_eq!(send(&replay, HttpRequest::new("GET", url)).expect("models").text(), "models");
-    assert_eq!(send(&replay, HttpRequest::new("GET", url)).expect("again").text(), "again");
+    assert_eq!(send(&replay, request("GET", url)).expect("models").text(), "models");
+    assert_eq!(send(&replay, request("GET", url)).expect("again").text(), "again");
 }
 
 /// given a multipart upload, when it is replayed with another boundary, then it matches field by
@@ -133,9 +128,9 @@ fn multipart_uploads_match_field_by_field() {
             multipart(boundary, &[("model", "m")], &[("file", "a.wav", "audio/wav", file)]),
         )
     };
-    let replay = recorded(dir.path(), &["one", "two"], |fetch| {
-        send(fetch, form("recorded-boundary", &audio)).expect("recorded");
-        send(fetch, form("recorded-boundary", &audio)).expect("recorded");
+    let replay = recorded(dir.path(), &["one", "two"], |transport| {
+        send(transport, form("recorded-boundary", &audio)).expect("recorded");
+        send(transport, form("recorded-boundary", &audio)).expect("recorded");
     });
 
     assert_eq!(send(&replay, form("first-boundary", &audio)).expect("one").text(), "one");
@@ -148,11 +143,11 @@ fn multipart_uploads_match_field_by_field() {
 #[test]
 fn a_malformed_multipart_body_matches_as_text() {
     let dir = TempDir::new();
-    let request = HttpRequest::new("POST", "https://api.example.invalid/v1/upload")
+    let request = request("POST", "https://api.example.invalid/v1/upload")
         .with_header("content-type", "multipart/form-data; boundary=b")
         .with_body("--b\r\nno blank line");
-    let replay = recorded(dir.path(), &["ok"], |fetch| {
-        send(fetch, request.clone()).expect("recorded");
+    let replay = recorded(dir.path(), &["ok"], |transport| {
+        send(transport, request.clone()).expect("recorded");
     });
     assert_eq!(send(&replay, request).expect("ok").text(), "ok");
 }
@@ -164,9 +159,7 @@ fn missing_folders_bad_files_and_dropped_requests() {
     let url = "https://api.example.invalid/v1/chat";
     let base = TempDir::new();
     let missing = record_replay(options(&base.path().join("missing"), Mode::Replay));
-    assert!(
-        send(&missing, HttpRequest::new("GET", url)).expect_err("none").contains("no cassette")
-    );
+    assert!(send(&missing, request("GET", url)).expect_err("none").contains("no cassette"));
 
     let dir = TempDir::new();
     let malformed = json!({
@@ -175,9 +168,8 @@ fn missing_folders_bad_files_and_dropped_requests() {
         "response": { "status": 200, "headers": {}, "body": "ok" },
     });
     std::fs::write(dir.path().join("001.json"), malformed.to_string()).expect("written");
-    let error =
-        send(&record_replay(options(dir.path(), Mode::Replay)), HttpRequest::new("POST", url))
-            .expect_err("not a cassette");
+    let error = send(&record_replay(options(dir.path(), Mode::Replay)), request("POST", url))
+        .expect_err("not a cassette");
     assert!(error.ends_with("is not a cassette"), "{error}");
 
     // Rust aborts a request by dropping its future: dropped before it runs, it exchanges nothing.
@@ -185,8 +177,8 @@ fn missing_folders_bad_files_and_dropped_requests() {
         let folder = TempDir::new();
         let service = Service::new(vec![response(200, &[], "{}")]);
         let mut aborted = options(folder.path(), mode);
-        aborted.fetch = Some(service.fetch());
-        drop(record_replay(aborted).fetch(HttpRequest::new("POST", url)));
+        aborted.transport = Some(service.transport());
+        drop(record_replay(aborted).send(request("POST", url)));
         assert!(service.received.lock().expect("lock").is_empty());
         assert!(folder.files().is_empty());
     }
@@ -204,14 +196,14 @@ fn status_headers_and_query_are_replayed() {
         r#"{"error":"slow down"}"#,
     )]);
     let mut record = options(dir.path(), Mode::Record);
-    record.fetch = Some(service.fetch());
-    send(&record_replay(record), HttpRequest::new("GET", url)).expect("recorded");
+    record.transport = Some(service.transport());
+    send(&record_replay(record), request("GET", url)).expect("recorded");
     let replay = record_replay(options(dir.path(), Mode::Replay));
 
     // The query string is part of the URL a cassette matches.
-    let other = HttpRequest::new("GET", "https://api.example.invalid/v1/items?page=3");
+    let other = request("GET", "https://api.example.invalid/v1/items?page=3");
     assert!(send(&replay, other).expect_err("no cassette").contains("no cassette"));
-    let response = send(&replay, HttpRequest::new("GET", url)).expect("replayed");
+    let response = send(&replay, request("GET", url)).expect("replayed");
     assert_eq!(response.status, 429);
     assert_eq!(response.header("content-type"), Some("application/json"));
     assert_eq!(response.header("retry-after"), Some("1"));
@@ -231,20 +223,17 @@ fn empty_and_decoded_bodies_are_replayed_as_recorded() {
         response(200, &[("content-encoding", "gzip")], "decoded text"),
     ]);
     let mut record = options(dir.path(), Mode::Record);
-    record.fetch = Some(service.fetch());
+    record.transport = Some(service.transport());
     let record = record_replay(record);
-    send(&record, HttpRequest::new("DELETE", "https://api.example.invalid/v1/items/1"))
-        .expect("recorded");
-    send(&record, HttpRequest::new("GET", "https://api.example.invalid/v1/items/2"))
-        .expect("recorded");
+    send(&record, request("DELETE", "https://api.example.invalid/v1/items/1")).expect("recorded");
+    send(&record, request("GET", "https://api.example.invalid/v1/items/2")).expect("recorded");
     let replay = record_replay(options(dir.path(), Mode::Replay));
 
     let deleted =
-        send(&replay, HttpRequest::new("DELETE", "https://api.example.invalid/v1/items/1"))
-            .expect("204");
+        send(&replay, request("DELETE", "https://api.example.invalid/v1/items/1")).expect("204");
     assert_eq!((deleted.status, deleted.text()), (204, String::new()));
-    let read = send(&replay, HttpRequest::new("GET", "https://api.example.invalid/v1/items/2"))
-        .expect("200");
+    let read =
+        send(&replay, request("GET", "https://api.example.invalid/v1/items/2")).expect("200");
     assert_eq!(read.header("content-encoding"), None);
     assert_eq!(read.text(), "decoded text");
 }

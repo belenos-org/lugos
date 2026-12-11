@@ -10,20 +10,17 @@
 
 mod support;
 
-use futures::FutureExt;
-use futures::future::BoxFuture;
-use lugos_core::{BoxError, ErrorCode, ModelRequest, ModelStreamPart};
+use lugos_core::{ErrorCode, ModelRequest, ModelStreamPart};
 use lugos_provider_http::{
-    HttpProviderConfig, HttpRequest, HttpResponse, HttpTransport, MaxTokensField,
-    ProviderErrorCode, http_provider, resolvable,
+    HttpProviderConfig, MaxTokensField, ProviderErrorCode, http_provider, resolvable,
 };
-use lugos_testing::{Fetch, NetworkAttempt, NetworkDenial, deny_network};
+use lugos_testing::{NetworkAttempt, deny_network};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use support::{
     BASE_URL, Replay, Scripted, body_of, header_of, json_parts, parts, provider_error,
-    provider_with, reply, response_of,
+    provider_with, reply,
 };
 
 const MODEL_ID: &str = "mistral-small-3.2-24b-instruct-2506";
@@ -63,25 +60,6 @@ fn text_of(parts: &[ModelStreamPart]) -> String {
 
 fn last(parts: &[ModelStreamPart]) -> Value {
     json_parts(parts).pop().unwrap_or(Value::Null)
-}
-
-/// The denial of `lugos_testing`, seen as an `HttpTransport`.
-struct Denied(NetworkDenial);
-
-impl HttpTransport for Denied {
-    fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
-        let sent = lugos_testing::HttpRequest::new(&request.method, &request.url);
-        let refused = self.0.fetch(sent);
-        async move {
-            let answer = refused.await?;
-            Ok(response_of(answer.status, answer.headers, vec![answer.body]))
-        }
-        .boxed()
-    }
-
-    fn sleep(&self, _ms: u64) -> BoxFuture<'static, ()> {
-        async {}.boxed()
-    }
 }
 
 /// FR-P1: given chat SSE cassettes in both usage styles, when they are streamed, then text
@@ -271,7 +249,7 @@ fn configuration_and_no_io_at_construction() {
     let key_reads = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&key_reads);
     let denial = deny_network();
-    let mut config = HttpProviderConfig::new(BASE_URL, Arc::new(Denied(denial.clone())));
+    let mut config = HttpProviderConfig::new(BASE_URL, Arc::new(denial.clone()));
     config.api_key = Some(resolvable(move || {
         counted.fetch_add(1, Ordering::SeqCst);
         async { Ok("test-key".to_owned()) }

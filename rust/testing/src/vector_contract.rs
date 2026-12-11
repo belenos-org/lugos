@@ -6,7 +6,7 @@
 
 use crate::contracts::{ContractCase, same};
 use crate::prompt_contract::config_invalid;
-use crate::store_contracts::{case, from_json, text};
+use crate::store_contracts::{case, from_json, names, sorted, text};
 use crate::vectors::{
     DocumentListQueryShape, DocumentPageShape, ListableVectorPortShape, ListedDocumentShape,
 };
@@ -66,15 +66,6 @@ async fn ids<S: VectorPort>(port: &S, filter: &Value, top_k: usize) -> Result<Ve
     let filter: Filter = from_json(filter.clone())?;
     let query = VectorQuery { vector: X.to_vec(), top_k, filter };
     Ok(port.query(query).await.map_err(text)?.into_iter().map(|hit| hit.id).collect())
-}
-
-fn sorted(mut names: Vec<String>) -> Vec<String> {
-    names.sort();
-    names
-}
-
-fn names(items: &[&str]) -> Vec<String> {
-    items.iter().map(|item| (*item).to_owned()).collect()
 }
 
 fn tenants() -> Result<Vec<VectorRecord>, String> {

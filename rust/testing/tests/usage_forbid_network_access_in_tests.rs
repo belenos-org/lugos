@@ -10,12 +10,17 @@
 //! nothing to restore: each one is scoped by its owner.
 
 use futures::executor::block_on;
-use lugos_testing::{Fetch, HttpRequest, NetworkAttempt, NetworkDenial, deny_network};
+use lugos_core::{HttpRequest, HttpTransport};
+use lugos_testing::{NetworkAttempt, NetworkDenial, deny_network};
+
+fn get(url: &str) -> HttpRequest {
+    HttpRequest { method: "GET".to_owned(), url: url.to_owned(), ..HttpRequest::default() }
+}
 
 /// The code under test: it reaches a URL through the transport it was given, and reports what
 /// happened as text.
-fn reach(transport: &dyn Fetch, url: &str) -> String {
-    match block_on(transport.fetch(HttpRequest::new("GET", url))) {
+fn reach(transport: &dyn HttpTransport, url: &str) -> String {
+    match block_on(transport.send(get(url))) {
         Ok(_) => "reached".to_owned(),
         Err(error) => error.to_string(),
     }
@@ -65,8 +70,12 @@ fn a_denial_refuses_and_records_each_attempt() {
 #[test]
 fn the_attempt_records_the_url_as_text() {
     let denial = deny_network();
-    let request = HttpRequest::new("POST", "https://example.invalid/a").with_body("{}");
-    assert!(block_on(denial.fetch(request)).is_err());
+    let request = HttpRequest {
+        method: "POST".to_owned(),
+        body: b"{}".to_vec(),
+        ..get("https://example.invalid/a")
+    };
+    assert!(block_on(denial.send(request)).is_err());
     assert!(reach(&denial, "https://example.invalid/b").contains("refused"));
     let targets: Vec<String> =
         denial.attempts().into_iter().map(|attempt| attempt.target).collect();
@@ -101,7 +110,7 @@ fn the_check_passes_when_the_code_stays_offline() {
 #[test]
 fn the_attempt_is_recorded_even_when_caught() {
     let denial = deny_network();
-    let fallback = block_on(denial.fetch(HttpRequest::new("GET", "https://example.invalid/v1")))
+    let fallback = block_on(denial.send(get("https://example.invalid/v1")))
         .map_or_else(|_| "offline".to_owned(), |_| "online".to_owned());
     assert_eq!(fallback, "offline");
     assert_eq!(denial.attempts(), [fetch("https://example.invalid/v1")]);

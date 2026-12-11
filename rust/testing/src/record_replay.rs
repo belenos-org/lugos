@@ -6,11 +6,12 @@ use crate::canonical::canonical;
 use crate::cassette::{
     Cassette, CassetteBody, CassetteFormField, CassetteRequest, CassetteResponse,
 };
-use crate::http::{Fetch, HttpRequest, HttpResponse};
+use crate::http::{Fetch, HttpRequest as Whole, HttpResponse as WholeResponse, find, through};
 use crate::secrets::{REDACTED, redact};
 use crate::sha256::sha256;
-use futures::future::BoxFuture;
-use lugos_core::BoxError;
+use futures::future::{self, BoxFuture, FutureExt};
+use futures::stream;
+use lugos_core::{BoxError, HttpRequest, HttpResponse, HttpTransport};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,7 +23,7 @@ pub enum Mode {
     /// Serve the cassettes of the folder.
     #[default]
     Replay,
-    /// Send each request through `fetch` and write its exchange.
+    /// Send each request through `transport` and write its exchange.
     Record,
 }
 
@@ -35,7 +36,10 @@ pub struct RecordReplayOptions {
     /// Replay or record.
     pub mode: Mode,
     /// Record mode only: the transport that reaches the real service. Rust has no ambient
-    /// transport, so record mode without one rejects every request.
+    /// transport, so record mode without one (or `fetch`) rejects every request.
+    pub transport: Option<Arc<dyn HttpTransport>>,
+    /// Record mode only, when `transport` is `None`: the same, as a [`Fetch`].
+    #[deprecated(note = "use transport")]
     pub fetch: Option<Arc<dyn Fetch>>,
     /// More header names to redact, without case, besides `authorization`, `api-key`,
     /// `x-api-key`, token and cookie headers.
@@ -51,29 +55,32 @@ struct State {
     count: usize,
 }
 
-/// A transport backed by the cassettes of a folder; see [`record_replay`].
+/// An `HttpTransport` backed by the cassettes of a folder; see [`record_replay`].
 #[derive(Clone)]
 pub struct RecordReplay {
     options: Arc<RecordReplayOptions>,
     state: Arc<Mutex<State>>,
 }
 
-/// Returns a transport backed by cassettes in `options.dir`. Replay serves the first unused
+/// Returns an `HttpTransport` backed by cassettes in `options.dir`. Replay serves the first unused
 /// cassette whose method, URL and normalized body match, and rejects when none does. A JSON body
 /// matches with its keys sorted, other text as is, and a multipart body part by part whatever its
 /// boundary, a file part by its name, media type, size and SHA-256 digest; its bytes are never
-/// written. Record sends each request through `options.fetch` and writes its exchange, with
-/// secret headers (and `options.redact_headers`) and key-like values redacted. Nothing happens
-/// until the returned future is polled; dropping it abandons the request.
+/// written; a response's body arrives as one chunk. Record sends each request through
+/// `options.transport` and writes its exchange, with secret headers (and `options.redact_headers`)
+/// and key-like values redacted. `sleep` returns at once. Nothing happens until the returned
+/// future is polled; dropping it abandons the request.
 ///
 /// ```
 /// use futures::executor::block_on;
-/// use lugos_testing::{Fetch, HttpRequest, RecordReplayOptions, record_replay};
+/// use lugos_core::{HttpRequest, HttpTransport};
+/// use lugos_testing::{RecordReplayOptions, record_replay};
 ///
 /// let mut options = RecordReplayOptions::default();
 /// options.dir = "no/such/folder".into();
-/// let request = HttpRequest::new("GET", "https://api.example.invalid/v1/models");
-/// let error = block_on(record_replay(options).fetch(request)).unwrap_err();
+/// let url = "https://api.example.invalid/v1/models".to_owned();
+/// let request = HttpRequest { method: "GET".into(), url, ..Default::default() };
+/// let error = block_on(record_replay(options).send(request)).unwrap_err();
 /// assert_eq!(
 ///     error.to_string(),
 ///     "recordReplay: no cassette in no/such/folder matches GET https://api.example.invalid/v1/models"
@@ -83,15 +90,28 @@ pub fn record_replay(options: RecordReplayOptions) -> RecordReplay {
     RecordReplay { options: Arc::new(options), state: Arc::default() }
 }
 
-impl Fetch for RecordReplay {
-    fn fetch(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
+impl HttpTransport for RecordReplay {
+    fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
         let this = self.clone();
-        Box::pin(async move { this.exchange(request).await.map_err(BoxError::from) })
+        Box::pin(async move {
+            let WholeResponse { status, headers, body } = this.exchange(request).await?;
+            Ok(HttpResponse { status, headers, body: Box::pin(stream::once(future::ok(body))) })
+        })
+    }
+
+    fn sleep(&self, _: u64) -> BoxFuture<'static, ()> {
+        future::ready(()).boxed()
+    }
+}
+
+impl Fetch for RecordReplay {
+    fn fetch(&self, request: Whole) -> BoxFuture<'static, Result<WholeResponse, BoxError>> {
+        through(self, request)
     }
 }
 
 impl RecordReplay {
-    async fn exchange(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+    async fn exchange(&self, request: HttpRequest) -> Result<WholeResponse, String> {
         let url = redact(&request.url);
         let body = match multipart(&request) {
             Some(multipart) => CassetteBody::Multipart { multipart },
@@ -117,13 +137,9 @@ impl RecordReplay {
             };
             *used = true;
             let CassetteResponse { status, headers, body } = cassette.response.clone();
-            return Ok(HttpResponse {
-                status,
-                headers: headers.into_iter().collect(),
-                body: body.into(),
-            });
+            let headers = headers.into_iter().collect();
+            return Ok(WholeResponse { status, headers, body: body.into() });
         }
-        let fetch = options.fetch.clone().ok_or("recordReplay: record mode needs options.fetch")?;
         let count = {
             let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
             state.count += 1;
@@ -133,22 +149,21 @@ impl RecordReplay {
         let secret: Vec<String> =
             options.redact_headers.iter().map(|name| name.to_lowercase()).collect();
         let request_headers = headers_of(&request.headers, false, &secret);
-        let method = request.method.clone();
-        let upstream = fetch.fetch(request).await.map_err(|error| error.to_string())?;
-        let headers = headers_of(&upstream.headers, true, &secret);
-        let response = CassetteResponse {
-            status: upstream.status,
-            headers: headers.clone(),
-            body: redact(&upstream.text()),
+        let HttpRequest { method, url: target, headers, body: bytes } = request;
+        let whole = Whole { method: method.clone(), url: target, headers, body: bytes };
+        let upstream = match (&options.transport, &options.fetch) {
+            (Some(transport), _) => through(transport.as_ref(), whole).await,
+            (None, Some(fetch)) => fetch.fetch(whole).await,
+            (None, None) => Err("recordReplay: record mode needs options.transport".into()),
         };
+        let upstream = upstream.map_err(|error| error.to_string())?;
+        let headers = headers_of(&upstream.headers, true, &secret);
+        let (status, text) = (upstream.status, redact(&upstream.text()));
+        let response = CassetteResponse { status, headers: headers.clone(), body: text };
         let request = CassetteRequest { method, url, headers: request_headers, body };
         write(&options.dir, &name, &Cassette { request, response })
             .map_err(|error| error.to_string())?;
-        Ok(HttpResponse {
-            status: upstream.status,
-            headers: headers.into_iter().collect(),
-            body: upstream.body,
-        })
+        Ok(WholeResponse { headers: headers.into_iter().collect(), ..upstream })
     }
 }
 
@@ -294,7 +309,7 @@ fn media_type(head: &str) -> String {
 /// The parts of a multipart/form-data body, read from its bytes so that each part keeps the media
 /// type it was sent with; `None` for any other body, or a malformed one.
 fn multipart(request: &HttpRequest) -> Option<Vec<CassetteFormField>> {
-    let boundary = boundary(request.header("content-type")?)?;
+    let boundary = boundary(find(&request.headers, "content-type")?)?;
     // A leading CRLF lets the first boundary match the same delimiter as the others.
     let bytes = [b"\r\n".as_slice(), &request.body].concat();
     let delimiter = format!("\r\n--{boundary}").into_bytes();

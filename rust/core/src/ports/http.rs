@@ -48,9 +48,9 @@ impl std::fmt::Debug for HttpResponse {
 /// That refusal holds only if the transport returns redirects, as `lugos-provider-http`'s
 /// `UreqTransport` does; a transport that follows them hides them, and no crate can tell.
 ///
-/// `lugos_testing::HttpRequest` and `lugos_testing::HttpResponse`, the types of that crate's
-/// `Fetch` and `record_replay`, are different types with the same names (that response holds its
-/// whole body); a test that uses both aliases one of them.
+/// `lugos_testing`'s `record_replay` and `deny_network` implement this trait. That crate's
+/// deprecated `HttpRequest` and `HttpResponse`, the types of its deprecated `Fetch`, are different
+/// types with the same names (that response holds its whole body).
 pub trait HttpTransport: Send + Sync {
     /// Sends `request` and resolves to its response, whatever its status, once its headers have
     /// arrived; an `Err` when no response arrived (a network error).

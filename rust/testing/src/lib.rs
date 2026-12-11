@@ -8,6 +8,8 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+// The crate's own `Fetch`, `HttpRequest` and `HttpResponse` are deprecated, kept for its callers.
+#![allow(deprecated)]
 
 mod approval_contract;
 mod canonical;

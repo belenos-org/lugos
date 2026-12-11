@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 //! Shared doubles of lugos-provider-http's tests: a scripted transport, and the replaying
-//! transport of `lugos_testing` seen as an `HttpTransport` (decisions, 4 Dec, M15 T14 and T16a).
+//! transport of `lugos_testing`, which records the requests and waits it is given.
 #![allow(dead_code)]
 
 use futures::FutureExt;
@@ -13,7 +13,7 @@ use lugos_provider_http::{
     HttpProvider, HttpProviderConfig, HttpRequest, HttpResponse, HttpTransport, ProviderError,
     http_provider,
 };
-use lugos_testing::{Fetch, Mode, RecordReplay, RecordReplayOptions, record_replay};
+use lugos_testing::{Mode, RecordReplay, RecordReplayOptions, record_replay};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -104,8 +104,8 @@ pub fn cassettes(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// `lugos_testing`'s replaying transport, seen as an `HttpTransport` that never waits and
-/// records the requests it is sent and the waits it is asked for.
+/// `lugos_testing`'s replaying transport, which also records the requests it is sent and the waits
+/// it is asked for.
 #[derive(Clone)]
 pub struct Replay(Arc<RecordReplay>, Arc<Mutex<Log>>);
 
@@ -129,20 +129,12 @@ impl Replay {
 impl HttpTransport for Replay {
     fn send(&self, request: HttpRequest) -> BoxFuture<'static, Result<HttpResponse, BoxError>> {
         self.1.lock().expect("unpoisoned").requests.push(request.clone());
-        let mut sent = lugos_testing::HttpRequest::new(&request.method, &request.url);
-        sent.headers = request.headers;
-        sent.body = request.body;
-        let answer = self.0.fetch(sent);
-        async move {
-            let answer = answer.await?;
-            Ok(response_of(answer.status, answer.headers, vec![answer.body]))
-        }
-        .boxed()
+        self.0.send(request)
     }
 
     fn sleep(&self, ms: u64) -> BoxFuture<'static, ()> {
         self.1.lock().expect("unpoisoned").sleeps.push(ms);
-        async {}.boxed()
+        self.0.sleep(ms)
     }
 }
 
