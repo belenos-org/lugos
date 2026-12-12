@@ -199,6 +199,60 @@ describe('authorize', () => {
     }
   })
 
+  it('given a form the tool returned while it ran, when its next start is refused, then the model reads tool_outcome_unknown with or without a run store, after an outage and after a lapsed authorization too, even when the tool asks the very form it asks before it starts; a form asked before the start reads denied', async () => {
+    for (const durable of [true, false]) {
+      for (const before of ['nothing', 'outage', 'lapse'] as const) {
+        for (const [tool, answered, expected] of [
+          ['form', 0, 'denied'],
+          ['ask', 0, UNKNOWN],
+          ['twice', 0, 'denied'],
+          ['twice', 1, UNKNOWN],
+        ] as const) {
+          const lab = rightsLab({ calls: [['c1', tool]], durable })
+          await lab.start()
+          for (let n = 0; n < answered; n++) {
+            await lab.answer()
+            await lab.resume()
+          }
+          const authorization = grant(lab.clock.now())
+          const content = { n: 7 }
+          await lab.answer({
+            answer: 'approved',
+            content,
+            ...(before === 'lapse' && { authorization }),
+          })
+          if (before !== 'nothing') {
+            lab.rights.all = 'down'
+            expect((await lab.resume()).end).toBe('interrupted')
+            await lab.answer()
+          }
+          lab.rights.all = 'refuse'
+          const what = `${tool}, ${answered} answered, ${before}, run store: ${durable}`
+          expect((await lab.resume()).end, what).toBe('end')
+          expect(lab.read, what).toEqual([[expected]])
+          expect(lab.effects, what).toEqual([])
+        }
+      }
+    }
+  })
+
+  it('given a form the tool returned while it ran, when a human declines it, then the model reads denied, with or without a run store: the tool had stopped to ask', async () => {
+    for (const durable of [true, false]) {
+      for (const tool of ['ask', 'twice'] as const) {
+        const lab = rightsLab({ calls: [['c1', tool]], durable })
+        await lab.start()
+        if (tool === 'twice') {
+          await lab.answer()
+          await lab.resume()
+        }
+        expect(lab.forms).toEqual(['c1'])
+        await lab.answer({ answer: 'denied' })
+        await lab.resume()
+        expect(lab.read).toEqual([['denied']])
+      }
+    }
+  })
+
   it('given an interrupt of beforeModel, when it is approved, then no right is asked: only the approved call of the same run is checked', async () => {
     let asked = false
     const lab = rightsLab({

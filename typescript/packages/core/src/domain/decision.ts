@@ -8,7 +8,7 @@ export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool'
 
 /**
  * A party, as a reference that only its issuer resolves: a SPIFFE ID, an OAuth `sub`, an employee
- * number. Never a token: it is stored, logged and audited in clear.
+ * number. Never a token: it is logged and audited in clear.
  */
 export type PartyRef = {
   readonly kind: 'user' | 'agent' | 'service'

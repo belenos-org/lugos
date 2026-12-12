@@ -38,7 +38,7 @@ import type { Effect, ToolCall } from './tool-call.ts';
 export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool' | 'authorize';
 /**
  * A party, as a reference that only its issuer resolves: a SPIFFE ID, an OAuth `sub`, an employee
- * number. Never a token: it is stored, logged and audited in clear.
+ * number. Never a token: it is logged and audited in clear.
  */
 export type PartyRef = {
     readonly kind: 'user' | 'agent' | 'service';
@@ -675,6 +675,8 @@ export type LoopInput = {
     readonly outcome: ToolOutcome;
     /** The journal entry saved before the call executed. */
     readonly begun?: JournalEntry;
+    /** The tool asks a form before it starts: a form asked alone does not say that it began. */
+    readonly asksFirst?: boolean;
 } | {
     readonly type: 'tool-checked';
     readonly call: RunnableToolCall;

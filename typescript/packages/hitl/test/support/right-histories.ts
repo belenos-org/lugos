@@ -8,12 +8,19 @@ import type { ApprovalRecord, Decision, JsonValue } from '@lugos/core'
 import { seededRandom } from '@lugos/testing'
 import { type Call, type Given, LEASE, type Right, rightsLab, type ToolName } from './rights.ts'
 
-const TOOLS: readonly ToolName[] = ['ticket', 'pay', 'look', 'form', 'ask', 'free', 'again']
+const TOOLS: readonly ToolName[] = [
+  ...(['ticket', 'pay', 'look', 'form', 'ask', 'twice', 'free', 'again'] as const),
+]
+const PARTIES = {
+  agent: { kind: 'agent', subject: 'agent-1' },
+  user: { kind: 'user', issuer: 'https://id.example.org', subject: 'user-1' },
+} as const
 const RIGHTS: readonly Right[] = ['allow', 'allow', 'refuse', 'down', 'odd']
 const REFUSALS: readonly unknown[] = ['denied', 'tool_outcome_unknown']
 
 /** What the human answered about one request of a call. */
 type Answered = {
+  readonly requestId: string
   readonly callId: string
   readonly unknown: boolean
   readonly given: Given
@@ -23,7 +30,9 @@ type Answered = {
 const unwrapped = (value: unknown) =>
   value !== null && typeof value === 'object' && 'output' in value ? value.output : value
 
-/** Plays the history of `seed` and returns the guarantees it breaks, none when all hold. */
+/**
+ * Plays the history of `seed` and returns the guarantees it breaks, none when all hold.
+ */
 export async function rightHistory(seed: number): Promise<readonly string[]> {
   const { next, int, pick } = seededRandom(seed)
   const below = (n: number) => int(0, n - 1)
@@ -44,6 +53,7 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
   const lab = rightsLab({
     calls,
     durable,
+    parties: PARTIES,
     parallel: 1 + below(3),
     ...(often(0.2) && {
       beforeModel: () =>
@@ -60,18 +70,19 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
   lab.rights.all = async (): Promise<Right> => (wild ? pick(RIGHTS) : 'allow')
 
   const given = (record: ApprovalRecord): Given => {
-    const { callId = '', elicitation, outcomeUnknown } = record
+    const { requestId, callId = '', elicitation, outcomeUnknown } = record
     const unknown = outcomeUnknown !== undefined
     const answer = ((): Given => {
       if (wild && often(0.25)) return { answer: 'denied' }
       const validUntil = lab.clock.now() + pick([LEASE / 2, 1e8])
       const authorization = { type: 'grant', reference: `g-${answers.length}`, validUntil }
-      const by = wild && often(0.5) && { authorization }
+      const approver = { kind: 'user', subject: `approver-${answers.length}` } as const
+      const by = wild && often(0.5) && { approver, authorization }
       if (elicitation) return { answer: 'approved', content: { n: below(9) }, ...by }
       const edit = wild && !unknown && callId !== '' && often(0.4) && { input: { n: 2 + below(9) } }
       return { answer: 'approved', ...edit, ...by }
     })()
-    answers.push({ callId, unknown, given: answer })
+    answers.push({ requestId, callId, unknown, given: answer })
     return answer
   }
   /** What a call must run with: the last edit, whatever lapsed or crashed since. */
@@ -91,6 +102,15 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     for (const { callId, input, approval } of lab.effects.slice(seen)) {
       const until = approval?.authorization?.validUntil
       if (until !== undefined && until <= lab.clock.now()) late.push(callId)
+      if (approval !== undefined) {
+        const { approver, authorization } =
+          answers.find(({ requestId }) => requestId === approval.requestId)?.given ?? {}
+        const told = [approval.approver, approval.authorization, approval.parties]
+        const expected = [approver, authorization, durable ? PARTIES : undefined]
+        if (JSON.stringify(told) !== JSON.stringify(expected)) {
+          tell(`${callId} received ${JSON.stringify(told)}`)
+        }
+      }
       if (JSON.stringify(input) !== JSON.stringify(inputOf(callId))) {
         tell(`${callId} ran with ${JSON.stringify(input)}`)
       }
@@ -129,6 +149,14 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     }
     if (result === 'denied' && name !== 'look' && lab.passed.includes(`before effect ${callId}`)) {
       tell(`the model read denied about ${what}, which had started`)
+    }
+    // A form the tool returned is declined with no effect to hide; anything else must not say so.
+    if (result === 'denied' && lab.forms.includes(callId) && said('denied').length === 0) {
+      tell(`the model read denied about ${what}, which had returned a form`)
+    }
+    const mayHaveBegun = durable && lab.passed.includes('before begin')
+    if (result === 'tool_outcome_unknown' && !lab.forms.includes(callId) && !mayHaveBegun) {
+      tell(`the model read that ${what} may have run, and nothing had begun`)
     }
     const outcome = journal.find(({ key }) => key.endsWith(`:1:${index}`))?.outcome
     if (outcome !== undefined && result !== undefined && result !== `${name} done`) {

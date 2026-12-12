@@ -64,6 +64,8 @@ export type LoopInput =
       readonly outcome: ToolOutcome
       /** The journal entry saved before the call executed. */
       readonly begun?: JournalEntry
+      /** The tool asks a form before it starts: a form asked alone does not say that it began. */
+      readonly asksFirst?: boolean
     }
   | { readonly type: 'tool-checked'; readonly call: RunnableToolCall }
   | {
@@ -246,8 +248,8 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'tool-checked':
       return begin(state, input.call)
     case 'tool-settled': {
-      const { index, outcome, begun } = input
-      const settled = settleTool(state, index, outcome)
+      const { index, outcome, begun, asksFirst } = input
+      const settled = settleTool(state, index, outcome, asksFirst)
       // A journaled outcome reaches the run only once its settle is saved.
       if (begun === undefined || !('value' in outcome || 'code' in outcome || 'error' in outcome)) {
         return settled
@@ -855,14 +857,32 @@ function begin(state: RunState, call: RunnableToolCall): Transition {
 }
 
 /** Settles a tool call, after charging its reported usage: a missing count is zero, its worst case. */
-function settleTool(state: RunState, index: number, outcome: ToolOutcome): Transition {
-  if (outcome.usage === undefined || state.status !== 'tools') return settle(state, index, outcome)
+function settleTool(
+  state: RunState,
+  index: number,
+  outcome: ToolOutcome,
+  asksFirst = false,
+): Transition {
+  if (outcome.usage === undefined || state.status !== 'tools')
+    return settle(state, index, outcome, asksFirst)
   const charged = charging(state, { ...zeroUsage, ...outcome.usage }, zeroUsage)
-  const settled = settle(charged.state, index, outcome)
+  const settled = settle(charged.state, index, outcome, asksFirst)
   return { state: settled.state, commands: [...charged.commands, ...settled.commands] }
 }
 
-function settle(state: RunState, index: number, outcome: ToolOutcome): Transition {
+/** The reason of a form that a tool which asks one before it starts returns once it has begun. */
+const anotherForm = (name: string) => `${name} needs another answer`
+
+/** Whether a request holds that form, which only its reason tells from the first one. */
+const isAnother = ({ reason }: ApprovalRequest, { name }: ToolCall) =>
+  reason.startsWith(anotherForm(name))
+
+function settle(
+  state: RunState,
+  index: number,
+  outcome: ToolOutcome,
+  asksFirst: boolean,
+): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   const { callId, name } = call
@@ -884,11 +904,15 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'approval') {
-    return ask(outcome, `${name} needs ${outcome.elicitation ? 'an answer' : 'approval'}`, outcome)
+    // Such a tool starts only once its first form is approved, so this one comes from its run.
+    const reason = `${name} needs ${outcome.elicitation ? 'an answer' : 'approval'}`
+    return ask(outcome, asksFirst && grant ? anotherForm(name) : reason, outcome)
   }
   if (outcome.type === 'unknown') {
     if (grant?.answer.lapsed) {
-      return ask(outcome, `the authorization of ${name} has lapsed`, grant.request)
+      const another = isAnother(grant.request, call)
+      const lapsed = `the authorization of ${name} has lapsed`
+      return ask(outcome, another ? `${anotherForm(name)}: ${lapsed}` : lapsed, grant.request)
     }
     if (!outcome.idempotent) return ask(outcome, `${name} may have run: its outcome is unknown`, {})
     // An idempotent tool runs again with the same key, as part of the attempt that began; any
@@ -901,7 +925,12 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
   // `denied` would hide an effect: a call that may have run says so instead.
   const mayHaveRun = entry ?? grant?.request.outcomeUnknown
   if (outcome.type === 'refused' || outcome.type === 'held') {
-    const began = mayHaveRun !== undefined || grant?.begun === true
+    // A form the tool returned says that the call had begun, even when no journal does. A `read`
+    // tool has no effect to tell.
+    const { request, begun = false } = grant ?? {}
+    const form = request?.elicitation && request.effect !== 'read' && request
+    const returned = form && (!asksFirst || isAnother(form, call))
+    const began = mayHaveRun !== undefined || begun || returned === true
     const { reason } = outcome
     const refused = began ? errorResult(call, 'tool_outcome_unknown', reason) : denied(call, reason)
     const held = outcome.type === 'held' && grant?.request

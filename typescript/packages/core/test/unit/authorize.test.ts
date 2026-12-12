@@ -9,6 +9,7 @@ import { defineAgent, LugosConfigError } from '../../src/index.ts'
 import { savePort } from '../support/save-port.ts'
 
 const budget = { maxSteps: 2 }
+const UNKNOWN = 'tool_outcome_unknown'
 const allow: Authorize = () => ({ kind: 'proceed' })
 const silent: ModelPort = { id: 'test:model', async *stream() {} }
 
@@ -86,6 +87,71 @@ describe('authorize in the core', () => {
       })) {
       }
       expect(read).toMatchObject([{ content: [{ callId: 'c1', output: { code } }] }])
+    }
+  })
+
+  it('given a form a running tool returned, saved before its reason could say so, when authorize refuses the next start, then the begin in the journal still says that the call may have run; with no begin, it reads denied unless the tool asks no form before its start, and always for a read tool, which has no effect', async () => {
+    const call = { callId: 'c1', name: 'book', input: '{}' }
+    const elicitation = { message: 'Which day?', requestedSchema: { type: 'object' } }
+    for (const { journal, asksFirst, effect, code } of [
+      { journal: [{ key: 'r:1:0' }], asksFirst: true, effect: 'external', code: UNKNOWN },
+      { journal: [], asksFirst: true, effect: 'external', code: 'denied' },
+      { journal: [], asksFirst: false, effect: 'external', code: UNKNOWN },
+      { journal: [], asksFirst: false, effect: 'read', code: 'denied' },
+    ] as const) {
+      const read: (Message | undefined)[] = []
+      const model: ModelPort = {
+        id: 'test:model',
+        async *stream({ messages }) {
+          read.push(messages.at(-1))
+          yield { type: 'finish', finishReason: { unified: 'stop' } }
+        },
+      }
+      const book: Tool = {
+        name: 'book',
+        description: 'Books.',
+        inputSchema: { type: 'object' },
+        effect,
+        ...(asksFirst && { elicitation: () => elicitation }),
+        execute: () => 'booked',
+      }
+      const resume: SerializedRunState = {
+        version: 1,
+        runId: 'r',
+        agent: 'a',
+        messages: [
+          { role: 'user', content: [{ type: 'text', text: 'book' }] },
+          { role: 'assistant', content: [{ type: 'tool-call', ...call }] },
+        ],
+        step: 1,
+        usage: { inputTokens: 0, outputTokens: 0 },
+        pendingToolCalls: [call],
+        toolResults: [],
+        approvals: [
+          {
+            requestId: 'q1',
+            reason: 'book needs an answer',
+            call,
+            effect,
+            elicitation,
+          },
+        ],
+      }
+      const agent = defineAgent({
+        name: 'a',
+        model,
+        budget,
+        tools: [book],
+        authorize: () => ({ kind: 'deny', reason: 'no' }),
+        authorizeTimeoutMs: 100,
+      })
+      for await (const _ of agent.run(undefined, {
+        resume,
+        approvals: { q1: { answer: 'approved', content: {} } },
+        durable: savePort({ journal }),
+      })) {
+      }
+      expect(read).toMatchObject([{ content: [{ callId: 'c1', output: { code, message: 'no' } }] }])
     }
   })
 })

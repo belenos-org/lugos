@@ -29,7 +29,7 @@ import { movableClock } from './runs.ts'
 /** What the rights service answers; `odd` is no decision, and `hang` never answers. */
 export type Right = 'allow' | 'refuse' | 'down' | 'odd' | 'hang'
 
-export type ToolName = 'ticket' | 'pay' | 'look' | 'form' | 'ask' | 'free' | 'again'
+export type ToolName = 'ticket' | 'pay' | 'look' | 'form' | 'ask' | 'twice' | 'free' | 'again'
 export type Call = readonly [callId: string, tool: ToolName, input?: JsonValue]
 /** One execution that reached the outside service, with what the tool received. */
 export type Effect = {
@@ -58,6 +58,8 @@ const TOOLS: Readonly<Record<ToolName, Partial<Tool>>> = {
   form: { effect: 'write', elicitation: () => FORM },
   /** Asks its form while it runs, with a carry. */
   ask: { effect: 'write' },
+  /** Asks its form before it starts, then the very same one while it runs, with no carry. */
+  twice: { effect: 'write', elicitation: () => FORM },
   free: { effect: 'external' },
   again: { effect: 'external', idempotent: true },
 }
@@ -95,6 +97,7 @@ export function rightsLab(options: LabOptions) {
   const desk = durable ? kept : createApprovals({ store: approvals, clock })
   const ids = sequentialIds('id-')
   const effects: Effect[] = []
+  const forms: string[] = []
   const checks: { readonly right: Right; readonly request: AuthorizeRequest }[] = []
   const rights: { [callId: string]: Right | (() => Promise<Right>) } = { all: 'allow' }
   const passed: string[] = []
@@ -155,7 +158,14 @@ export function rightsLab(options: LabOptions) {
         name,
         async execute(input, ctx) {
           const { callId, answer, carry, approval } = ctx
-          if (name === 'ask' && answer === undefined) return toolElicitation(FORM, { round: 1 })
+          if (name === 'ask' && answer === undefined) {
+            forms.push(callId)
+            return toolElicitation(FORM, { round: 1 })
+          }
+          if (name === 'twice' && !forms.includes(callId)) {
+            forms.push(callId)
+            return toolElicitation(FORM)
+          }
           await pass(`before effect ${callId}`)
           effects.push({ callId, input, answer, carry, approval })
           await pass(`after effect ${callId}`)
@@ -242,6 +252,8 @@ export function rightsLab(options: LabOptions) {
     approvals,
     records,
     effects,
+    /** The calls that returned a form: they had started. */
+    forms,
     checks,
     rights,
     /** The boundaries the processes passed, in order. */

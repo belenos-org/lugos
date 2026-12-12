@@ -125,7 +125,7 @@ const M24_T4 =
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'api/core.d.ts': {
-    sha256: '379091d875205c59f0ac312e7e927ad234f409d81698f6a4dcd5025083fc1ad7',
+    sha256: '5ac221213c230e3865067be20a97438fd7032538950bd578eb0aefdf20600547',
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/budget.ts': {
@@ -161,15 +161,15 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '27bc9e83fa7cb29cbf7e5442c8bcab9933906796617b89a07e213178ff7d7fc8',
+    sha256: '1ac9202380a8d125497df3e94beabe7cfa779dc67e3dd10a605aba20f3da7c81',
     decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: 'c563a1ec9016fda2757ab08937019a4f77c0d7752825ed5f3e2300b901bfd328',
+    sha256: '3d241624d9a5c2d105d2e64ed5a05c6c983c6747d7c649c3a8a98bc44bc568b8',
     decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/decision.ts': {
-    sha256: '095a5b3a85a9463ffeb16e3bfeb64af9bd9b3a34f922a26e42cfba321fd1e953',
+    sha256: '7dcf8e7821fc3e9944b40abcfd2b8127d5192a95ed2126812d639fc2b1178013',
     decision: M24_T4,
   },
   'packages/core/src/domain/events.ts': {
@@ -195,7 +195,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2579,
+  lines: 2601,
   decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */

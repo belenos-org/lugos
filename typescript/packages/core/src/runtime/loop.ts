@@ -329,6 +329,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         index,
         outcome: { ...outcome, ...used },
         ...(begun && { begun }),
+        ...(tools.get(call.name)?.elicitation && { asksFirst: true }),
       }
     }
     const reportUsage = (reported: Partial<Usage>) => {
