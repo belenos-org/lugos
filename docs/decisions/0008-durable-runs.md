@@ -167,7 +167,7 @@ A **recovery** is an execution that continues a run from its latest saved state 
 |---|---|---|
 | before the created save was applied | nothing | There is no run to recover: `resumeOptions` answers `missing`. Nothing had executed: no tool runs before the created save. The caller may start the run again from its input (a new `runId`) **only once it knows the first process is dead**: before the created save nothing exists that could fence a paused process, so restarting too early may run the work twice under different keys. lugos cannot detect this; it is the same rule as retrying a request before MCP's `CreateTaskResult` |
 | after created, before the first model save | the created checkpoint | Starts the run from its input; a conversation run loads its history (a read) |
-| during a `consult` (a hook) | the latest checkpoint | Runs the hook again (at-least-once). An interrupt decision gets a new `requestId`; nothing was recorded before the death |
+| during a `consult` (a hook) | the latest checkpoint | Runs the hook again (at-least-once). *(Amended on 2026-12-12: what `beforeTool` decides about a call that had begun, see the last amendment.)* An interrupt decision gets a new `requestId`; nothing was recorded before the death |
 | during a model call (model save, no reply save) | the model checkpoint with its worst case | **Charges the lost model call its worst case, marked `estimated`** (it was sent: decisions 23:06, 23:45, 01:15), does not count it as a step, and calls the model again. A crash costs one more model call; token limits hold |
 | after the reply save | the reply checkpoint | Continues from the kept reply: emits its held text again (each execution emits its own events), while live text, already streamed during the dead execution's model call, is not emitted again (it stays in the transcript); a reply with tool calls runs its batch (`read` calls run; journaled calls follow section 4); a text reply ends, a JSON reply is checked again, then appended. (A reply without tool calls in tool-only mode ends with `tool_call_missing` before any reply save) |
 | during a `write` or `external` call (begun, not settled) | the entry without outcome | Unknown outcome (section 4) |
@@ -383,3 +383,23 @@ Two defects of section 4 (`lugos-hkn`, `lugos-8d1`), fixed in the three language
 - **An input that cannot be read back refuses the resume.** The model's input does not replace it. Rust refuses a lone surrogate, which TypeScript and Python can write, and more than 127 levels of nesting; every language refuses a text that is no JSON. The error is `LugosConfigError` (`config_invalid`), and nothing runs: Rust returns it from `resume`, TypeScript and Python give it when the run is read. A denial still resumes the run.
 - **Numbers.** Python and Rust write the input a request holds with exact integers, and a double above 2^53 so that it reads back as a double: the next attempt runs with the same values. TypeScript holds every number as a double, so it rounds an integer above 2^53 when it reads such a state, as it does for the input a model sends. Pass such an id as a string when a TypeScript process may resume the run.
 - **Shared cases:** `conformance/fixtures/retries/`, written by the reference and resumed by Python and Rust.
+
+## Amendment of 2026-12-12: a `beforeTool` hook asked again at recovery
+
+Section 5 runs the hooks again at recovery. `beforeTool` was then asked about a call whose begin, or whose outcome, the journal already held, and its answer decided alone: a hook that had changed its mind (a quota) denied a call that had run, or raised a plain question whose denial told the model `denied` (`lugos-hlq`). The maintainer approved the rule below on 12 December. No type, field or save point changes.
+
+| The journal holds | The hook proceeds | The hook denies or guides | The hook interrupts |
+|---|---|---|---|
+| nothing | the call runs | `denied`, or the guidance as the result, as before | a plain question, as before |
+| a begin, no outcome | the outcome is unknown (section 4) | the model reads **`tool_outcome_unknown`** with the hook's words; the call does not run | the question carries **`outcomeUnknown`**: a denial gives `tool_outcome_unknown`, an approval allows one attempt |
+| an outcome | the saved outcome | **the saved outcome** | **the saved outcome**, with no question |
+
+- **The hook is still asked**, and its `decision` event is still emitted, even when a saved outcome makes it moot: an audit trail shows what the hook answered, and the `tool.result` event shows what the model read.
+- **Guidance** stands in for the result of a call that did not run, so it counts as a refusal: the model reads the feedback as the message of `tool_outcome_unknown`.
+- **One key, one input.** A hook cannot change a call's input. A human could, by approving the hook's question with an edited input; on a call that had begun, the question now carries `outcomeUnknown`, which takes no `input`.
+- **An idempotent tool** follows the same table. It runs again without a human only when the hook proceeds.
+- **A hook that throws** fails the run, as it does without a crash: nothing runs, and the model reads nothing about the call.
+- **Without a run store** there is no journal and no recovery, so nothing changes.
+- **`afterTool` is not concerned:** it decides on the result of a call that ran, and may still replace it with a denial.
+- **Saved runs.** Both directions load. An earlier version keeps its former behaviour when it recovers a run, and reads correctly a question saved by this one.
+- **Shared cases:** `hook-denies-begun`, `hook-asks-begun` and `hook-denies-settled` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now state its hook's decisions (`beforeTool`), and the writing process may die after a settle.
