@@ -251,15 +251,19 @@ function currentFiles(): Record<string, string> {
  * ADR 0025 §11 (Q2): the M20 target and tripwire of each package it names; core's as amended on
  * 10 Dec (decisions, "Maintainer: M20 core size, the ag-ui usage test and T11"); testing's raised from 2,350
  * / 2,348 for the run-handle contract on 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer:
- * lugos-9tm.16 testing size (ADR 0028 §4)").
+ * lugos-9tm.16 testing size (ADR 0028 §4)"); both raised for M24, each tripwire equal to its target
+ * (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core"). Until the first core file of M24
+ * T4, `SIZE_TARGETS` keeps core's lower target of 10 Dec, which FR-LANG0 compares with the pin.
  */
 const M20_SIZES: Readonly<Record<string, { readonly target: number; readonly tripwire: number }>> =
   {
-    core: { target: 2420, tripwire: 2400 },
+    core: { target: 2650, tripwire: 2650 },
     'provider-http': { target: 1750, tripwire: 1720 },
     otel: { target: 700, tripwire: 685 },
-    testing: { target: 2500, tripwire: 2500 },
+    testing: { target: 3200, tripwire: 3200 },
   }
+
+const CORE_TARGET_OF_M20 = 2420
 
 /** A package as measured, with the target `SIZE_TARGETS` gives it. */
 type Measured = {
@@ -279,7 +283,8 @@ function sizeProblems(
     const pinned = recorded[directory]?.[1] ?? null
     const m20 = M20_SIZES[directory]
     if (m20 !== undefined) {
-      if (target !== pinned && target !== m20.target) {
+      const former = directory === 'core' ? CORE_TARGET_OF_M20 : pinned
+      if (target !== pinned && target !== m20.target && target !== former) {
         problems.push(
           `${where}: target ${target}, neither the pin record’s ${pinned} nor the ${m20.target} of ADR 0025 §11`,
         )
@@ -792,12 +797,12 @@ describe('M20 evidence', () => {
     ])
   })
 
-  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,400, provider-http 1,720, otel 685 and testing 2,500 (the M20 tripwires of ADR 0025 §11, core as amended on 10 Dec, testing as amended on 11 Dec by ADR 0028 §4), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
+  it('FR-MED21: given the tree at each M20 commit, when the size report measures it, then core stays within 2,650, provider-http 1,720, otel 685 and testing 3,200 (the M20 tripwires of ADR 0025 §11, core and testing as amended on 12 Dec for M24), every other package within its target, and each target is the pin record’s or the one ADR 0025 §11 approves', async () => {
     expect(M20_SIZES).toEqual({
-      core: { target: 2420, tripwire: 2400 },
+      core: { target: 2650, tripwire: 2650 },
       'provider-http': { target: 1750, tripwire: 1720 },
       otel: { target: 700, tripwire: 685 },
-      testing: { target: 2500, tripwire: 2500 },
+      testing: { target: 3200, tripwire: 3200 },
     })
     const recorded = readPinRecord(REPOSITORY, PIN).meta.sizes
     const sizes = await measureWorkspace(REPOSITORY, SIZE_TARGETS)
@@ -806,7 +811,7 @@ describe('M20 evidence', () => {
     // Planted: core past its tripwire, otel's target neither the record's nor ADR 0025's, a
     // target ADR 0025 does not change raised, a package above its target.
     const planted: Measured[] = [
-      { directory: 'core', lines: 2401, target: 2420 },
+      { directory: 'core', lines: 2651, target: 2650 },
       { directory: 'provider-http', lines: 1700, target: 1750 },
       { directory: 'otel', lines: 650, target: 690 },
       { directory: 'testing', lines: 2348, target: 2350 },
@@ -814,7 +819,7 @@ describe('M20 evidence', () => {
       { directory: 'evals', lines: 1501, target: 1500 },
     ]
     expect(sizeProblems(planted, recorded)).toEqual([
-      'packages/core: 2401 non-test lines, above its M20 tripwire of 2400 (ADR 0009: the task stops and reports)',
+      'packages/core: 2651 non-test lines, above its M20 tripwire of 2650 (ADR 0009: the task stops and reports)',
       'packages/otel: target 690, neither the pin record’s 650 nor the 700 of ADR 0025 §11',
       'packages/tools: target 650, not the pin record’s 600, which ADR 0025 §11 keeps',
       'packages/evals: 1501 non-test lines, above its target of 1500',

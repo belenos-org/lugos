@@ -57,3 +57,7 @@ Caps were raised mid-milestone twice in a row (M4: 180 to 230; M5: now). Estimat
 ## Amendment 2026-12-07: M16
 
 *M16 (decisions, 7 Dec, "Maintainer: M16 sizes"):* the maintainer set no per-milestone core cap for M16 ("relève la taille core TypeScript à 2300 lignes"): the core may grow up to this ADR's 2,300-line target. The tripwire is 2,250 lines, the agent's reversible assumption, since the answer named none ([ADR 0020](0020-pin-window-and-follow-ups.md), section 9).
+
+## Amendment 2026-12-12: M24
+
+*M24 (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core"):* the maintainer raised the core target from 2,420 (tripwire 2,400, [ADR 0025](0025-multimodal-message-parts.md) §11) to **2,650**, the tripwire equal to the target: "Oui aux deux limites : testing 3 200 et core 2 650". The reason is `authorize` and the parties of a run (M24 T4), whose prototype measured 2,533 lines without the parties. It is a limit, not a goal. `scripts/lib/size.ts` takes the number with the first core file that M24 changes, since FR-LANG0 compares the targets of unchanged packages with the pin record.

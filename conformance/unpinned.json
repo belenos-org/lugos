@@ -7,6 +7,27 @@
         "date": "12 Dec",
         "decision": "Maintainer: M23 Q7's exception replaced by a detector"
       }
+    ],
+    "scripts/test/m14-evidence.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/m20-evidence.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 sizes of testing and core"
+      }
+    ],
+    "scripts/test/size.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 sizes of testing and core"
+      }
     ]
   }
 }

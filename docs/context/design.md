@@ -59,10 +59,10 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 
 | Package | May depend on | Size target |
 |---|---|---|
-| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,420 LOC (ADR 0009; 2,300 until ADR 0025 §11, M20 tripwire 2,400, as amended on 2026-12-10), no runtime code from dependencies |
+| `core` | `@standard-schema/spec`, a types-only package declared in `dependencies` so that published declarations resolve | ≤ 2,650 LOC (ADR 0009, amendment of 2026-12-12; 2,420 until then, 2,300 until ADR 0025 §11), no runtime code from dependencies |
 | `provider-http` | `core`, `eventsource-parser` | ≤ 1,750 LOC (ADR 0025 §11, M20 tripwire 1,720; 1,650 since ADR 0015; this row read 1,500, behind the 1,550 that `scripts/lib/size.ts` held since ADR 0012) |
 | `tools` | `core` only | ≤ 600 LOC (ADR 0016, amendment of 2026-12-03; was 500) |
-| `testing` | `core` | ≤ 2,300 LOC (ADR 0017 and its amendment; was 1,480 since ADR 0015) |
+| `testing` | `core` | ≤ 3,200 LOC (decisions, 12 Dec, M24; 2,500 since ADR 0028 §4, 2,300 since ADR 0017) |
 | `rag` | `core` | ≤ 900 LOC |
 | `hitl` | `core` | ≤ 1,300 LOC (ADR 0017 and its amendment; was 900 since ADR 0008, amended 2026-12-01) |
 | `ag-ui` | `core`, `@ag-ui/core` (ADR 0006) | ≤ 600 LOC |
@@ -76,7 +76,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
 | `governance` (M14) | `core`, and `hitl` for types only (`import type`); `@lugos/testing` in its tests; `runtime/cipher.ts` alone uses the ambient `crypto` (WebCrypto); no third-party dependency (ADR 0017) | ≤ 1,100 LOC (ADR 0017 and its amendment; was 900) |
 
-These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` ~~keeps 2,350 with an M20 tripwire at 2,348~~ 2,500 with an M20 tripwire at 2,500 since 11 Dec, ADR 0028 §4) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
+These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` ~~keeps 2,350 with an M20 tripwire at 2,348~~ ~~2,500 with an M20 tripwire at 2,500 since 11 Dec, ADR 0028 §4~~ 3,200 for both since 12 Dec, M24) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
 
 ## Language implementations (M15)
 

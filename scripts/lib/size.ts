@@ -20,10 +20,13 @@ export type PackageSize = {
 
 /** NFR-3: non-test line targets, by package directory. */
 export const SIZE_TARGETS: Readonly<Record<string, number>> = {
+  // 2,650 is approved (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core"); it enters here
+  // with the first core file the pin window lists (M24 T4), since FR-LANG0 compares it with the pin.
   core: 2420,
   'provider-http': 1750,
-  // Raised from 2,350 for the run-handle contract, the maintainer's answer of 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)").
-  testing: 2500,
+  // Raised from 2,350 for the run-handle contract, the maintainer's answer of 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)"),
+  // then from 2,500 for the `RecordStorage` contract (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core").
+  testing: 3200,
   tools: 600,
   rag: 900,
   hitl: 1300,
