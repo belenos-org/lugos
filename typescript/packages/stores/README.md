@@ -1,6 +1,6 @@
 # @lugos/stores
 
-> **Status: pre-alpha, not on npm yet: it is published with the next release.** Milestone M24, in progress: this version holds the `RecordStorage` port, which any database can implement, and its contract ships in `@lugos/testing`. The stores themselves (JSON files, SQLite, PostgreSQL, behind `openStores`) are not here yet.
+> **Status: pre-alpha, not on npm yet: it is published with the next release.** Milestone M24, in progress: runs and approvals are kept in JSON files, or in your database through a small port. SQLite, PostgreSQL, conversations, tenants and purges are not here yet.
 
 **Guide:** [Write a storage for your own database](https://github.com/belenos-org/lugos/blob/main/docs/guides/stores.md), a task-oriented walk-through with a complete program.
 
@@ -8,10 +8,11 @@
 
 ## Purpose
 
-A run that waits for a human, or that a crash stops, resumes only if its record outlives the process. This package will keep the runs, the approvals and the conversations of lugos in files or in your database ([ADR 0030](../../../docs/decisions/0030-persistent-stores.md), [M24](../../../docs/context/plan.md#m24--specification)).
+A run that waits for a human, or that a crash stops, resumes only if its record outlives the process. This package keeps the runs and the approvals of lugos in files, or in your database ([ADR 0030](../../../docs/decisions/0030-persistent-stores.md), [M24](../../../docs/context/plan.md#m24--specification)).
 
-- **Rules and storage are apart.** What an author gets wrong is the rules: versions, leases, one final answer. They will be written once, above a small port that knows none of them, `RecordStorage`.
-- **Any database can hold the records.** A storage reads, replaces under a condition, deletes, searches and removes old marks: five methods, and a contract that tells you whether they are right.
+- **Nothing to choose.** `openStores({ app: 'desk' })` gives the two stores that `createApprovals` of `@lugos/hitl` takes, in JSON files that a person can read.
+- **Several processes of one machine can share them.** A change names the version it starts from. Of several processes that resume one run, one wins; of several answers to one request, one is kept.
+- **Rules and storage are apart.** Versions, leases and the one final answer are written once, above a small port that knows none of them, `RecordStorage`. Any database can implement it, and a contract tells you whether it is right.
 - **It depends on `@lugos/core` only.** lugos opens no connection: you pass the storage your application built.
 
 ## Install
@@ -27,32 +28,59 @@ bun run build
 
 ## Minimal example
 
-A change names the revision it starts from. The second one below started from a revision that is no longer the last, so it is refused.
+Give the two stores to the approval desk. A run that waits for a human then survives a restart: the next process calls `desk.resumeOptions(runId)`.
 
-```ts runnable
-import type { RecordStorage, StoredRecord } from '@lugos/stores'
+```ts
+import { createApprovals } from '@lugos/hitl'
+import { openStores } from '@lugos/stores'
 
-const rows = new Map<string, StoredRecord>()
-/** The two methods that decide; the guide gives a complete storage. */
-const storage: Pick<RecordStorage, 'read' | 'replace'> = {
-  read: async ({ id }) => rows.get(id),
-  async replace({ id }, revision, body, index) {
-    if ((rows.get(id)?.revision ?? 0) !== revision) return 'moved'
-    rows.set(id, { revision: revision + 1, index, body })
-    return 'ok'
-  },
-}
-
-const key = { kind: 'run', id: 'run-1' }
-const index = { status: 'running', labels: {}, createdAt: 1, updatedAt: 1 }
-const created = await storage.replace(key, 0, '{"step":1}', index)
-const late = await storage.replace(key, 0, '{"step":9}', index)
-if (created !== 'ok' || late !== 'moved') throw new Error('one of the two must be refused')
-const held = await storage.read(key)
-if (held?.revision !== 1) throw new Error('the record is at its first revision')
+// JSON files in ~/.local/state/desk/lugos; openStores(jsonStorage(folder)) picks the folder.
+const { runs, approvals } = openStores({ app: 'desk' })
+export const desk = createApprovals({
+  store: approvals,
+  clock: { now: () => Date.now() },
+  runs: { store: runs, ids: { next: () => crypto.randomUUID() }, leaseMs: 30_000 },
+})
 ```
 
+[`keep-approvals-across-restarts.test.ts`](https://github.com/belenos-org/lugos/blob/main/typescript/packages/stores/test/usage/keep-approvals-across-restarts.test.ts) is the whole program: one process asks, a second one answers, a third one finishes the run.
+
 ## API surface
+
+### `openStores(place, options?)`
+
+Gives `Stores`: `{ runs, approvals }`, a `RunStore` and an `ApprovalStore` of `@lugos/core`, for `createApprovals({ store: approvals, runs: { store: runs, … } })`.
+
+| `place` | Where the records go |
+|---|---|
+| `{ app: 'desk' }` | JSON files in the state folder of the user: `$XDG_STATE_HOME/desk/lugos`, or `~/.local/state/desk/lugos` when the variable is unset, empty or relative. Without a home directory it fails and asks for a folder |
+| a `RecordStorage` | Where you decide: `jsonStorage(folder)`, or a storage of yours |
+
+`StoresOptions`, all optional:
+
+| Option | Default | What it does |
+|---|---|---|
+| `clock` | the system's | Dates the changes |
+| `ids` | random | Names the changes, so that a store recognises its own when the storage cannot tell |
+| `onDamaged(names)` | nothing | Receives the names of the records that `pendingFor` or `forRun` could not read and left out. An approval may wait there: tell a person |
+
+A conflict, a lost lease or a missing record is an ordinary answer of the stores. These are errors:
+
+| Error | `code` | What it means |
+|---|---|---|
+| `StoreBusy` | `store_busy` | Others changed the record at each of the 50 attempts. Nothing was changed: try later |
+| `StoreUnknownOutcome` | `store_unknown_outcome` | Nobody can tell whether the change is done. Treat the run as after a crash: load it again, and recover it once its lease has expired |
+| `StoreDamaged` | `store_damaged` | A record cannot be read; `file` names it. A store never gives an older state in its place |
+
+### `jsonStorage(folder)`
+
+A `RecordStorage` in JSON files. It creates the folder, readable by its owner only, and refuses at once a file system without hard links.
+
+- **One record is one folder**, and each change a new file, `12.json`. The last 8 stay: count 8 times the size of a record on the disk.
+- **`ok` means that the file and its folder were flushed to the disk.** The tests kill processes at each step of a save. They do not cut the power, so what the disk itself promises is not tested.
+- **Each call blocks the process** while the disk works: a few milliseconds for a record of 20 KB.
+- **The files hold your records in clear**, messages and tool inputs included. Keep the folder out of your repository and of shared folders.
+- **One machine only.** A network folder is not supported. Linux is tested; macOS and Windows are not.
 
 ### `RecordStorage`
 
@@ -78,6 +106,31 @@ What a storage must keep:
 - **A read is never old.** Read from the primary, not from a replica.
 - **A mark refuses late saves.** Without it, a process that was asleep brings purged content back. `purgeMarks` ends that protection, so its date must be older than any save still under way.
 - **The body is JSON text, kept as given.** Use a text column: a JSON column can refuse `\u0000` or change numbers.
+
+A change names the revision it starts from. The second one below started from a revision that is no longer the last, so it is refused.
+
+```ts runnable
+import type { RecordStorage, StoredRecord } from '@lugos/stores'
+
+const rows = new Map<string, StoredRecord>()
+/** The two methods that decide; the guide gives a complete storage. */
+const storage: Pick<RecordStorage, 'read' | 'replace'> = {
+  read: async ({ id }) => rows.get(id),
+  async replace({ id }, revision, body, index) {
+    if ((rows.get(id)?.revision ?? 0) !== revision) return 'moved'
+    rows.set(id, { revision: revision + 1, index, body })
+    return 'ok'
+  },
+}
+
+const key = { kind: 'run', id: 'run-1' }
+const index = { status: 'running', labels: {}, createdAt: 1, updatedAt: 1 }
+const created = await storage.replace(key, 0, '{"step":1}', index)
+const late = await storage.replace(key, 0, '{"step":9}', index)
+if (created !== 'ok' || late !== 'moved') throw new Error('one of the two must be refused')
+const held = await storage.read(key)
+if (held?.revision !== 1) throw new Error('the record is at its first revision')
+```
 
 ### `RecordKey` and `RecordIndex`
 

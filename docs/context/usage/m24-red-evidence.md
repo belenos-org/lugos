@@ -101,3 +101,35 @@ The other points of the review, in the test files of `hitl` unless another is na
 The random histories, with the new events, broke a guarantee 38 times in 1,500 on the state machine and the shell of that tip.
 
 Six tests passed from the start: they guard faults that the reviewer had planted and that no test caught. Each was seen failing with its fault planted: `identify` not awaited, `identify` that gives the actor, `authorize` given the unvalidated input, a time limit that does not fire the signal, a denial that loses its approver at the resume, and a lapsed `beforeModel` approval that calls the model.
+
+## Rules, JSON storage and `openStores` (T2, `lugos-2gq.4`)
+
+`bun test typescript/packages/stores` in the pinned Bun image. **How the red was seen:** a first
+version of the code was drafted before these tests, against the order this project asks for. Each
+test was then run with the code it drives taken out: a stub, or a version without the one rule, as
+the third column says. The faults of the first real version are red in the ordinary sense: the
+tests found them, or the campaign did and a test was written before the repair.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO1 | `typescript/packages/stores/test/acceptance/record-storage-contract.test.ts` "FR-STO1: …", the JSON storage, first part | `jsonStorage`: a stub in memory that accepts every change | `b2debbc9` | `expect(await brokenRules(() => jsonStorage(fresh()))).toEqual([])`: received 11 broken rules, "replace: a change from any other revision is refused and changes nothing" first |
+| FR-STO1 | `typescript/packages/stores/test/acceptance/record-storage-contract.test.ts` "FR-STO1: …", the JSON storage, both parts, on the first real version | The answer to a creation over a mark, whose name `1.json` the deletion had freed | `b2debbc9` | `toEqual([])`: received "delete: over a mark, a late save and a creation as new are refused, …", and "one change per revision" from the races |
+| FR-STO2 | `typescript/packages/stores/test/acceptance/run-and-approval-contracts.test.ts` "FR-STO2: …" | `jsonStorage`, same stub: 6 cases of the two contracts fail too | `b2debbc9` | `expect(await approvals.forRun('run-1')).toEqual([answered])`: received `[]` |
+| FR-STO3 | `typescript/packages/stores/test/acceptance/processes.test.ts` "FR-STO3: …" | `jsonStorage`, same stub | `b2debbc9` | `toEqual({ count: 24, problems: [] })`: received `count: 0` and "without a kill: … the run never ended" |
+| FR-STO4 | `typescript/packages/stores/test/acceptance/processes.test.ts` "FR-STO4: …" | `jsonStorage`, same stub | `b2debbc9` | `toEqual({ count: 4, problems: [] })`: received "resume-0: 0 winners", "resume-0: 0 effects" |
+| FR-STO5 | `typescript/packages/stores/test/acceptance/processes.test.ts` "FR-STO5: …" | `jsonStorage`, same stub | `b2debbc9` | `toEqual({ count: 12, problems: [] })`: received "history 0: no order explains the run, approval, state" and 11 others |
+| FR-STO6 | `typescript/packages/stores/test/acceptance/state-folder.test.ts` "FR-STO6: …" | `jsonStorage`, same stub: no file in the folder | `b2debbc9` | `expect(runs).toHaveLength(1)`: received length 0 |
+| FR-STO7 | `typescript/packages/stores/test/acceptance/state-folder.test.ts` "FR-STO7: …" | The laziness of the package: a version that opens stores when it is imported | `b2debbc9` | `toEqual({ ended: 'run.finished', opens: 'function', read: [] })`: received `read: ["XDG_STATE_HOME"]` |
+| FR-STO8 | `typescript/packages/stores/test/acceptance/state-folder.test.ts` "FR-STO8: …" | The check of the ids | `b2debbc9` | `rejects.toMatchObject({ code: 'config_invalid', … })`: the promise resolved |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO9: …", hard links | `jsonStorage`, same stub | `b2debbc9` | `toThrow(/hard links.*give another one.*EPERM/)`: the function did not throw |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO9: …", short writes, then the process killed at each step | `jsonStorage`, same stub | `b2debbc9` | `toEqual(held)`: received `undefined`; `expect(now).toBe(after)`: received `{"n":8}`, not `{"after":true}` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO10: …", others that change or purge the record; a connection lost | The answer to `unknown` in `openStores`: a version that takes it as `ok` | `b2debbc9` | `rejects.toBeInstanceOf(StoreUnknownOutcome)`: the promise resolved |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO10: …", a plain late writer | `jsonStorage`, same stub | `b2debbc9` | `toBe('moved')`: received `"ok"` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO10: …", a deletion that another process finishes, its writer asleep | Two faults of the first real version, the first one found by Porcupine (below) | `b2debbc9` | `expect(await late.replace(key, 2, '3', index)).toBe('ok')`: received `"moved"`; `toEqual({ revision: 2, deleted: true })`: received `undefined` |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO21: …" | The refusal of a damaged file: a version that gives the older revision | `b2debbc9` | `toBeInstanceOf(StoreDamaged)`: received the older request |
+| FR-STO22 | `typescript/packages/stores/test/unit/json-storage.test.ts` "FR-STO22: …" | The attempts of `openStores`: a version that tries once | `b2debbc9` | `expect(attempts).toBe(50)`: received 1 |
+
+The fault that Porcupine found: the process that ends a deletion removes every draft in the
+record's folder, the one of a writer that starts from the mark included. That writer's change was
+refused although the record had not moved. Of 120 storage races, 8 were refused by Porcupine and by
+our own check; under load, 74 of 1,600. After the repair, none of 1,600.

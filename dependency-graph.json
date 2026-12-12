@@ -136,9 +136,10 @@
     "@lugos/stores": {
       "lugos": ["@lugos/core"],
       "external": [],
-      "test": ["@lugos/testing"],
+      "test": ["@lugos/testing", "@lugos/hitl"],
       "layers": ["domain", "ports", "runtime"],
-      "pure": ["domain"]
+      "pure": ["domain"],
+      "ambient": ["runtime/ambient.ts"]
     },
     "@lugos/mcp": {
       "lugos": ["@lugos/core", "@lugos/hitl"],

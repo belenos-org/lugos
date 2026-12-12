@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-STO1 (plan.md, M24): the two parts of the `RecordStorage` contract against a right storage in
-// memory, a right one in files, and the storages broken on purpose, each refused by name.
+// FR-STO1 (plan.md, M24): the two parts of the `RecordStorage` contract against the JSON storage,
+// a right storage in memory, a right one in simple files, and the storages broken on purpose,
+// each refused by name.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { recordStorageContract } from '@lugos/testing/contracts'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { RecordStorage } from '../../src/index.ts'
+import { jsonStorage, type RecordStorage } from '../../src/index.ts'
 import { FAULTS, type Fault, fileStorage } from '../support/file-storage.ts'
 import { memoryStorage } from '../support/memory-storage.ts'
 import { race, verdict } from '../support/races.ts'
@@ -33,7 +34,7 @@ async function brokenRules(make: () => RecordStorage): Promise<string[]> {
 
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed)
 /** The rules of the second part that the storage breaks, over every seed. */
-async function brokenRaces(variant: Parameters<typeof fileStorage>[1] = 'none') {
+async function brokenRaces(variant: string = 'none') {
   const folder = fresh()
   await race(folder, variant, SEEDS)
   const said = await Promise.all(SEEDS.map((seed) => verdict(folder, variant, seed)))
@@ -69,18 +70,21 @@ const NAMED: Readonly<Record<Fault, { readonly rules?: string; readonly races?: 
 }
 
 describe('the RecordStorage contract', () => {
-  it('FR-STO1: given a storage in memory, one in files that several processes share and the seven storages broken on purpose, when the rules run in one process, then the two right ones pass, each broken one that shows there is refused by the rule it breaks, and the others pass', async () => {
+  it('FR-STO1: given the JSON storage, one in memory, a simple one in files that several processes share and the seven storages broken on purpose, when the rules run in one process, then the three right ones pass, each broken one that shows there is refused by the rule it breaks, and the others pass', async () => {
     expect(await brokenRules(memoryStorage)).toEqual([])
     expect(await brokenRules(() => fileStorage(fresh()))).toEqual([])
+    expect(await brokenRules(() => jsonStorage(fresh()))).toEqual([])
     for (const fault of FAULTS) {
       const rules = await brokenRules(() => fileStorage(fresh(), fault))
       const { rules: named } = NAMED[fault]
       if (named === undefined) expect(rules, fault).toEqual([])
       else expect(rules, fault).toContain(named)
     }
-  })
+    // Each case flushes its files: slow on a disk that others keep busy.
+  }, 60_000)
 
-  it('FR-STO1: given the same storages in files, when processes race over each, then the right one passes, and so does one that sometimes cannot tell, and each broken one that races is refused by the rule it breaks', async () => {
+  it('FR-STO1: given the same storages in files, when processes race over each, then the JSON storage and the simple one pass, and so does one that sometimes cannot tell, and each broken one that races is refused by the rule it breaks', async () => {
+    expect(await brokenRaces('json')).toEqual([])
     expect(await brokenRaces()).toEqual([])
     expect(await brokenRaces('doubtful')).toEqual([])
     for (const fault of FAULTS) {

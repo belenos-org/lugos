@@ -2,7 +2,7 @@
 
 This guide writes a `RecordStorage`, the small port behind the persistent stores of lugos, and checks it. The reference for each method is the [`@lugos/stores` README](../../typescript/packages/stores/README.md).
 
-> The stores that use this port (`openStores`, with JSON files, SQLite and PostgreSQL) come with milestone M24, in progress. This guide grows with them.
+> To keep runs and approvals in files, you need no storage of your own: `openStores({ app: 'desk' })`, described in the README. SQLite and PostgreSQL come with milestone M24, in progress. This guide grows with them.
 
 ## The problem
 
@@ -117,6 +117,7 @@ for (let seed = 0; seed < 10; seed++) {
 4. **Sort ids by their bytes** in `find`, and continue a page after the last date and id, not after a number of rows: records change between two pages.
 5. **Run the rules** with `recordStorageContract`. `make` returns an empty storage for each case.
 6. **Run the races between real processes.** Start `workers` processes with the same seed; each opens its own connection and calls `work(storage, n, log)`, where `log` appends a line to one file that all share (`appendFileSync`). When they have ended, read the file and pass its lines to `check`. Give each race another seed, and run many: 120 is the number lugos uses before a release.
+7. **Give it to the stores**: `openStores(yourStorage)` gives the run store and the approval store for `createApprovals`, with every rule already written.
 
 ## Failure cases
 

@@ -223,7 +223,9 @@ Persistent stores for runs, approvals and conversations (M24, in progress). See 
 
 - **One small port.** `RecordStorage` is what a database must do to hold the records of lugos: read, replace under a condition, delete with a mark, find, and purge old marks. It knows no rule of lugos.
 - **A contract in two parts.** `recordStorageContract` checks the rules in one process, `recordStorageRace` the races of several; a broken storage is refused with the rule it breaks.
-- *Planned:* `openStores`, with JSON files, SQLite and PostgreSQL.
+- **`openStores({ app })`** keeps runs and approvals in JSON files, in the state folder of the user, with nothing to configure; `openStores(jsonStorage(folder))` gives the folder. They go to `createApprovals`, and an approval survives the death of its process.
+- **One winner.** Of several processes of one machine that resume a run or answer a request, one is accepted. A change whose outcome nobody can tell throws `StoreUnknownOutcome`, never a false refusal; a damaged file throws `StoreDamaged`, never an older state.
+- *Planned:* SQLite and PostgreSQL, conversations, tenants, purges and encryption.
 
 ## `@lugos/evals`
 

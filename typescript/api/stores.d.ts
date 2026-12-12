@@ -1,7 +1,51 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+// domain/errors.d.ts
+import { LugosError } from '@lugos/core';
+/** A record moved at each of the 50 attempts to change it: nothing was changed. */
+export declare class StoreBusy extends LugosError {
+    readonly name: string;
+    constructor(what: string);
+}
+/**
+ * A change may or may not be done: its storage could not tell, and the record no longer says.
+ * Treat the run as after a crash: load it again, and recover it once its lease has expired.
+ */
+export declare class StoreUnknownOutcome extends LugosError {
+    readonly name: string;
+    constructor(what: string);
+}
+/** A record that cannot be read: `file` names it, for a person to look at. */
+export declare class StoreDamaged extends LugosError {
+    readonly name: string;
+    readonly file: string;
+    constructor(file: string);
+}
+// domain/rules.d.ts
+import type { ApprovalRecord, ApprovalUpdate, ApprovalWrite, Lease, RunClaim, RunRecord, RunStore, RunWrite, SerializedRunState, StoredRun } from '@lugos/core';
+/** What a rule answers, and the record it leaves; without `next`, nothing changes. */
+export type Decision<Value, Answer> = {
+    readonly answer: Answer;
+    readonly next?: Value;
+};
+/** A rule, given the record as read, or undefined when there is none. */
+export type Rule<Value, Answer> = (held: Value | undefined) => Decision<Value, Answer>;
+type Answer<Method extends keyof RunStore> = Awaited<ReturnType<RunStore[Method]>>;
+export declare const createRun: (record: RunRecord) => Rule<RunRecord, Answer<'create'>>;
+export declare const acquireRun: (version: number, lease: Omit<Lease, 'version'>, now: number) => Rule<RunRecord, Answer<'acquire'>>;
+export declare const writeRun: ({ owner, version }: Omit<Lease, 'expiresAt'>, { entry, expiresAt, ...fields }: RunWrite) => Rule<RunRecord, Answer<'write'>>;
+export declare const saveState: (state: SerializedRunState) => Rule<StoredRun, void>;
+export declare const claimState: (version: number) => Rule<StoredRun, RunClaim>;
+export declare const putRequest: (record: ApprovalRecord) => Rule<ApprovalRecord, ApprovalWrite>;
+export declare const answerRequest: (version: number, update: ApprovalUpdate) => Rule<ApprovalRecord, ApprovalWrite | {
+    readonly kind: 'missing';
+}>;
+export {};
 // index.d.ts
+export { StoreBusy, StoreDamaged, StoreUnknownOutcome } from './domain/errors.ts';
 export type { ChangeOutcome, FoundRecord, RecordIndex, RecordKey, RecordPage, RecordPageOptions, RecordQuery, RecordStorage, StoredRecord, } from './ports/storage.ts';
+export { jsonStorage } from './runtime/json-storage.ts';
+export { openStores, type Stores, type StoresOptions } from './runtime/stores.ts';
 // ports/storage.d.ts
 /**
  * What names a record. An absent `tenant` is a partition of its own, never "every tenant". Two
@@ -98,3 +142,67 @@ export interface RecordStorage {
      */
     purgeMarks(kind: string, before: number): Promise<number>;
 }
+// runtime/ambient.d.ts
+import { type Clock, type IdGen } from '@lugos/core';
+export declare const systemClock: Clock;
+export declare const randomIds: IdGen;
+/** A random wait before one more attempt, longer as attempts go by. */
+export declare const pause: (attempt: number) => Promise<void>;
+/**
+ * The folder of an application's state (XDG Base Directory Specification 0.8):
+ * `$XDG_STATE_HOME/<app>/lugos`, or `~/.local/state/<app>/lugos` when the variable is unset,
+ * empty or relative.
+ */
+export declare function stateFolder(app: string): string;
+// runtime/json-storage.d.ts
+import * as fs from 'node:fs';
+import type { RecordStorage } from '../ports/storage.ts';
+/** The calls to the file system: a test makes one fail, or ends the process between two. */
+export type Files = Pick<typeof fs, 'closeSync' | 'fstatSync' | 'fsyncSync' | 'linkSync' | 'mkdirSync' | 'openSync' | 'readdirSync' | 'readFileSync' | 'rmdirSync' | 'rmSync' | 'statSync' | 'writeSync'>;
+/**
+ * Keeps records in JSON files under `folder`, for the processes of one machine. Opening creates the
+ * folder, readable by its owner only, and fails where the file system has no hard links. Each call
+ * blocks the process while the disk works. Files hold what the records hold, in clear.
+ */
+export declare const jsonStorage: (folder: string) => RecordStorage;
+export declare function jsonStorageOver(files: Files, folder: string): RecordStorage;
+// runtime/select.d.ts
+import type { FoundRecord, RecordPageOptions, RecordQuery } from '../ports/storage.ts';
+/** Refuses a text that is empty, or that UTF-8 cannot hold: two such ids could become one. */
+export declare function checkName(what: string, text: string): void;
+type Whole = FoundRecord & {
+    readonly body: string;
+};
+/** One page of `records`, all of one kind and one partition; `damaged` is the storage's to add. */
+export declare function pageOf(records: readonly Whole[], { tenant: _, status, group, labels, updatedBefore, updatedAfter }: RecordQuery, scope: string, { limit, order, cursor, bodies }: RecordPageOptions): {
+    readonly found: readonly FoundRecord[];
+    readonly cursor?: string;
+};
+export {};
+// runtime/stores.d.ts
+import type { ApprovalStore, Clock, IdGen, RunStore } from '@lugos/core';
+import type { RecordStorage } from '../ports/storage.ts';
+/** The stores of one storage, to pass to `createApprovals`. */
+export type Stores = {
+    readonly runs: RunStore;
+    readonly approvals: ApprovalStore;
+};
+export type StoresOptions = {
+    /** Dates the changes; the system's clock by default. */
+    readonly clock?: Clock;
+    /** Names the changes, so that a store can recognise its own; random by default. */
+    readonly ids?: IdGen;
+    /**
+     * Called with the names of the records that `pendingFor` or `forRun` could not read and left
+     * out. An approval may wait there: tell a person.
+     */
+    readonly onDamaged?: (names: readonly string[]) => void;
+};
+/**
+ * Opens the stores of runs and approvals. `{ app }` keeps them in JSON files, in the state folder
+ * of that application for the current user; or pass a storage, such as `jsonStorage(folder)` or
+ * your own.
+ */
+export declare function openStores(place: RecordStorage | {
+    readonly app: string;
+}, { clock, ids, onDamaged }?: StoresOptions): Stores;

@@ -6,6 +6,11 @@
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ],
     "api/testing.d.ts": [
@@ -29,9 +34,28 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/src/domain/errors.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/domain/rules.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/src/index.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
@@ -43,9 +67,77 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/src/runtime/ambient.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/runtime/json-storage.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/runtime/select.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/runtime/stores.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/acceptance/processes.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/acceptance/record-storage-contract.test.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/acceptance/run-and-approval-contracts.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/acceptance/state-folder.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/app.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/campaign.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
@@ -57,6 +149,20 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/test/support/import-only.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/linearizable.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/support/memory-storage.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
@@ -64,9 +170,35 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/test/support/open-app.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/others.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/support/races.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/records.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
@@ -78,9 +210,37 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/test/support/storages.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/unit/json-storage.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/usage/exclusions.json": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/usage/handle-the-errors-of-a-store.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/usage/keep-approvals-across-restarts.test.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }

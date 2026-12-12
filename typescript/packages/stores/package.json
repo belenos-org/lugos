@@ -1,7 +1,7 @@
 {
   "name": "@lugos/stores",
   "version": "0.9.0",
-  "description": "Persistent stores for lugos runs and approvals: one small storage port, which any database can implement, and a contract that checks an implementation, several processes included.",
+  "description": "Persistent stores for lugos runs and approvals, in JSON files or in your database: one small storage port, which any database can implement, and a contract that checks an implementation, several processes included.",
   "keywords": [
     "lugos",
     "agent",
