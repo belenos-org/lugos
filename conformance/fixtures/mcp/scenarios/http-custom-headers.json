@@ -1,5 +1,5 @@
 {
-  "pin": "7d504734",
+  "pin": "0cbacf6b",
   "version": 1,
   "source": "packages/mcp/test/conformance/http-headers.test.ts",
   "title": "FR-CF4: given the http-standard-headers, http-custom-headers and http-invalid-tool-headers scenarios reproduced on the official server SDK, when connectMcp connects and runs call the tools, then every check holds on the recorded raw requests’ headers and the tools with invalid header declarations are not among the listed tools",

@@ -1,7 +1,7 @@
 {
   "fixture": "media-spans",
   "version": 1,
-  "pin": "7d504734",
+  "pin": "0cbacf6b",
   "source": "packages/otel/test/acceptance/media.test.ts",
   "forbidden": [
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",

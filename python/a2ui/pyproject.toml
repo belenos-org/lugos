@@ -34,7 +34,7 @@ Homepage = "https://github.com/belenos-org/lugos"
 Documentation = "https://github.com/belenos-org/lugos/tree/main/python/a2ui#readme"
 Repository = "https://github.com/belenos-org/lugos"
 Issues = "https://github.com/belenos-org/lugos/issues"
-Conformance = "https://github.com/belenos-org/lugos/tree/7d504734/conformance"
+Conformance = "https://github.com/belenos-org/lugos/tree/0cbacf6b/conformance"
 
 [tool.uv.build-backend]
 module-name = "lugos.a2ui"

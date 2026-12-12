@@ -6,7 +6,7 @@ The `lugos-*` crates on crates.io share one version, through `[workspace.package
 
 The repository numbers the crates `0.2.0-dev`, a pre-release that is not on crates.io, so that no build of the tree passes for the registry's last release (`lugos-9tm.12`).
 
-Follows the reference at `7d504734`; 969 of 1057 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53 and D-59 ([compatibility](../docs/compatibility.md)).
+Follows the reference at `0cbacf6b`; 969 of 1057 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53 and D-59 ([compatibility](../docs/compatibility.md)).
 
 - **Added: the AG-UI handler and router** (milestone M23, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md)): `lugos-ag-ui`, with `agui_events`, `agui_handler` and `agui_router` (agents by name, approvals over an `AguiDesk`, the queue), installed from the repository until it reaches crates.io.
 - **Added: the axum plugin** (milestone M23, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md), section 5): `lugos-axum`, whose `lugos_router` gives those routes as an `axum::Router`, installed from the repository until it reaches crates.io. It depends on axum 0.8 without its default features.

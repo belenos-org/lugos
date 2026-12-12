@@ -6,7 +6,7 @@ The `lugos-*` distributions on PyPI share one version ([versioning](../docs/vers
 
 The repository numbers the distributions `0.2.0.dev0`, a pre-release that is not on PyPI, so that no build of the tree passes for the registry's last release (`lugos-9tm.12`).
 
-Follows the reference at `7d504734`; 1064 of 1071 reference entries ported ([parity map](../conformance/parity/python.md)), divergences D-49 and D-53 ([compatibility](../docs/compatibility.md)).
+Follows the reference at `0cbacf6b`; 1064 of 1071 reference entries ported ([parity map](../conformance/parity/python.md)), divergences D-49 and D-53 ([compatibility](../docs/compatibility.md)).
 
 - **Added: the protocol ports** (milestone M19, [ADR 0024](../docs/decisions/0024-python-protocol-ports.md)): `lugos-a2ui`, `lugos-ag-ui` (with its router and an ASGI application), `lugos-mcp` and `lugos-a2a`, installed from the repository until they reach PyPI.
 - **Added: `lugos-fastapi`** (milestone M23, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md)): `lugos_router` gives the routes of `lugos-ag-ui` as a FastAPI `APIRouter`, behind the application's dependencies, with a shutdown that waits for the runs being served. It is the only distribution that requires a third-party package, FastAPI; installed from the repository.

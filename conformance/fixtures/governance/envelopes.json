@@ -1,7 +1,7 @@
 {
   "fixture": "envelopes",
   "version": 1,
-  "pin": "7d504734",
+  "pin": "0cbacf6b",
   "source": "packages/governance/test/acceptance/encrypted.test.ts",
   "title": "FR-GOV19: given two sealed records of each kind, when a ciphertext byte changes, a sealed value moves to another record, tenant, field or store kind, a key id names no key, a clear value stands where a sealed one is expected, and a durable run’s key ring rejects at a save point, then each read rejects store_decrypt_failed, or store_key_unavailable for the unknown key, and the run ends run_store_failed",
   "keys": [
