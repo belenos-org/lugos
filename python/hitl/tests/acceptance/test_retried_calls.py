@@ -8,9 +8,11 @@ attempt may have run. Each run goes from process to process through the desk, ov
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Never
 
 from lugos.core import (
+    Agent,
     AgentEvent,
     ApprovalAnswer,
     ApprovalRecord,
@@ -21,6 +23,7 @@ from lugos.core import (
     FinishPart,
     FinishReason,
     JsonValue,
+    LugosConfigError,
     ModelStreamPart,
     RunStarted,
     SavePort,
@@ -95,11 +98,9 @@ class Lab:
         self.ran.append(input)
         return ToolElicitation(elicitation=FORM) if len(self.ran) <= self._asks else "paid"
 
-    async def process(self, *, dies: bool = False) -> None:
-        """Start or resume the run in one process, which dies after its begin when `dies`."""
-        first = self._run_id == ""
-        turns = [CALL, text_turn("ok")] if first else [text_turn("ok")]
-        agent = define_agent(
+    def agent(self, turns: Sequence[Sequence[ModelStreamPart]]) -> Agent:
+        """Return the agent of one process, whose model gives these turns."""
+        return define_agent(
             name="a",
             model=fake_model(turns),
             tools=self._tools,
@@ -107,6 +108,12 @@ class Lab:
             clock=fixed_clock(0),
             ids=self._ids,
         )
+
+    async def process(self, *, dies: bool = False) -> None:
+        """Start or resume the run in one process, which dies after its begin when `dies`."""
+        first = self._run_id == ""
+        turns = [CALL, text_turn("ok")] if first else [text_turn("ok")]
+        agent = self.agent(turns)
         desk = self._desk if self._durable else self._plain
         if first:
             port: SavePort | None = self._desk.durable_run() if self._durable else None
@@ -208,6 +215,49 @@ class EditedInputTest(OfflineAsyncTestCase):
                 await lab.process()
                 self.assertEqual((asked, lab.ran), ({"n": 2}, [{"n": 2}, {"n": 2}]))
 
+    async def test_reaches_the_retry_with_its_exact_numbers(self) -> None:
+        """given a call approved with an edited input that holds integers above 2^53 and a double
+        that ECMAScript writes as an integer, when the process dies after the begin and the retry
+        is approved, then the question shows these numbers and the call runs with them
+        """
+        edited: JsonValue = {
+            "id": 9007199254740993,
+            "least": -(2**63),
+            "long": 2**80 + 1,
+            "double": float(2**60),
+            "list": [0.5, 1e21, 1],
+        }
+        lab = Lab()
+        await lab.process()
+        await lab.answer(Approved(input=edited))
+        await lab.process(dies=True)
+        await lab.process()
+        asked = (await lab.question()).input
+        await lab.answer(Approved())
+        await lab.process()
+        self.assertEqual((asked, lab.ran), (edited, [edited]))
+
+    async def test_refuses_a_question_whose_input_is_no_json(self) -> None:
+        """given a question whose input is no JSON, or nests too deeply to be read, when the run is
+        resumed, then the resume is refused with LugosConfigError before anything runs, and a
+        denial still resumes it
+        """
+        lab = Lab()
+        agent = lab.agent([CALL, text_turn("ok")])
+        state = (await agent.run("go").result).state
+        assert state is not None
+        request = state.approvals[0]
+        for text in ('{"n":', "NaN", "[" * 100_000 + "]" * 100_000):
+            with self.subTest(text=text[:5]):
+                call = ToolCall(call_id="c1", name="pay", input=text)
+                broken = replace(state, approvals=(replace(request, call=call),))
+                asked = {request.request_id: Approved()}
+                with self.assertRaisesRegex(LugosConfigError, request.request_id):
+                    await agent.run(resume=broken, approvals=asked).result
+        denied = agent.run(resume=broken, approvals={request.request_id: Denied()})
+        self.assertEqual((await denied.result).stop_reason, "end")
+        self.assertEqual(lab.ran, [])
+
 
 class EarlierEffectTest(OfflineAsyncTestCase):
     """A possible earlier effect."""
@@ -225,6 +275,23 @@ class EarlierEffectTest(OfflineAsyncTestCase):
                 if not idempotent:
                     await lab.answer(Approved())
                     await lab.process()
+                await lab.answer(DECLINED)
+                await lab.process()
+                self.assertEqual(lab.results, [UNKNOWN])
+
+    async def test_a_second_crash_does_not_hide_the_first(self) -> None:
+        """given an idempotent call whose form was answered, when its rerun dies, then its
+        recovery, and the next attempt returns a form that the human declines, then the model reads
+        tool_outcome_unknown
+        """
+        for crashes in (1, 2, 3):
+            with self.subTest(crashes=crashes):
+                lab = Lab(idempotent=True, asks=2, gated=False)
+                await lab.process()
+                await lab.answer(FILLED)
+                for _ in range(crashes):
+                    await lab.process(dies=True)
+                await lab.process()
                 await lab.answer(DECLINED)
                 await lab.process()
                 self.assertEqual(lab.results, [UNKNOWN])

@@ -28,6 +28,7 @@ from .decision import (
     OutcomeUnknown,
     Proceed,
 )
+from .errors import LugosConfigError
 from .events import (
     AgentEvent,
     DecisionMade,
@@ -63,6 +64,7 @@ from .model_call import (
     TextFormat,
     ToolChoice,
     ToolSpec,
+    exact_json_text,
     json_text,
     message_length,
     request_byte_length,
@@ -747,7 +749,7 @@ def _resume(state: RunState, approvals: Approvals) -> Transition:
             edits = {**edits, call.call_id: answer.input}
         elif asked is not None and asked.input != call.input:
             # A question about an edited call holds the edited input, and its retry keeps it.
-            edits = {**edits, call.call_id: _parse(asked.input)}
+            edits = {**edits, call.call_id: _held_input(request.request_id, asked)}
         journal = next.journal
         if request.elicitation is not None and request.outcome_unknown is None:
             # The attempt that returned an answered form is over, so its begin hides no effect.
@@ -761,6 +763,15 @@ def _resume(state: RunState, approvals: Approvals) -> Transition:
         answers[call.call_id] = (answer.content, request.carry)
         next = replace(next, cleared=(*next.cleared, index), edits=edits, journal=journal)
     return _gate(next, answers, attempts)
+
+
+def _held_input(request_id: str, call: ToolCall) -> JsonValue:
+    """Read the input a request holds; the model's never replaces one that cannot be read."""
+    try:
+        return _parse(call.input)
+    except (ValueError, RecursionError) as error:
+        message = f"the input approval request {request_id} holds cannot be read back: {error}"
+        raise LugosConfigError(message) from error
 
 
 def next_index(batch: tuple[ToolCall, ...], request: ApprovalRequest) -> int:
@@ -1150,8 +1161,7 @@ def _gate(
     for index, call in enumerate(state.batch):
         if index not in state.cleared:
             continue
-        key = _key_of(state, index)
-        entry = next((each for each in state.journal if each.key == key), None)
+        entry = _entry_of(state, index)
         if entry is not None and entry.outcome is not None:
             journaled.append((index, entry.outcome))
             continue
@@ -1183,6 +1193,12 @@ def _gate(
 def _key_of(state: RunState, index: int) -> str:
     """Return the idempotency key of a tool call of the current batch."""
     return f"{state.run_id}:{state.step}:{index}"
+
+
+def _entry_of(state: RunState, index: int) -> JournalEntry | None:
+    """Return the entry the run's journal held for a tool call of the current batch at its start."""
+    key = _key_of(state, index)
+    return next((entry for entry in state.journal if entry.key == key), None)
 
 
 def _runnable(state: RunState, index: int, call: ToolCall) -> RunnableToolCall:
@@ -1220,11 +1236,12 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
     call = state.batch[index]
     key = _key_of(state, index)
     # A question about the call shows the input it runs with.
-    edited = call.call_id in state.edits
-    shown = replace(call, input=json_text(state.edits[call.call_id])) if edited else call
+    shown = call
+    if call.call_id in state.edits:
+        shown = replace(call, input=exact_json_text(state.edits[call.call_id]))
+    entry = _entry_of(state, index)
     if isinstance(outcome, ApprovalNeeded):
         # A begin loaded from the journal may have run, whatever this attempt asks.
-        begun = any(entry.key == key for entry in state.journal)
         asked = "an answer" if outcome.elicitation is not None else "approval"
         request = ApprovalRequest(
             request_id=outcome.request_id,
@@ -1233,13 +1250,15 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
             effect=outcome.effect,
             elicitation=outcome.elicitation,
             carry=outcome.carry,
-            outcome_unknown=OutcomeUnknown(key=key) if begun else None,
+            outcome_unknown=OutcomeUnknown(key=key) if entry is not None else None,
         )
         return _flush_results(replace(state, requests=(*state.requests, request)))
     if isinstance(outcome, UnknownOutcome):
         # An idempotent tool runs again with the same key; any other call waits for a human.
         if outcome.idempotent:
-            return _begin(state, _runnable(state, index, call))
+            # The rerun belongs to the attempt that began.
+            attempt = None if entry is None else entry.attempt
+            return _begin(state, replace(_runnable(state, index, call), attempt=attempt))
         request = ApprovalRequest(
             request_id=outcome.request_id,
             reason=f"{call.name} may have run: its outcome is unknown",

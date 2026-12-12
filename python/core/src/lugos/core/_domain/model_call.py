@@ -5,6 +5,7 @@
 import json
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Literal, TypeAlias
@@ -161,8 +162,8 @@ def _number(value: float) -> str:
     return ("-" if value < 0 else "") + text
 
 
-def _double(value: int) -> float:
-    """Return the double an ECMAScript number holds for an integer: rounded, or infinite."""
+def _double(value: float) -> float:
+    """Return the double an ECMAScript number holds: an integer is rounded, or infinite."""
     try:
         return float(value)
     except OverflowError:
@@ -183,18 +184,40 @@ def json_text(value: JsonValue) -> str:
     as an ECMAScript object does; the other keys keep their order. Every lugos package writes
     JSON text with it.
     """
+    return _text(value, lambda number: _number(_double(number)))
+
+
+def exact_json_text(value: JsonValue) -> str:
+    """Return `json_text(value)`, but with numbers that Python reads back as they are.
+
+    An integer keeps its digits, and a double whose text would read as another integer ends in
+    `.0`. For a text that a later process runs, such as the edited input a request holds.
+    """
+    return _text(value, _exact)
+
+
+def _exact(value: float) -> str:
+    """Write a number that `json.loads` reads back as it is, `null` for a non-finite one."""
+    if isinstance(value, int):
+        return str(value)
+    text = _number(value)
+    return f"{text}.0" if abs(value) >= 2**53 and text.lstrip("-").isdigit() else text
+
+
+def _text(value: JsonValue, number: Callable[[float], str]) -> str:
+    """Write JSON text as `json_text` says, its numbers with `number`."""
     if value is None or isinstance(value, bool):
         return json.dumps(value)
     if isinstance(value, (int, float)):
-        return _number(value if isinstance(value, float) else _double(value))
+        return number(value)
     if isinstance(value, str):
         text = json.dumps(value, ensure_ascii=False)
         return re.sub("[\ud800-\udfff]", lambda found: f"\\u{ord(found[0]):04x}", text)
     if isinstance(value, list):
-        return "[" + ",".join(json_text(item) for item in value) + "]"
+        return "[" + ",".join(_text(item, number) for item in value) + "]"
     keys = sorted((key for key in value if _is_index(key)), key=int)
     keys += [key for key in value if not _is_index(key)]
-    return "{" + ",".join(f"{json_text(key)}:{json_text(value[key])}" for key in keys) + "}"
+    return "{" + ",".join(f"{_text(key, number)}:{_text(value[key], number)}" for key in keys) + "}"
 
 
 def json_byte_length(value: JsonValue) -> int:

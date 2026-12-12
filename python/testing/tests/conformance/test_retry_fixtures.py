@@ -21,7 +21,7 @@ class RetryFixturesTest(OfflineAsyncTestCase):
     """Python resumes the reference's retried calls."""
 
     async def test_resumes_the_retried_calls(self) -> None:
-        """given the four retry cases, when Python resumes each record with resume.json, then the
+        """given the five retry cases, when Python resumes each record with resume.json, then the
         events equal expected.jsonl and the record final-record.json canonically
         """
         self.assertEqual(
@@ -29,6 +29,7 @@ class RetryFixturesTest(OfflineAsyncTestCase):
             [
                 "edited-after-begin",
                 "edited-then-form",
+                "idempotent-form-answered",
                 "idempotent-form-declined",
                 "retry-form-declined",
             ],
