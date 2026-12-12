@@ -542,6 +542,27 @@
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
+    ],
+    "packages/governance/src/runtime/encrypted.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/test/acceptance/sealed-references.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/test/unit/sealed-right-histories.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
     ]
   }
 }

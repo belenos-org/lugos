@@ -196,7 +196,7 @@ An approval that the desk stores is evidence, not an authorization. Three option
 - `approver` on the answer: who decided, with its issuer. `actor` stays the plain name recorded as `answeredBy`.
 - `authorization` on an approval: the id of the grant, decision or transaction. Past its `validUntil`, read on the desk's clock when the run resumes, nothing starts: the run asks again, with the edited input, the form and the possible earlier effect of the first request.
 
-The tool receives all of them as `ctx.approval`, and so does `authorize`. Give **references, never tokens**: they are stored and audited in clear, and the encrypted stores do not seal them. The desk refuses a value shaped like a signed token (a JSON Web Token); an opaque token has no shape, so this check helps and proves nothing.
+The tool receives all of them as `ctx.approval`, and so does `authorize`. Give **references, never tokens**: they are audited in clear, and stored in clear unless the stores are encrypted with `@lugos/governance`, which seals them. The desk refuses a value shaped like a signed token (a JSON Web Token); an opaque token has no shape, so this check helps and proves nothing.
 
 ### Rights at the start: `authorize` and `beforeTool`
 

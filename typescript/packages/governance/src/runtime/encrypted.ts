@@ -6,12 +6,15 @@
 import type {
   ApprovalRecord,
   ApprovalUpdate,
+  AuthorizationRef,
   ContentPart,
   Elicitation,
   JournalEntry,
   JsonValue,
+  PartyRef,
   RunEnd,
   RunInput,
+  RunParties,
   RunRecord,
   SerializedRunState,
 } from '@lugos/core'
@@ -41,10 +44,11 @@ function sealer(keys: KeyRing, kind: Place['kind'], scope: Scope | undefined) {
     }
   }
   return {
+    opened,
     seal: (id: string, field: string, value: unknown) =>
       seal(value, keys, scope, { kind, id, field }),
-    /** A text, or parts, sealed as the JSON text of its envelope. */
-    text: async (id: string, field: string, value: RunInput) =>
+    /** A text, parts or references, sealed as the JSON text of its envelope. */
+    text: async (id: string, field: string, value: unknown) =>
       JSON.stringify(await seal(value, keys, scope, { kind, id, field })),
     json: async (id: string, field: string, sealed: unknown) => {
       const value: JsonValue = await opened(id, field, sealed)
@@ -181,8 +185,11 @@ function encryptedRuns(store: ManagedRunStore<JsonValue>, keys: KeyRing): Manage
   const sealed = async (record: RunRecord, scope?: Scope): Promise<RunRecordOf<JsonValue>> => {
     const box = sealer(keys, 'run', scope)
     const [change, text, parts] = sealing(box, record.runId)
+    // Sealed whole, the parties keep the shape of one, whose clear `kind` says nothing.
+    const subject = record.parties && (await box.text(record.runId, 'parties', record.parties))
     return {
       ...record,
+      ...(subject && { parties: { agent: { kind: 'service', subject } } }),
       state: await box.seal(record.runId, 'state', record.state),
       journal: await Promise.all(
         record.journal.map((entry) => journalEntry(entry, change, text, parts)),
@@ -193,8 +200,12 @@ function encryptedRuns(store: ManagedRunStore<JsonValue>, keys: KeyRing): Manage
   const opened = async (record: RunRecordOf<JsonValue>, scope?: Scope): Promise<RunRecord> => {
     const box = sealer(keys, 'run', scope)
     const [change, text, parts] = opening(box, record.runId)
+    const agent = record.parties?.agent
+    const parties: RunParties | undefined =
+      agent && (await box.opened(record.runId, 'parties', agent.subject))
     return {
       ...record,
+      ...(parties && { parties }),
       state: await box.state(record.runId, record.state),
       journal: await Promise.all(
         record.journal.map((entry) => journalEntry(entry, change, text, parts)),
@@ -238,9 +249,13 @@ function encryptedApprovals(
 ): ManagedApprovalStore {
   /** The answer fields of `update`, sealed. */
   const answer = async <Update extends ApprovalUpdate>(box: Sealer, id: string, update: Update) => {
-    const { reason, editedInput, content } = update
+    const { reason, editedInput, content, approver, authorization } = update
+    const subject = approver && (await box.text(id, 'approver', approver))
+    const reference = authorization && (await box.text(id, 'authorization', authorization))
     return {
       ...update,
+      ...(subject && { approver: { kind: 'service' as const, subject } }),
+      ...(reference && { authorization: { type: 'sealed', reference } }),
       ...(reason !== undefined && { reason: await box.text(id, 'reason', reason) }),
       ...(editedInput !== undefined && {
         editedInput: await box.seal(id, 'editedInput', editedInput),
@@ -272,9 +287,15 @@ function encryptedApprovals(
   ): Promise<ApprovalRecord> => {
     const box = sealer(keys, 'approval', scope)
     const id = record.requestId
-    const { input, editedInput, content, reason, requestReason, elicitation, ...clear } = record
+    const { input, editedInput, content, reason, requestReason, elicitation, ...rest } = record
+    const { approver: by, authorization: grant, ...clear } = rest
+    const approver: PartyRef | undefined = by && (await box.opened(id, 'approver', by.subject))
+    const authorization: AuthorizationRef | undefined =
+      grant && (await box.opened(id, 'authorization', grant.reference))
     return {
       ...clear,
+      ...(approver && { approver }),
+      ...(authorization && { authorization }),
       ...(input !== undefined && { input: await box.json(id, 'input', input) }),
       ...(editedInput !== undefined && {
         editedInput: await box.json(id, 'editedInput', editedInput),
