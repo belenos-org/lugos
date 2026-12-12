@@ -19,7 +19,7 @@ import type {
   Save,
   ToolOutcome,
 } from '../domain/transition.ts'
-import { transition } from '../domain/transition.ts'
+import { mayHaveRun, transition } from '../domain/transition.ts'
 import type { Usage } from '../domain/usage.ts'
 import { usageDetails } from '../domain/usage.ts'
 import type { Clock, IdGen } from '../ports/clock.ts'
@@ -392,8 +392,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         if (setup.clock.now() >= validUntil)
           return settled({ type: 'held', reason: `the authorization of ${name} has lapsed` })
       }
-      // A durable run saves the begin of a `write` or `external` call before it executes.
-      if (setup.durable && tool.effect !== 'read' && begun === undefined) {
+      // A durable run saves the begin of a `write` or `external` call before it executes, and that
+      // of a call that may have run before its tool became `read`.
+      const effects = tool.effect !== 'read' || mayHaveRun(state, { index, asksFirst: true })
+      if (setup.durable && effects && begun === undefined) {
         return { type: 'tool-checked', call }
       }
       early = false

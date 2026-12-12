@@ -875,6 +875,12 @@ export type Transition = {
 };
 /** The pure agent loop: every decision on run state and event order is taken here. */
 export declare function transition(state: RunState, input: LoopInput): Transition;
+type Settled = Pick<Extract<LoopInput, {
+    readonly type: 'tool-settled';
+}>, 'index' | 'outcome' | 'returned' | 'early' | 'asksFirst'>;
+/** Whether the call may have run before this attempt, by the journal or by what its grant answers. */
+export declare function mayHaveRun(state: RunState, { index, asksFirst }: Pick<Settled, 'index' | 'asksFirst'>): boolean;
+export {};
 // domain/usage.d.ts
 /**
  * Tokens consumed by one model call or summed over a run. `estimated` is set when a count was not

@@ -388,6 +388,11 @@
         "task": "lugos-k8d",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      },
+      {
+        "task": "lugos-5is",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-5is, a wrong word about a possible effect"
       }
     ],
     "scripts/test/m16-recipes.test.ts": [
@@ -488,6 +493,11 @@
         "task": "lugos-k8d",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      },
+      {
+        "task": "lugos-5is",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-5is, a wrong word about a possible effect"
       }
     ],
     "packages/hitl/test/acceptance/before-tool-after-crash.test.ts": [
@@ -519,6 +529,11 @@
         "task": "lugos-k8d",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      },
+      {
+        "task": "lugos-5is",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-5is, a wrong word about a possible effect"
       }
     ],
     "packages/core/src/domain/decision.ts": [
@@ -594,6 +609,11 @@
         "task": "lugos-k8d",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      },
+      {
+        "task": "lugos-5is",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-5is, a wrong word about a possible effect"
       }
     ],
     "packages/core/test/unit/authorize.test.ts": [
@@ -797,6 +817,13 @@
         "task": "lugos-k8d",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      }
+    ],
+    "packages/hitl/test/acceptance/changed-tool.test.ts": [
+      {
+        "task": "lugos-5is",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-5is, a wrong word about a possible effect"
       }
     ]
   }

@@ -21,6 +21,7 @@ import type {
   SavePort,
   SerializedRunState,
   Tool,
+  ToolContext,
 } from '@lugos/core'
 import { defineAgent, toolElicitation } from '@lugos/core'
 import { sequentialIds } from '@lugos/testing'
@@ -44,6 +45,8 @@ export type Effect = {
   readonly answer: JsonValue | undefined
   readonly carry: JsonValue | undefined
   readonly approval: CallApproval | undefined
+  /** Whether the store held a begin of the call: a `read` tool saves none. */
+  readonly begun: boolean
   /** The time of the effect. */
   readonly at: number
 }
@@ -112,24 +115,39 @@ export function rightsLab(options: LabOptions) {
   const ids = sequentialIds('id-')
   const effects: Effect[] = []
   const forms: string[] = []
+  /** Those of them whose tool was not `read` then: the call had begun. */
+  const stoppedWrites = new Set<string>()
   const checks: { readonly right: Right; readonly request: AuthorizeRequest }[] = []
   const rights: { [callId: string]: Right | (() => Promise<Right>) } = { all: 'allow' }
   /** What a later deployment changes in a tool, from the next process on. */
   const deployed: { [Name in ToolName]?: Partial<Tool> } = {}
   /** The tools a later deployment removed. */
   const gone = new Set<ToolName>()
+  /** What a tool gives after its effect, from now on, in place of its usual value: it may throw. */
+  const gives: { [Name in ToolName]?: (ctx: ToolContext) => unknown } = {}
+  /** The end tool of the agent, from the next process on. */
+  const ending: { tool?: ToolName } = {}
   /** The calls whose begin the store holds. */
   const begun = new Set<string>()
+  /** The calls an earlier process may have run: it died after their begin and before their end. */
+  const doubtful = new Set<string>()
   const passed: string[] = []
   const read: (readonly unknown[])[] = []
   let modelCalls = 0
   let runId = ''
+
+  /** A call stopped to ask its form. */
+  const stopped = (name: ToolName, callId: string) => {
+    forms.push(callId)
+    if ({ ...TOOLS[name], ...deployed[name] }.effect !== 'read') stoppedWrites.add(callId)
+  }
 
   /** One process: it starts the run, or resumes it, and dies at the boundary `dies`, if any. */
   async function process(resuming: boolean, dies?: string | number): Promise<Ended> {
     const events: AgentEvent[] = []
     let at = 0
     let dead = false
+    const running = new Set<string>()
     let die = () => {}
     const died = new Promise<'killed'>((resolve) => {
       die = () => resolve('killed')
@@ -153,8 +171,12 @@ export function rightsLab(options: LabOptions) {
             ? { ...save, state: reword(save.state) }
             : save,
         )
-        if (save.point === 'begin') {
-          begun.add(calls[Number(save.entry.key.split(':').at(-1))]?.[0] ?? '')
+        if (save.point === 'begin' || save.point === 'settle') {
+          const callId = calls[Number(save.entry.key.split(':').at(-1))]?.[0] ?? ''
+          if (save.point === 'begin') {
+            begun.add(callId)
+            running.add(callId)
+          } else running.delete(callId)
         }
         await pass(`after ${save.point}`)
         return saved
@@ -190,17 +212,28 @@ export function rightsLab(options: LabOptions) {
         async execute(input, ctx) {
           const { callId, answer, carry, approval } = ctx
           if (name === 'ask' && answer === undefined) {
-            forms.push(callId)
+            stopped(name, callId)
+            running.delete(callId)
             return toolElicitation(FORM, { round: 1 })
           }
           if (name === 'twice' && !forms.includes(callId)) {
-            forms.push(callId)
+            stopped(name, callId)
+            running.delete(callId)
             return toolElicitation(FORM)
           }
           await pass(`before effect ${callId}`)
-          effects.push({ callId, input, answer, carry, approval, at: clock.now() })
+          effects.push({
+            callId,
+            input,
+            answer,
+            carry,
+            approval,
+            begun: begun.has(callId),
+            at: clock.now(),
+          })
           await pass(`after effect ${callId}`)
-          return `${name} done`
+          const give = gives[name] ?? (() => `${name} done`)
+          return give(ctx)
         },
       }),
     )
@@ -233,6 +266,7 @@ export function rightsLab(options: LabOptions) {
         },
       }),
       budget: { maxSteps: 4 },
+      ...(ending.tool && names.includes(ending.tool) && { endOn: ending.tool, streamText: 'held' }),
       clock,
       ids,
     })
@@ -283,6 +317,7 @@ export function rightsLab(options: LabOptions) {
       return end
     }
     const end = await Promise.race([died, live()])
+    if (end === 'killed') for (const callId of running) doubtful.add(callId)
     return { end, events }
   }
 
@@ -296,11 +331,15 @@ export function rightsLab(options: LabOptions) {
     effects,
     /** The calls that returned a form: they had started. */
     forms,
+    stoppedWrites,
     checks,
     rights,
     deployed,
     gone,
+    gives,
+    ending,
     begun,
+    doubtful,
     /** The boundaries the processes passed, in order. */
     passed,
     /** What the model read of the batch, once per model call that read it: values or codes. */

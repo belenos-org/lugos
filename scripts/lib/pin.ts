@@ -63,7 +63,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * (12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"), and
  * what a `beforeTool` hook decides at recovery (12 Dec, "Maintainer: lugos-hlq, beforeTool after a
  * crash"), and a tool call whose tool is missing at recovery (12 Dec, "Maintainer: lugos-k8d, a tool
- * missing after a crash").
+ * missing after a crash"), and what the model reads of a rerun that throws, or of a call whose tool a
+ * deployment declared otherwise (12 Dec, "Maintainer: lugos-5is, a wrong word about a possible
+ * effect").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -179,22 +181,27 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-k8d, a tool missing after a crash',
   'packages/hitl/test/acceptance/missing-tool.test.ts':
     'Maintainer: lugos-k8d, a tool missing after a crash',
+  'packages/hitl/test/acceptance/changed-tool.test.ts':
+    'Maintainer: lugos-5is, a wrong word about a possible effect',
   'scripts/test/deps-rust-functions.test.ts':
     "Maintainer: M23 Q7's exception replaced by a detector",
 }
 
 /**
  * The files of `OUTSIDE_MILESTONES` that other maintainer's rows opened again before the pin moved:
- * what a `beforeTool` hook decides at recovery (12 Dec, `lugos-hlq`), and a tool missing there (12
- * Dec, `lugos-k8d`).
+ * what a `beforeTool` hook decides at recovery (12 Dec, `lugos-hlq`), a tool missing there (12 Dec,
+ * `lugos-k8d`), and a wrong word about a possible effect (12 Dec, `lugos-5is`).
  */
 const AGAIN = [
   'Maintainer: lugos-hlq, beforeTool after a crash',
   'Maintainer: lugos-k8d, a tool missing after a crash',
+  'Maintainer: lugos-5is, a wrong word about a possible effect',
 ]
 const OPENED_AGAIN: Readonly<Record<string, readonly string[]>> = {
   'packages/core/src/domain/transition.ts': AGAIN,
   'scripts/test/m14-evidence.test.ts': AGAIN,
+  'packages/core/src/runtime/loop.ts': AGAIN,
+  'api/core.d.ts': AGAIN,
 }
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */
 export const isAllowedOutside = (id: string, change: WindowChange): boolean =>

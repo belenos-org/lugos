@@ -430,7 +430,7 @@ Section 5 starts the tool calls of a saved reply again. A call that names no too
 - **`tool_not_offered` cannot come up at recovery today**, since the tools that a step offered are not saved. It follows the same rule, as the code that refuses is the same.
 - **Shared cases:** `tool-gone-begun`, `tool-gone-settled` and `tool-gone-approved` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now state its own `tools`.
 
-**Other changes that a deployment can make, read on the same day and not changed:**
+**Other changes that a deployment can make, read on the same day and not changed by this amendment.** The next one corrects the last three:
 
 - *A schema* that refuses the input of a call that may have run gives `tool_outcome_unknown` already (M24 T4, above).
 - *A budget or step limit reached at recovery* ends the run after the calls are settled, with their right words. *An abort at recovery* ends it with no result for the model; the begin stays in the journal.
@@ -439,4 +439,22 @@ Section 5 starts the tool calls of a saved reply again. A call that names no too
 - *A tool that becomes the end tool* turns a saved tool content into `tool_failed`, as an end tool cannot return content.
 - *With no deployment at all:* when the attempt that follows a possible earlier effect runs and throws, the model reads `tool_failed`, with the error of that attempt only. The earlier attempt may have succeeded, and the error may be the service refusing a key it has seen.
 
-Until these are settled: keep a tool, under its name and with its declaration, until no saved run can still call it.
+**Advice:** keep a tool, under its name and with its declaration, until no saved run can still call it.
+
+## Amendment of 2026-12-12: what is said of a call that runs again
+
+Three cases of the list above gave the model a wrong word about a possible effect, or let one approval run a call twice (`lugos-5is`). The maintainer approved their correction on 12 December; TypeScript comes first (D-63). No type, field or save point is added.
+
+| Case | Before | Now |
+|---|---|---|
+| A call that may have run runs again, alone because it is idempotent or after an approved question, and throws | `tool_failed` | **`tool_outcome_unknown`**, with the words of the error, in the journal too |
+| A begun call whose tool is now `read`, retried after an approval | no begin was saved: a second crash ran it again under the same approval | **the begin is saved**: a second crash asks a human again |
+| A saved tool content whose tool is now the end tool | `tool_failed` | **the saved content** |
+
+- **What a failure is:** an error thrown, a `toolError('tool_failed', …)`, as the MCP and A2A adapters report one, or tool content that the end tool returned. Any other code of `toolError` is the tool's own word and stays: `tool_timeout`, for example, already leaves the outcome open.
+- **A first attempt that fails still reads `tool_failed`**, also when its failure was saved before a crash. So does the attempt that follows an answered form: the attempt before it had stopped to ask.
+- **The journal keeps what the model reads.** The outcome of such a rerun is saved as `coded`, `tool_outcome_unknown`, a form that every version reads. The refusal of an end tool's content is saved as `coded`, `tool_failed`. So a saved content always comes from a time when its tool was not the end tool, or from a version before this amendment: it is then used too.
+- **A `read` tool that never began saves no begin**, as before, even when its call was approved or answered a form.
+- **A saved value whose tool is now the end tool** ends the run with this value, as before.
+- **Not corrected: a tool that becomes `idempotent`.** A call that began before the change runs again with no human. To know it, the begin would have to say how the tool was declared, a new saved field in three languages. The advice above is the answer: keep the declaration of a tool until no saved run can still call it.
+- **Shared cases:** `rerun-throws`, `retry-throws`, `tool-now-read` and `tool-now-end` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now name its end tool, `endOn`.

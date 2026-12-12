@@ -252,8 +252,9 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'tool-checked':
       return begin(state, input.call)
     case 'tool-settled': {
-      const { outcome, begun } = input
-      const settled = settleTool(state, input)
+      const { begun } = input
+      const outcome = worded(state, input)
+      const settled = settleTool(state, { ...input, outcome })
       // A journaled outcome reaches the run only once its settle is saved. One that says nothing of
       // an earlier start is not journaled: it would hide that the call may have run.
       const says = 'value' in outcome || 'code' in outcome || 'error' in outcome
@@ -900,7 +901,7 @@ function hadBegun({ request, begun }: Grant, asksFirst: boolean): boolean {
 }
 
 /** Whether the call may have run before this attempt, by the journal or by what its grant answers. */
-function mayHaveRun(
+export function mayHaveRun(
   state: RunState,
   { index, asksFirst = false }: Pick<Settled, 'index' | 'asksFirst'>,
 ): boolean {
@@ -908,8 +909,31 @@ function mayHaveRun(
   return entryOf(state, index) !== undefined || (grant !== undefined && hadBegun(grant, asksFirst))
 }
 
+/**
+ * The outcome in the words that the model reads and the journal keeps. `tool_failed` would hide the
+ * possible effect of an earlier attempt, so that an error says it instead; a tool that had only
+ * stopped to ask its form, and now runs on, has none to tell. The end tool gives the run's output,
+ * which is JSON: tool content cannot be one.
+ */
+function worded(state: RunState, settled: Settled): ToolOutcome {
+  const { index, outcome, early } = settled
+  const content = outcome.type === 'attached' && state.batch[index]?.name === state.endOn
+  const failure = content
+    ? 'the end tool cannot return tool content: the run output is JSON'
+    : outcome.type === 'threw'
+      ? `${outcome.error.name}: ${outcome.error.message}`
+      : outcome.type === 'coded' && outcome.code === 'tool_failed' && outcome.message
+  if (failure === false) return outcome
+  const { usage } = outcome
+  const failed = { type: 'coded', message: failure, ...(usage && { usage }) } as const
+  const earlier = entryOf(state, index) ?? state.granted[index]?.request.outcomeUnknown
+  if (early ? mayHaveRun(state, settled) : earlier)
+    return { ...failed, code: 'tool_outcome_unknown' }
+  return content ? { ...failed, code: 'tool_failed' } : outcome
+}
+
 function settle(state: RunState, settled: Settled): Transition {
-  const { index, outcome, returned, early } = settled
+  const { index, outcome, returned } = settled
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   const { callId, name } = call
@@ -972,26 +996,15 @@ function settle(state: RunState, settled: Settled): Transition {
   }
   const output = (value: JsonValue) =>
     editedInput === undefined ? value : { editedInput, output: value }
-  // The end tool's value is the run's output, which is JSON: tool content cannot be one.
   const result: ToolResult =
     outcome.type === 'attached'
-      ? name === state.endOn
-        ? errorResult(
-            call,
-            'tool_failed',
-            'the end tool cannot return tool content: the run output is JSON',
-          )
-        : { callId, name, kind: 'content', output: output(outcome.value), content: outcome.content }
+      ? { callId, name, kind: 'content', output: output(outcome.value), content: outcome.content }
       : outcome.type === 'returned'
         ? { callId, name, kind: 'value', output: output(outcome.value) }
         : outcome.type === 'coded'
           ? errorResult(call, outcome.code, outcome.message)
           : outcome.type === 'threw'
-            ? errorResult(
-                call,
-                early && unknown ? 'tool_outcome_unknown' : 'tool_failed',
-                `${outcome.error.name}: ${outcome.error.message}`,
-              )
+            ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
             : errorResult(
                 call,
                 unknown ? 'tool_outcome_unknown' : 'input_invalid',

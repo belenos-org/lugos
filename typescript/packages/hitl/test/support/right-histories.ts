@@ -3,9 +3,19 @@
 // Random histories of one run (ADR 0030, section 5): crashes at any boundary, rights that change,
 // hooks that change their mind, edits, forms, denials, authorizations that lapse while a run waits
 // for its human, for another call or for the rights service, reasons rewritten by the application,
-// and later deployments whose tools ask or validate more, cannot validate, or are gone. Each history is judged by a small model that reads the outside logs only: the effects, the answers of the
-// rights service, those of the hook and of the human, and what the model read.
-import type { ApprovalRecord, Decision, JsonValue, Tool } from '@lugos/core'
+// tools that throw after their effect, and later deployments whose tools ask or validate more, cannot
+// validate, are gone, become `read` or become the end tool. Each history is judged by a small model
+// that reads the outside logs only: the effects, the answers of the rights service, those of the
+// hook and of the human, and what the model read.
+import {
+  type ApprovalRecord,
+  type Decision,
+  type JournalEntry,
+  type JsonValue,
+  type Tool,
+  toolContent,
+  toolError,
+} from '@lugos/core'
 import { seededRandom } from '@lugos/testing'
 import {
   type Call,
@@ -25,7 +35,13 @@ const PARTIES = {
   user: { kind: 'user', issuer: 'https://id.example.org', subject: 'user-1' },
 } as const
 const RIGHTS: readonly Right[] = ['allow', 'allow', 'refuse', 'down', 'odd']
-const REFUSALS: readonly unknown[] = ['denied', 'tool_outcome_unknown']
+/** How a run ends when its end tool gave no output: the scripted model then answers with a text. */
+const ENDLESS = 'tool_call_missing'
+const UNKNOWN = 'tool_outcome_unknown'
+const REFUSALS: readonly unknown[] = ['denied', UNKNOWN]
+/** What the model reads of a saved outcome: its value or its code. */
+const wordOf = (outcome: NonNullable<JournalEntry['outcome']>) =>
+  'value' in outcome ? outcome.value : 'code' in outcome ? outcome.code : 'tool_failed'
 const issues = [{ message: 'no longer valid' }]
 const strict: NonNullable<Tool['validate']> = {
   '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) },
@@ -40,6 +56,14 @@ const broken: NonNullable<Tool['validate']> = {
     },
   },
 }
+/** What a tool may give after its effect, in place of its usual value. */
+const GIVES: readonly (() => unknown)[] = [
+  () => {
+    throw new Error('key already used')
+  },
+  () => toolError('tool_failed', 'key already used'),
+  () => toolContent([{ type: 'image', data: 'aGk=', mediaType: 'image/png' }], 'shown'),
+]
 /** The words about a call that says nothing of an earlier start: it never had one. */
 const EARLY: readonly unknown[] = ['input_invalid', 'unknown_tool', 'tool_failed']
 
@@ -101,17 +125,33 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
   }
   /** The tools that validate more since a later deployment. */
   const stricter = new Set<string>()
+  /** The tools that are `read` since a later deployment. */
+  const harmlessTools = new Set<string>(['look'])
+  const giving = new Set<string>()
+  const changeResult = () => {
+    const [, name] = pick(calls)
+    if (!often(0.2)) return
+    giving.add(name)
+    lab.gives[name] = pick(GIVES)
+  }
+  changeResult()
   const deploy = () => {
-    if (often(0.3)) lab.deployed.ask = { elicitation: () => FORM }
+    changeResult()
+    if (often(0.3)) lab.deployed.ask = { ...lab.deployed.ask, elicitation: () => FORM }
     const [, name] = pick(calls)
     if (often(0.1) && !stricter.has(name)) {
       stricter.add(name)
       lab.deployed[name] = { ...lab.deployed[name], validate: often(0.5) ? strict : broken }
     }
     if (often(0.1)) lab.gone.add(name)
+    if (often(0.1)) {
+      harmlessTools.add(name)
+      lab.deployed[name] = { ...lab.deployed[name], effect: 'read' }
+    }
+    if (often(0.05)) lab.ending.tool = name
   }
 
-  const given = (record: ApprovalRecord): Given => {
+  const answerTo = (record: ApprovalRecord): Given => {
     const { requestId, callId = '', elicitation, outcomeUnknown } = record
     const unknown = outcomeUnknown !== undefined
     const answer = ((): Given => {
@@ -164,15 +204,15 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
   let { end } = await lab.start(boundary())
   judge()
   for (let round = 0; round < 24 && lab.runId() !== ''; round++) {
-    if (['end', 'ended', 'denied', 'claimed', 'missing'].includes(end)) break
+    if (['end', 'ended', 'denied', 'claimed', 'missing', ENDLESS].includes(end)) break
     wild = round < 8 && wild && often(0.9)
-    await lab.answer(given)
+    await lab.answer(answerTo)
     if (wild) deploy()
     end = (await lab.resume(wild ? boundary() : undefined)).end
     judge()
   }
   // Without a run store, nothing recovers a killed run; a denied step ends the run.
-  const over = ['end', 'ended', 'denied'].includes(end) || lab.runId() === ''
+  const over = ['end', 'ended', 'denied', ENDLESS].includes(end) || lab.runId() === ''
   if (!over) tell(`the run never ended: ${end}`)
 
   const reads = lab.read.map((batch) => JSON.stringify(batch))
@@ -187,33 +227,39 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     const what = `${callId} (${name})`
 
     const retries = said('approved').filter(({ unknown }) => unknown).length
-    if (!['pay', 'again', 'look'].includes(name) && mine.length > 1 + retries) {
-      tell(`${what} had ${mine.length} effects with ${retries} approved retries`)
+    // A call that only ever ran as `read` has no effect to tell.
+    const harmless = harmlessTools.has(name) && !lab.begun.has(callId)
+    const runs = mine.filter(({ begun }) => begun || !harmless).length
+    if (!['pay', 'again'].includes(name) && !harmless && runs > 1 + retries) {
+      tell(`${what} had ${runs} effects with ${retries} approved retries`)
     }
-    if (result === 'denied' && name !== 'look' && lab.passed.includes(`before effect ${callId}`)) {
+    if (result === 'denied' && !harmless && lab.passed.includes(`before effect ${callId}`)) {
       tell(`the model read denied about ${what}, which had started`)
     }
     // A form the tool returned is declined with no effect to hide; anything else must not say so.
-    if (result === 'denied' && lab.forms.includes(callId) && said('denied').length === 0) {
+    if (result === 'denied' && lab.stoppedWrites.has(callId) && said('denied').length === 0) {
       tell(`the model read denied about ${what}, which had returned a form`)
     }
-    const started = lab.forms.includes(callId) || lab.passed.includes(`before effect ${callId}`)
+    const started = lab.stoppedWrites.has(callId) || lab.passed.includes(`before effect ${callId}`)
     const changed = stricter.has(name) || lab.gone.has(name)
-    if (EARLY.includes(result) && (started || !changed) && name !== 'look') {
+    const failed = result === 'tool_failed' && mine.length > 0 && giving.has(name)
+    if (EARLY.includes(result) && (started || !changed) && !harmless && !failed) {
       tell(`the model read ${String(result)} about ${what}, which had started or is valid`)
+    }
+    if (EARLY.includes(result) && lab.doubtful.has(callId)) {
+      tell(`the model read ${String(result)} about ${what}, which an earlier process may have run`)
     }
     // A human who declines the form of a running tool stops a call that had no effect yet.
     const declined = lab.forms.includes(callId) && said('denied').length > 0
     const hides = EARLY.includes(result) || (result === 'denied' && !declined)
-    if (lab.begun.has(callId) && hides) {
+    if (lab.begun.has(callId) && hides && !failed) {
       tell(`the model read ${String(result)} about ${what}, whose begin is saved`)
     }
-    const mayHaveBegun = durable && lab.passed.includes('before begin')
-    if (result === 'tool_outcome_unknown' && !lab.forms.includes(callId) && !mayHaveBegun) {
+    if (result === UNKNOWN && !lab.stoppedWrites.has(callId) && !lab.doubtful.has(callId)) {
       tell(`the model read that ${what} may have run, and nothing had begun`)
     }
     const outcome = journal.find(({ key }) => key.endsWith(`:1:${index}`))?.outcome
-    if (outcome !== undefined && result !== undefined && result !== `${name} done`) {
+    if (outcome !== undefined && result !== undefined && result !== wordOf(outcome)) {
       tell(`the model read ${result} about ${what}, whose outcome is saved`)
     }
     const allowed = new Map<string, number>()
@@ -232,7 +278,8 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     }
     const no = refused.has(callId) || said('denied').length > 0
     // Refused by the rights service, or stopped by what a later deployment changed.
-    const withdrawn = checks.some(({ right }) => right === 'refuse') || changed
+    const thrown = giving.has(name) && mine.length > 0
+    const withdrawn = checks.some(({ right }) => right === 'refuse') || changed || thrown
     if (REFUSALS.includes(result) && !no && !withdrawn) {
       tell(`the model read ${result} about ${what}, which nobody refused`)
     }

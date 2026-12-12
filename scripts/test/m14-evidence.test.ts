@@ -129,7 +129,7 @@ const MISSING_TOOL =
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'api/core.d.ts': {
-    sha256: '248a37ec98dba89f1788fa0e60a858470d0d843ac7922eea99bc6aa20430e935',
+    sha256: 'db76b8757a09293989784b7d9dc8a6cabcc7858478b2d416a80609fb4daaf39a',
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/budget.ts': {
@@ -165,11 +165,11 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '7d0bceb1ce64ec16a8a44f4fb727007bb81c0e7edb277500c71f2e6c961f8ec7',
+    sha256: 'c2a1a205e6e01c5c78332de3c9b6c717b0b3b316b7da497ed0c1c5c4c73032a1',
     decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: 'c0dc234c2f7c05ab6292fd2a51cb51dc9427ec6a63fe8e8e2b7c352e8c14b301',
+    sha256: 'a8c06b9f3f7ae6254d8cab552046f1dbbce68972768be54351058ccf05939c17',
     decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}; then ${MISSING_TOOL}`,
   },
   'packages/core/src/domain/decision.ts': {
@@ -199,7 +199,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2630,
+  lines: 2638,
   decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
