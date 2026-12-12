@@ -685,6 +685,8 @@ export type LoopInput = {
     readonly begun?: JournalEntry;
     /** The question comes from the run of the tool: the call had begun. */
     readonly returned?: boolean;
+    /** It threw before the tool ran: the tool is missing, or its validation threw. */
+    readonly early?: boolean;
     /** The tool asks a form before it starts; see `hadBegun`. */
     readonly asksFirst?: boolean;
 } | {

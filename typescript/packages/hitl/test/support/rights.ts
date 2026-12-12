@@ -116,6 +116,10 @@ export function rightsLab(options: LabOptions) {
   const rights: { [callId: string]: Right | (() => Promise<Right>) } = { all: 'allow' }
   /** What a later deployment changes in a tool, from the next process on. */
   const deployed: { [Name in ToolName]?: Partial<Tool> } = {}
+  /** The tools a later deployment removed. */
+  const gone = new Set<ToolName>()
+  /** The calls whose begin the store holds. */
+  const begun = new Set<string>()
   const passed: string[] = []
   const read: (readonly unknown[])[] = []
   let modelCalls = 0
@@ -149,6 +153,9 @@ export function rightsLab(options: LabOptions) {
             ? { ...save, state: reword(save.state) }
             : save,
         )
+        if (save.point === 'begin') {
+          begun.add(calls[Number(save.entry.key.split(':').at(-1))]?.[0] ?? '')
+        }
         await pass(`after ${save.point}`)
         return saved
       },
@@ -171,7 +178,8 @@ export function rightsLab(options: LabOptions) {
         yield { type: 'finish', finishReason: { unified: 'tool-calls' }, usage }
       },
     }
-    const tools = [...new Set(calls.map(([, name]) => name))].map(
+    const names = [...new Set(calls.map(([, name]) => name))].filter((name) => !gone.has(name))
+    const tools = names.map(
       (name): Tool => ({
         description: name,
         inputSchema: { type: 'object' },
@@ -291,6 +299,8 @@ export function rightsLab(options: LabOptions) {
     checks,
     rights,
     deployed,
+    gone,
+    begun,
     /** The boundaries the processes passed, in order. */
     passed,
     /** What the model read of the batch, once per model call that read it: values or codes. */

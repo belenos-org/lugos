@@ -322,6 +322,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     const { index, begun } = call
     let usage: Partial<Usage> | undefined
     let open = true
+    let early = true
+    const tool = tools.get(call.name)
     const settled = (outcome: ToolOutcome, returned = false): LoopInput => {
       open = false
       const used = usage && { usage }
@@ -331,14 +333,15 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         outcome: { ...outcome, ...used },
         ...(begun && { begun }),
         ...(returned && { returned }),
-        ...(tools.get(call.name)?.elicitation && { asksFirst: true }),
+        ...(early && { early }),
+        // A missing tool cannot say whether it asked a form first, so its form says nothing.
+        ...((!tool || tool.elicitation) && { asksFirst: true }),
       }
     }
     const reportUsage = (reported: Partial<Usage>) => {
       if (open) usage = summed(usage, reported)
     }
     try {
-      const tool = tools.get(call.name)
       if (tool === undefined) throw new LugosError('tool_unknown', `no tool named ${call.name}`)
       // A call that may have run is neither validated nor executed: `transition` decides.
       if (call.unknown) {
@@ -393,6 +396,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       if (setup.durable && tool.effect !== 'read' && begun === undefined) {
         return { type: 'tool-checked', call }
       }
+      early = false
       const value: unknown = await tool.execute(input, { ...ctx, reportUsage })
       // A returned ask interrupts like a static elicitation; `afterTool` never sees it.
       if (isToolElicitation(value)) {

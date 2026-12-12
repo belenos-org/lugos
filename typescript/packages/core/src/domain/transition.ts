@@ -66,6 +66,8 @@ export type LoopInput =
       readonly begun?: JournalEntry
       /** The question comes from the run of the tool: the call had begun. */
       readonly returned?: boolean
+      /** It threw before the tool ran: the tool is missing, or its validation threw. */
+      readonly early?: boolean
       /** The tool asks a form before it starts; see `hadBegun`. */
       readonly asksFirst?: boolean
     }
@@ -252,10 +254,10 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'tool-settled': {
       const { outcome, begun } = input
       const settled = settleTool(state, input)
-      // A journaled outcome reaches the run only once its settle is saved.
-      if (begun === undefined || !('value' in outcome || 'code' in outcome || 'error' in outcome)) {
-        return settled
-      }
+      // A journaled outcome reaches the run only once its settle is saved. One that says nothing of
+      // an earlier start is not journaled: it would hide that the call may have run.
+      const says = 'value' in outcome || 'code' in outcome || 'error' in outcome
+      if (begun === undefined || !says || (input.early && mayHaveRun(state, input))) return settled
       return saving({ point: 'settle', entry: { ...begun, outcome } }, settled)
     }
     case 'decided': {
@@ -747,25 +749,24 @@ function withResult(state: RunState, index: number, result: ToolResult): RunStat
 }
 
 /**
- * Settles unknown names, tools the step did not offer and invalid JSON at once. The other tool calls go to `beforeTool` when a
+ * Refuses unknown names, tools the step did not offer and invalid JSON at once, unless the journal
+ * says that the call began in an earlier process, which had the tool: its saved outcome is used, or
+ * its outcome is unknown (ADR 0008, section 5). The other tool calls go to `beforeTool` when a
  * middleware implements it, else straight to the shell.
  */
 function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
   const cleared: number[] = []
+  const saved: number[] = []
   const results = batch.map((call, index): ToolResult | null => {
-    if (!state.tools.some((tool) => tool.name === call.name)) {
-      return errorResult(call, 'unknown_tool', `Unknown tool: ${call.name}`)
+    const refusal = refusalOf(state, call)
+    const entry = entryOf(state, index)
+    if (refusal === undefined) cleared.push(index)
+    else if (entry?.outcome) saved.push(index)
+    else {
+      const code = entry ? 'tool_outcome_unknown' : refusal.code
+      return errorResult(call, code, refusal.message)
     }
-    if (state.offered && !state.offered.includes(call.name)) {
-      return errorResult(call, 'tool_not_offered', `Tool not offered at this step: ${call.name}`)
-    }
-    try {
-      JSON.parse(call.input)
-      cleared.push(index)
-      return null
-    } catch {
-      return errorResult(call, 'input_invalid', 'Invalid input: not valid JSON')
-    }
+    return null
   })
   const calls = batch.map((call) => emit({ type: 'tool.call', call }))
   const next: RunState = {
@@ -774,20 +775,34 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
     batch,
     results,
     emitted: 0,
-    cleared,
+    cleared: [...cleared, ...saved],
     granted: {},
   }
-  if (!state.hooks.includes('beforeTool')) {
+  if (!state.hooks.includes('beforeTool') || cleared.length === 0) {
     const ran = gate(next)
     return { state: ran.state, commands: [...calls, ...ran.commands] }
   }
-  const flushed = flushResults({ ...next, cleared: [] })
+  const flushed = flushResults({ ...next, cleared: saved })
   const consults = batch.flatMap((call, index): Command[] =>
     cleared.includes(index)
       ? [{ type: 'consult', hook: 'beforeTool', step: state.step, index, call }]
       : [],
   )
   return { state: flushed.state, commands: [...calls, ...flushed.commands, ...consults] }
+}
+
+/** Why a tool call cannot go to `beforeTool` nor to the shell, if it cannot. */
+function refusalOf(state: RunState, { name, input }: ToolCall) {
+  if (!state.tools.some((tool) => tool.name === name))
+    return { code: 'unknown_tool', message: `Unknown tool: ${name}` } as const
+  if (state.offered && !state.offered.includes(name))
+    return { code: 'tool_not_offered', message: `Tool not offered at this step: ${name}` } as const
+  try {
+    JSON.parse(input)
+    return undefined
+  } catch {
+    return { code: 'input_invalid', message: 'Invalid input: not valid JSON' } as const
+  }
 }
 
 /**
@@ -860,7 +875,7 @@ function begin(state: RunState, call: RunnableToolCall): Transition {
 
 type Settled = Pick<
   Extract<LoopInput, { readonly type: 'tool-settled' }>,
-  'index' | 'outcome' | 'returned' | 'asksFirst'
+  'index' | 'outcome' | 'returned' | 'early' | 'asksFirst'
 >
 
 /** Settles a tool call, after charging its reported usage: a missing count is zero, its worst case. */
@@ -884,10 +899,17 @@ function hadBegun({ request, begun }: Grant, asksFirst: boolean): boolean {
   return request.carry !== undefined || !asksFirst
 }
 
-function settle(
+/** Whether the call may have run before this attempt, by the journal or by what its grant answers. */
+function mayHaveRun(
   state: RunState,
-  { index, outcome, returned, asksFirst = false }: Settled,
-): Transition {
+  { index, asksFirst = false }: Pick<Settled, 'index' | 'asksFirst'>,
+): boolean {
+  const grant = state.granted[index]
+  return entryOf(state, index) !== undefined || (grant !== undefined && hadBegun(grant, asksFirst))
+}
+
+function settle(state: RunState, settled: Settled): Transition {
+  const { index, outcome, returned, early } = settled
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   const { callId, name } = call
@@ -929,10 +951,10 @@ function settle(
     return { state, commands: [{ type: 'run-tools', step: state.step, calls: [again] }] }
   }
   // `denied` would hide an effect: a call that may have run says so instead.
-  const mayHaveRun = entry !== undefined || (grant !== undefined && hadBegun(grant, asksFirst))
+  const unknown = mayHaveRun(state, settled)
   if (outcome.type === 'refused' || outcome.type === 'held') {
     const { reason } = outcome
-    const refused = mayHaveRun
+    const refused = unknown
       ? errorResult(call, 'tool_outcome_unknown', reason)
       : denied(call, reason)
     const held = outcome.type === 'held' && grant?.request
@@ -963,10 +985,14 @@ function settle(
         : outcome.type === 'coded'
           ? errorResult(call, outcome.code, outcome.message)
           : outcome.type === 'threw'
-            ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
+            ? errorResult(
+                call,
+                early && unknown ? 'tool_outcome_unknown' : 'tool_failed',
+                `${outcome.error.name}: ${outcome.error.message}`,
+              )
             : errorResult(
                 call,
-                mayHaveRun ? 'tool_outcome_unknown' : 'input_invalid',
+                unknown ? 'tool_outcome_unknown' : 'input_invalid',
                 `Invalid input: ${outcome.issues.join('; ')}`,
               )
   // Only a value the end tool returned can end the run; `afterTool` still decides last.

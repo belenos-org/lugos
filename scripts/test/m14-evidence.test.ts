@@ -117,6 +117,10 @@ const HOOK_AT_RECOVERY =
 const M24_T4 =
   'M24 T4 (lugos-2gq.8): the parties of a run, the approver and the authorization of an approval, `authorize` and `ctx.approval` (ADR 0030 §5 and §13, FR-STO16 and FR-STO17); decisions, 12 Dec, "Maintainer: M24 approved"'
 
+/** The reason of the change of `lugos-k8d` to the core (ADR 0008 §5, amended on 12 Dec). */
+const MISSING_TOOL =
+  'lugos-k8d: the journal is read before a tool call is refused early, so a missing tool hides neither a begin nor a saved outcome (ADR 0008 §5, amendment of 12 December 2026); decisions, 12 Dec, "Maintainer: lugos-k8d, a tool missing after a crash"'
+
 /**
  * FR-GOV1's amendment table (M16 T1; ADR 0020 §1; decisions, 7 Dec, "M16 evidence amendments"):
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
@@ -125,7 +129,7 @@ const M24_T4 =
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'api/core.d.ts': {
-    sha256: '2331fc3aa258f831be2054495e8de6620191100b89b08835b370a9d44fc9d1d4',
+    sha256: '248a37ec98dba89f1788fa0e60a858470d0d843ac7922eea99bc6aa20430e935',
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/budget.ts': {
@@ -161,12 +165,12 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '6f4ab8dddb7246c81a60d894b31e557ba4ce20207b4030cab6932e19268d1703',
-    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
+    sha256: '1fd88cd44420a8f6683da22974cea1b807a40e73a19ab387c8f78317a78b0dbf',
+    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: '9cfe609b6a8410fbf5b3c54425530879253b4eb706f14801d91c1db55d69651c',
-    decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}`,
+    sha256: 'c0dc234c2f7c05ab6292fd2a51cb51dc9427ec6a63fe8e8e2b7c352e8c14b301',
+    decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}; then ${MISSING_TOOL}`,
   },
   'packages/core/src/domain/decision.ts': {
     sha256: '83822b1ad89f56e18bb2a33de8613b1d07840fb998d2ad9bf5fae1aadc33c2ed',
@@ -195,8 +199,8 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2608,
-  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
+  lines: 2629,
+  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
 const CORE_LINES_BEFORE_M20 = 2229

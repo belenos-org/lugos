@@ -3,7 +3,7 @@
 // Random histories of one run (ADR 0030, section 5): crashes at any boundary, rights that change,
 // hooks that change their mind, edits, forms, denials, authorizations that lapse while a run waits
 // for its human, for another call or for the rights service, reasons rewritten by the application,
-// and tools that ask or validate more in a later deployment. Each history is judged by a small model that reads the outside logs only: the effects, the answers of the
+// and later deployments whose tools ask or validate more, cannot validate, or are gone. Each history is judged by a small model that reads the outside logs only: the effects, the answers of the
 // rights service, those of the hook and of the human, and what the model read.
 import type { ApprovalRecord, Decision, JsonValue, Tool } from '@lugos/core'
 import { seededRandom } from '@lugos/testing'
@@ -30,6 +30,18 @@ const issues = [{ message: 'no longer valid' }]
 const strict: NonNullable<Tool['validate']> = {
   '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) },
 }
+
+const broken: NonNullable<Tool['validate']> = {
+  '~standard': {
+    version: 1,
+    vendor: 'test',
+    validate() {
+      throw new TypeError('no such column')
+    },
+  },
+}
+/** The words about a call that says nothing of an earlier start: it never had one. */
+const EARLY: readonly unknown[] = ['input_invalid', 'unknown_tool', 'tool_failed']
 
 /** What the human answered about one request of a call. */
 type Answered = {
@@ -94,8 +106,9 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     const [, name] = pick(calls)
     if (often(0.1) && !stricter.has(name)) {
       stricter.add(name)
-      lab.deployed[name] = { ...lab.deployed[name], validate: strict }
+      lab.deployed[name] = { ...lab.deployed[name], validate: often(0.5) ? strict : broken }
     }
+    if (often(0.1)) lab.gone.add(name)
   }
 
   const given = (record: ApprovalRecord): Given => {
@@ -185,8 +198,15 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
       tell(`the model read denied about ${what}, which had returned a form`)
     }
     const started = lab.forms.includes(callId) || lab.passed.includes(`before effect ${callId}`)
-    if (result === 'input_invalid' && (started || !stricter.has(name)) && name !== 'look') {
-      tell(`the model read input_invalid about ${what}, which had started or is valid`)
+    const changed = stricter.has(name) || lab.gone.has(name)
+    if (EARLY.includes(result) && (started || !changed) && name !== 'look') {
+      tell(`the model read ${String(result)} about ${what}, which had started or is valid`)
+    }
+    // A human who declines the form of a running tool stops a call that had no effect yet.
+    const declined = lab.forms.includes(callId) && said('denied').length > 0
+    const hides = EARLY.includes(result) || (result === 'denied' && !declined)
+    if (lab.begun.has(callId) && hides) {
+      tell(`the model read ${String(result)} about ${what}, whose begin is saved`)
     }
     const mayHaveBegun = durable && lab.passed.includes('before begin')
     if (result === 'tool_outcome_unknown' && !lab.forms.includes(callId) && !mayHaveBegun) {
@@ -211,8 +231,8 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
       allowed.set(approval.requestId, left)
     }
     const no = refused.has(callId) || said('denied').length > 0
-    // Refused by the rights service, or by a validation that a later deployment made stricter.
-    const withdrawn = checks.some(({ right }) => right === 'refuse') || stricter.has(name)
+    // Refused by the rights service, or stopped by what a later deployment changed.
+    const withdrawn = checks.some(({ right }) => right === 'refuse') || changed
     if (REFUSALS.includes(result) && !no && !withdrawn) {
       tell(`the model read ${result} about ${what}, which nobody refused`)
     }

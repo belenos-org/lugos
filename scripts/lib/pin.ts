@@ -62,7 +62,8 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * call lost, with the gates that hold the core's hash, its line count and the Rust core's tripwire
  * (12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"), and
  * what a `beforeTool` hook decides at recovery (12 Dec, "Maintainer: lugos-hlq, beforeTool after a
- * crash").
+ * crash"), and a tool call whose tool is missing at recovery (12 Dec, "Maintainer: lugos-k8d, a tool
+ * missing after a crash").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -172,21 +173,32 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
   'packages/hitl/test/acceptance/before-tool-after-crash.test.ts':
     'Maintainer: lugos-hlq, beforeTool after a crash',
+  'api/core.d.ts': 'Maintainer: lugos-k8d, a tool missing after a crash',
+  'packages/core/src/runtime/loop.ts': 'Maintainer: lugos-k8d, a tool missing after a crash',
+  'packages/core/test/unit/early-refusal.test.ts':
+    'Maintainer: lugos-k8d, a tool missing after a crash',
+  'packages/hitl/test/acceptance/missing-tool.test.ts':
+    'Maintainer: lugos-k8d, a tool missing after a crash',
   'scripts/test/deps-rust-functions.test.ts':
     "Maintainer: M23 Q7's exception replaced by a detector",
 }
 
 /**
- * The files of `OUTSIDE_MILESTONES` that a second maintainer's row opened again before the pin
- * moved: what a `beforeTool` hook decides at recovery (12 Dec, `lugos-hlq`).
+ * The files of `OUTSIDE_MILESTONES` that other maintainer's rows opened again before the pin moved:
+ * what a `beforeTool` hook decides at recovery (12 Dec, `lugos-hlq`), and a tool missing there (12
+ * Dec, `lugos-k8d`).
  */
-const OPENED_AGAIN: Readonly<Record<string, string>> = {
-  'packages/core/src/domain/transition.ts': 'Maintainer: lugos-hlq, beforeTool after a crash',
-  'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-hlq, beforeTool after a crash',
+const AGAIN = [
+  'Maintainer: lugos-hlq, beforeTool after a crash',
+  'Maintainer: lugos-k8d, a tool missing after a crash',
+]
+const OPENED_AGAIN: Readonly<Record<string, readonly string[]>> = {
+  'packages/core/src/domain/transition.ts': AGAIN,
+  'scripts/test/m14-evidence.test.ts': AGAIN,
 }
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */
 export const isAllowedOutside = (id: string, change: WindowChange): boolean =>
-  OUTSIDE_MILESTONES[id] === change.decision || OPENED_AGAIN[id] === change.decision
+  OUTSIDE_MILESTONES[id] === change.decision || (OPENED_AGAIN[id] ?? []).includes(change.decision)
 
 const readJson = (root: Root, id: string): unknown =>
   JSON.parse(readFileSync(referenceFile(root, id), 'utf8'))

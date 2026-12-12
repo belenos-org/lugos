@@ -383,6 +383,11 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
       }
     ],
     "scripts/test/m16-recipes.test.ts": [
@@ -478,6 +483,11 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
       }
     ],
     "packages/hitl/test/acceptance/before-tool-after-crash.test.ts": [
@@ -504,6 +514,11 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
       }
     ],
     "packages/core/src/domain/decision.ts": [
@@ -574,6 +589,11 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
       }
     ],
     "packages/core/test/unit/authorize.test.ts": [
@@ -763,6 +783,20 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/test/unit/early-refusal.test.ts": [
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
+      }
+    ],
+    "packages/hitl/test/acceptance/missing-tool.test.ts": [
+      {
+        "task": "lugos-k8d",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-k8d, a tool missing after a crash"
       }
     ]
   }

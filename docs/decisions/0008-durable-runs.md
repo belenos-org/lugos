@@ -412,3 +412,31 @@ Section 5 runs the hooks again at recovery. `beforeTool` was then asked about a 
 - **Section 4.** When the input of a call that may have run no longer passes the tool's validation, the model reads `tool_outcome_unknown`, not `input_invalid`.
 - **Section 7.** An interrupted run whose every request is held, and so already answered, reads `stranded` and maps to `working` and `TASK_STATE_WORKING`: it needs a resume, not a human.
 - **Sections 2 and 3.** A run record may hold `parties`, written by `create` only. No save point, status or port method is added.
+
+## Amendment of 2026-12-12: a tool missing at recovery
+
+Section 5 starts the tool calls of a saved reply again. A call that names no tool of the agent, or whose input is not JSON, was refused at once, before the journal was read. So when a deployment had removed or renamed the tool between the two processes, the model read `unknown_tool` about a call that had run, even when its outcome was saved (`lugos-k8d`). An approved call whose tool was gone read `tool_failed`, also after a possible effect. The maintainer approved the correction on 12 December, in the three languages; TypeScript comes first (D-62). No type, field or save point changes.
+
+| What is known of the call | Recovery, no approval | Resume of an approved call |
+|---|---|---|
+| nothing: it had not begun | `unknown_tool`, `tool_not_offered` or `input_invalid`, as before | `tool_failed`, as before |
+| it may have run | **`tool_outcome_unknown`**, with the words of the refusal and no question | **`tool_outcome_unknown`**, with the words of the error |
+| its outcome is saved | **the saved outcome** | the saved outcome, as before |
+
+- **What says that an approved call may have run:** the begin in the journal, `outcomeUnknown` on its request, or a form its tool had returned (`carry` or `began`, [ADR 0030](0030-persistent-stores.md) §13). Without a run store, only the request can say it. A form saved before `began` existed, with no `carry`, says nothing once its tool is gone: `tool_failed`.
+- **No question, even for a tool that is not idempotent:** an approval would allow an attempt that no tool can make. **`beforeTool` is not asked** about such a call either, as it never was about an unknown name.
+- **A validation that throws** before an attempt is the same end by another door, and gives the same words. Nothing is journaled then: a saved `tool_failed` would hide the begin from the next recovery.
+- **The other approved calls, and the other calls of the reply, are not concerned:** each reads what is known of it.
+- **`tool_not_offered` cannot come up at recovery today**, since the tools that a step offered are not saved. It follows the same rule, as the code that refuses is the same.
+- **Shared cases:** `tool-gone-begun`, `tool-gone-settled` and `tool-gone-approved` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now state its own `tools`.
+
+**Other changes that a deployment can make, read on the same day and not changed:**
+
+- *A schema* that refuses the input of a call that may have run gives `tool_outcome_unknown` already (M24 T4, above).
+- *A budget or step limit reached at recovery* ends the run after the calls are settled, with their right words. *An abort at recovery* ends it with no result for the model; the begin stays in the journal.
+- *A tool that becomes `idempotent`* makes a call begun before that run again with no human: the journal does not say how the tool was declared when the call began.
+- *A `write` or `external` tool that becomes `read`* still raises the question about a begun call, but the approved retry saves no begin any more. If its process dies, the same approval runs the call once more.
+- *A tool that becomes the end tool* turns a saved tool content into `tool_failed`, as an end tool cannot return content.
+- *With no deployment at all:* when the attempt that follows a possible earlier effect runs and throws, the model reads `tool_failed`, with the error of that attempt only. The earlier attempt may have succeeded, and the error may be the service refusing a key it has seen.
+
+Until these are settled: keep a tool, under its name and with its declaration, until no saved run can still call it.
