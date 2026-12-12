@@ -198,7 +198,15 @@ if (trail.length !== 1 || JSON.parse(line ?? '{}').status !== 403) throw new Err
 
 ### In Python
 
-Python has no Elysia: the plugin is ported as `agui_router(agents=..., start=..., approvals=AguiApprovals(desk=..., actor=..., can_answer=..., assign=..., on_refusal=...), activities=..., conversations=..., prefix=...)` in [`lugos-ag-ui`](../../python/ag-ui/README.md) (`lugos.ag_ui`, wave 4). It answers the same routes with the same statuses, content types and bodies, and the same rules: the resume order, `can_answer` consenting only with exactly `True`, `on_refusal` awaited before each refusal it reports, `LugosConfigError` for a missing hook or two agents with one name. The paths Elysia itself answered get Python's own 404 `Not found.`. `asgi_app(agui_router(...))` serves it through any ASGI server, and a FastAPI or Starlette application mounts it with `app.mount("/lugos", asgi_app(router))`; neither is a dependency of lugos.
+In a FastAPI application, [`lugos-fastapi`](../../python/fastapi/README.md) is the plugin's counterpart: `app.include_router(lugos_router(agents=..., start=..., approvals=...), prefix="/lugos", dependencies=[Depends(authenticate)])`. Your dependencies run before any hook, the routes are in the OpenAPI document, and a shutdown waits for the approved runs still being served. It needs FastAPI 0.166.0 or later and is not on PyPI yet.
+
+Without FastAPI, its routes are those of `agui_router(agents=..., start=..., approvals=AguiApprovals(desk=..., actor=..., can_answer=..., assign=..., on_refusal=...), activities=..., conversations=..., prefix=...)` in [`lugos-ag-ui`](../../python/ag-ui/README.md) (`lugos.ag_ui`, wave 4). It answers the same routes with the same statuses, content types and bodies, and the same rules: the resume order, `can_answer` consenting only with exactly `True`, `on_refusal` awaited before each refusal it reports, `LugosConfigError` for a missing hook or two agents with one name. The paths Elysia itself answered get Python's own 404 `Not found.`. `asgi_app(agui_router(...))` serves it through any ASGI server, and a Starlette application mounts it with `app.mount("/lugos", asgi_app(router))`. `lugos-ag-ui` depends on neither framework.
+
+### In Rust
+
+In an axum application, [`lugos-axum`](../../rust/axum/README.md) is the plugin's counterpart: `Router::new().nest("/lugos", lugos_router(options)?)`, with your authentication as a layer around it. The options are the `AguiRouterOptions` of [`lugos-ag-ui`](../../rust/ag-ui/README.md), whose `agui_router(options)?` serves the same routes from any server, as a function from an `HttpRequest` to an `HttpResponse`. They answer with the same statuses, content types and bodies as the plugin, and follow the same resume order.
+
+Two things are Rust's own. You give a `spawn` function (`|work| { tracker.spawn(work); }` with a `TaskTracker` of `tokio-util`), in which each request's whole work runs, so that a client that leaves never cuts off an approved tool; to shut down, stop the server, then wait for the tracker. And the required approval hooks are fields to assign on `AguiApprovals::new(desk)`: a missing one is a `config_invalid` error when the router is built. Neither crate is on crates.io yet.
 
 ### Serve without Elysia
 

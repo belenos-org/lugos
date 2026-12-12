@@ -107,3 +107,31 @@ reaching the handler's; the limit ignored; the headers lost, a repeated one read
 one that is not UTF-8 dropped; the prefix left in the URL, the query dropped; `spawn` bypassed; a
 `Host` read as a path; `HEAD` not served as `GET`; a queue without approvals; a `prefix` ignored; a
 header that HTTP cannot carry dropped in silence; and axum named in `lugos-ag-ui`.
+
+## Real servers, checked by hand (T7, `lugos-6dg.7`)
+
+ADR 0029 §7 keeps both servers out of the gates. Each check ran on 12 Dec 2026 in a throwaway
+folder outside the tree, on 127.0.0.1, with packages downloaded from PyPI or crates.io and the
+lugos sources read from the tree; nothing entered a lockfile. Both applications nested the router
+under `/lugos`, behind an authentication that reads `x-user`, with a body limit of 2,000 bytes, a
+`publish` tool that needs the approval of `editor` and a `look` tool that does not, each lasting
+3 seconds. One script of raw HTTP requests drove both.
+
+- **Python:** FastAPI 0.168.0, Starlette 1.10.0, uvicorn 0.56.0 with `--lifespan on`, CPython
+  3.14.10, on `8507714d`.
+- **Rust:** axum 0.8.9 and its `serve`, tokio 1.54.2, tokio-util 0.7.20, hyper 1.13.1, Rust 1.85.1,
+  on `05a8f51d`.
+
+| Request | uvicorn | `axum::serve` |
+|---|---|---|
+| No `x-user`; a body above the limit; `text/plain` | 401, 413, 415; `start` not called | the same |
+| Agents `nobody`, `a%2Fb`, `%zz`, `%ff` | 404 `Unknown agent.` | the same |
+| Path `a/b` | lugos's 404 `Not found.` | axum's empty 404 |
+| Agent `x%3Fy` | 200, eight frames, `RUN_STARTED` to `RUN_FINISHED` | the same |
+| `GET` on a run route | 405 | 405 |
+| A run of `publish`, then the editor's queue | one interrupt; one request | the same |
+| The client of a new run leaves while `look` runs | the tool saw the abort | the same |
+| Another user answers the request | 403; the tool did not run | the same |
+| The editor approves and leaves, then the server gets SIGTERM | the tool ended, then the application's lifespan closed, after 2.2 s | the server stopped with one run left, the tool ended, then `TaskTracker::wait` returned, after 2.2 s |
+
+Outcome: passed.
