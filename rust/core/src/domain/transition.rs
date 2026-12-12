@@ -533,8 +533,20 @@ fn resume(state: RunState, approvals: &Approvals) -> Transition {
                 if request.outcome_unknown.is_some() || request.elicitation.is_some() {
                     attempts.insert(call.call_id.clone(), request.request_id.clone());
                 }
-                if let Some(input) = input {
-                    next.edits.insert(call.call_id.clone(), input.clone());
+                // A question about an edited call holds the edited input, and its retry keeps it.
+                let kept = request.call.as_ref().filter(|asked| asked.input != call.input);
+                let kept = kept.and_then(|asked| serde_json::from_str(&asked.input).ok());
+                if let Some(input) = input.clone().or(kept) {
+                    next.edits.insert(call.call_id.clone(), input);
+                }
+                // The attempt that returned an answered form is over: its begin hides no effect.
+                if request.elicitation.is_some() && request.outcome_unknown.is_none() {
+                    let over = key_of(&next, index);
+                    next.journal.retain(|JournalEntry { key, attempt, outcome }| {
+                        *key != over
+                            || outcome.is_some()
+                            || attempt.as_ref() == Some(&request.request_id)
+                    });
                 }
                 let asked = Asked { answer: content.clone(), carry: request.carry.clone() };
                 answers.insert(call.call_id.clone(), asked);
@@ -1122,26 +1134,36 @@ fn settle_tool(state: RunState, index: usize, outcome: ToolOutcome) -> Transitio
     after(charged.commands, settle(charged.state, index, outcome))
 }
 
+/// Asks about a tool call, shown with the input it runs with.
+fn ask(mut state: RunState, mut call: ToolCall, request: ApprovalRequest) -> Transition {
+    if let Some(edited) = state.edits.get(&call.call_id) {
+        call.input = json_text(edited);
+    }
+    state.requests.push(ApprovalRequest { call: Some(call), ..request });
+    flush_results(state)
+}
+
 fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
     let Some(call) = state.batch.get(index).cloned().filter(|_| state.status == Status::Tools)
     else {
         return stay(state);
     };
+    let key = key_of(&state, index);
+    let begun = state.journal.iter().any(|entry| entry.key == key);
     let result = match outcome {
         ToolOutcome::Approval { request_id, effect, elicitation, carry, .. } => {
             let asks = if elicitation.is_some() { "an answer" } else { "approval" };
             let request = ApprovalRequest {
                 request_id,
                 reason: format!("{} needs {asks}", call.name),
-                call: Some(call),
+                call: None,
                 effect: Some(effect),
                 elicitation,
                 carry,
-                outcome_unknown: None,
+                // A begin loaded from the journal may have run, whatever this attempt asks.
+                outcome_unknown: begun.then_some(OutcomeUnknown { key }),
             };
-            let mut next = state;
-            next.requests.push(request);
-            return flush_results(next);
+            return ask(state, call, request);
         }
         ToolOutcome::Unknown { request_id, effect, idempotent, .. } => {
             // An idempotent tool runs again with the same key; any other call waits for a human.
@@ -1149,19 +1171,16 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
                 let again = runnable(&state, index, &call);
                 return begin(state, again);
             }
-            let key = key_of(&state, index);
             let request = ApprovalRequest {
                 request_id,
                 reason: format!("{} may have run: its outcome is unknown", call.name),
-                call: Some(call),
+                call: None,
                 effect: Some(effect),
                 elicitation: None,
                 carry: None,
                 outcome_unknown: Some(OutcomeUnknown { key }),
             };
-            let mut next = state;
-            next.requests.push(request);
-            return flush_results(next);
+            return ask(state, call, request);
         }
         ToolOutcome::Settled(settled) => settled,
         ToolOutcome::Invalid { issues, .. } => {

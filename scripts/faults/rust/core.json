@@ -419,8 +419,8 @@
     "id": "approval-request-without-effect",
     "translates": "approval-request-without-effect",
     "file": "rust/core/src/domain/transition.rs",
-    "find": "call: Some(call),\n                effect: Some(effect),\n                elicitation,",
-    "replace": "call: Some(call),\n                effect: Some(effect).filter(|_| false),\n                elicitation,",
+    "find": "call: None,\n                effect: Some(effect),\n                elicitation,",
+    "replace": "call: None,\n                effect: Some(effect).filter(|_| false),\n                elicitation,",
     "guarantee": "An ApprovalRequest about a tool call carries the tool effect."
   },
   {

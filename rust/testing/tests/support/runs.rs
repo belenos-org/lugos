@@ -50,6 +50,11 @@ fn media_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/media/runs")
 }
 
+/// The cases of a tool call that runs again, outside the list of `cases` (ADR 0008, section 4).
+fn retries_folder() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/fixtures/retries")
+}
+
 /// Every run case, by folder name.
 pub fn cases() -> Vec<Case> {
     cases_in(&runs_folder())
@@ -58,6 +63,11 @@ pub fn cases() -> Vec<Case> {
 /// The media cases, by folder name.
 pub fn media_cases() -> Vec<Case> {
     cases_in(&media_folder())
+}
+
+/// The cases of a tool call that runs again, by folder name.
+pub fn retry_cases() -> Vec<Case> {
+    cases_in(&retries_folder())
 }
 
 /// Every case of `folder`, by folder name.
