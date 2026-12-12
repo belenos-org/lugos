@@ -329,7 +329,9 @@ const TARGETS = {
  * 0027 §8 (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved");
  * Rust testing 3,740, raised from 3,720 for `lugos-9tm.18` (ADR 0026 §11, amendment of 11 Dec;
  * decisions, 11 Dec, "Maintainer: lugos-9tm.12 version window and lugos-9tm.18 Rust testing
- * tripwire").
+ * tripwire"); Rust core 4,230, raised from 4,180 to its target for `lugos-hkn` and `lugos-8d1` (ADR
+ * 0027 §8, amendment of 12 Dec; decisions, 12 Dec, "Maintainer: reference window for lugos-hkn and
+ * lugos-8d1, Rust core tripwire").
  */
 const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, number>>>> = {
   python: {
@@ -351,7 +353,7 @@ const TRIPWIRES: Readonly<Record<'python' | 'rust', Readonly<Record<string, numb
     a2a: 750,
   },
   rust: {
-    core: 4180,
+    core: 4230,
     testing: 3740,
     'provider-http': 2650,
     tools: 820,
@@ -1243,7 +1245,7 @@ describe('M21 evidence', () => {
     ])
   })
 
-  it('FR-PMD16: given the tree at each M21 commit, when the size report measures it, then Python core stays within 3,550, Rust core within 4,180, Rust context within 460, every other port package within its tripwire and every TypeScript package within its target, and the targets and tripwires equal ADR 0026 §11’s', async () => {
+  it('FR-PMD16: given the tree at each M21 commit, when the size report measures it, then Python core stays within 3,550, Rust core within 4,230, Rust context within 460, every other port package within its tripwire and every TypeScript package within its target, and the targets and tripwires equal ADR 0026 §11’s', async () => {
     // Both languages allow a later milestone's keys: Rust M22's mcp and a2a, Python M23's fastapi
     // (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
     expect(SIZE_TARGETS_PY).toMatchObject(TARGETS.python)
@@ -1259,7 +1261,7 @@ describe('M21 evidence', () => {
     }
     // The waves 1 and 2 keep their tripwires in the doc comments, which state the new ones.
     const source = read('scripts/lib/size-languages.ts')
-    for (const text of ['core 3,550', 'core 4,180', 'context 460']) expect(source).toContain(text)
+    for (const text of ['core 3,550', 'core 4,230', 'context 460']) expect(source).toContain(text)
     const ports = [
       ...(await measurePython(REPOSITORY, SIZE_TARGETS_PY)),
       ...(await measureRust(REPOSITORY, SIZE_TARGETS_RS)),
@@ -1268,7 +1270,7 @@ describe('M21 evidence', () => {
     expect(sizeProblems(ports, typescript)).toEqual([])
 
     // Planted: Python core past 3,550, Rust context past 460, a crate with no tripwire, a
-    // TypeScript package above its target; Rust core at 4,180 passes; lugos-mcp past the 1,450 of
+    // TypeScript package above its target; Rust core at 4,230 passes; lugos-mcp past the 1,450 of
     // SIZE_TRIPWIRES_RS and lugos-fastapi past the 200 of SIZE_TRIPWIRES_PY fail (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
     const port = (language: 'python' | 'rust', directory: string, lines: number): LanguageSize => ({
       language,
@@ -1281,7 +1283,7 @@ describe('M21 evidence', () => {
       sizeProblems(
         [
           port('python', 'core', 3551),
-          port('rust', 'core', 4180),
+          port('rust', 'core', 4230),
           port('rust', 'context', 461),
           port('rust', 'mcp', 1451),
           port('python', 'fastapi', 201),

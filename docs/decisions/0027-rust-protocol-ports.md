@@ -108,6 +108,8 @@ Non-test lines on 2026-12-11. The Rust-to-Python ratio of the ported packages ru
 | `lugos-a2a` | 455 | 541 to 824 | the URL reader (about 100) and the origin's serialisation (about 50), where Python uses `urllib.parse` | about 830, at most 1,070 | 1,250 / 1,100 |
 | `lugos-core` (Q2 as proposed) | — | — | the moved transport, about 30 with its imports | about 4,128 | 4,230 / 4,180 (raised by the moved lines, recommended; FR-PMD16's exemption, §7 entry 5), or unchanged 4,200 / 4,150 |
 
+*Amendment of 2026-12-12 (decisions, 12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"):* the Rust core's tripwire is raised from 4,180 to 4,230, its target, which does not change, for the fixes of `lugos-hkn` and `lugos-8d1`. `m21-evidence.test.ts` enforces it.
+
 The estimates for the copied URL reader are counted from `content.rs:66-196` (about 130 lines with `url_rule`, which `a2a` and `mcp` replace with their own entry points), an inference until T4 measures it. T4 and T5 re-derive their estimate from a measured draft of the wire layer before writing the rest, and stop at the tripwire (ADR 0009). The task that moves the transport (T3) measures the core first and stops if it would pass the core tripwire Q4 sets.
 
 ### 9. Oracles and shared fixtures

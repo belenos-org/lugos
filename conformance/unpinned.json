@@ -224,6 +224,13 @@
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
+    ],
+    "scripts/test/m21-evidence.test.ts": [
+      {
+        "task": "lugos-hkn",
+        "date": "12 Dec",
+        "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      }
     ]
   }
 }

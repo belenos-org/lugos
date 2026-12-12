@@ -58,7 +58,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * the AG-UI handler with the router without Elysia (12 Dec, "Maintainer: lugos-38i, the three
  * service proposals and their reference window", `lugos-966`, `lugos-e8m`), and the planted test of
  * the crate names `check-deps` reads (12 Dec, "Maintainer: M23 Q7's exception replaced by a detector",
- * `lugos-126`).
+ * `lugos-126`), and the edited input and the possible earlier effect that a question about a tool
+ * call lost, with the gates that hold the core's hash, its line count and the Rust core's tripwire
+ * (12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -107,7 +109,8 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/testing/src/index.ts': 'Maintainer: lugos-9tm reference window',
   'packages/testing/test/usage/keep-credentials-out-of-cassette-urls.test.ts':
     'Maintainer: lugos-9tm reference window',
-  'scripts/test/m21-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
+  'scripts/test/m21-evidence.test.ts':
+    'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
   'scripts/test/m22-evidence.test.ts': 'Maintainer: lugos-9tm reference window',
   'packages/otel/src/domain/metrics.ts': 'Maintainer: lugos-9tm reference window',
   'packages/otel/src/domain/spans.ts': 'Maintainer: lugos-9tm reference window',
