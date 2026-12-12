@@ -385,6 +385,74 @@ It also found that only one case of the shipped contract catches a `replace` tha
 | ~~Q8~~ | ~~JSON by default, with a folder the application names?~~ | **Answered on 2026-12-12:** JSON by default, following the freedesktop specification |
 | ~~Q9~~ | ~~The package now holds more than SQL: `@lugos/stores` instead of `@lugos/sql`?~~ | **Answered on 2026-12-12: yes.** `lugos-stores` in Python and Rust. No name is reserved yet |
 
+## 13. Prototype of `authorize` (2026-12-12, M24 T0)
+
+**Answer.** Yes: `authorize` can be called before each start that an approval allows, with every result of the table of section 5, the last one included. When the function fails, the run is saved as interrupted with the same request, and the stored approval serves the next resume, with or without `runs`. This needs no new status, stop reason, save point or port method. It does need optional fields in the saved data, and more core lines than the target allows: see "For the maintainer" below.
+
+**Method.** The expected results were written before the patch. The core and `@lugos/hitl` were then changed in a throwaway copy, with a fake model, a JSON store on disk and one process per step. The oracle is the log of the fake outside service. Nothing of this code is kept in the tree.
+
+| Case | Expected | Observed |
+|---|---|---|
+| Effect done, process killed, right withdrawn, run recovered | The human is asked, with no check. Approved retry refused: `tool_outcome_unknown`. One effect | As expected |
+| Same, `idempotent` tool | Checked at recovery, refused: `tool_outcome_unknown`. One effect | As expected |
+| Allowed | One check, after the claim and before the save of the begin; before the execution for a `read` tool or a run without `durable` | As expected |
+| Refused, never started | Denial; the approval stays approved; a `decision` event | As expected |
+| The journal holds an outcome | Used, with no check | As expected |
+| Outcome unknown, no approved retry | Question, with no check | As expected, killed at three moments |
+| Approved elicitation, asked before the start | Allowed: the tool gets the answer. Refused: denial | As expected |
+| Approved elicitation that the tool returned while running | Allowed: answer and `carry`. Refused: `tool_outcome_unknown`, because the call had begun (section 5 did not say) | As expected |
+| Interrupt of `beforeModel` | No check | As expected |
+| `validUntil` has passed | New request, which keeps the possible earlier effect, the edited input, the form and the `carry`. An answer already past is refused | As expected |
+| The function fails | Same request, rest of the batch settled, lease released, no new answer needed. Then allowed: one effect. Then refused: the result of the rows above | As expected, also after three failures, on an approved retry, an idempotent tool, an edited input and a returned form |
+| Same, desk without `runs` | `record` gives up the claim; what the rest of the batch did is not repeated | As expected |
+
+Also observed:
+
+- The resumed run was killed with `SIGKILL` at each of its boundaries in turn, 184 kills, with the right then allowed, refused, or the service down first. Every run ended, no effect was doubled, and the model never read "denied" about an effect that had happened.
+- Twenty times, two processes resumed a held run together: one winner each time. A check longer than the lease loses the run to the next process, before any effect.
+- Five versions broken on purpose were each caught by at least one row.
+- The 309 tests of the core and `@lugos/hitl` pass unchanged with the patch, on Bun and on Node 22, and so do all the other TypeScript package tests on Bun.
+
+### What T4 should build
+
+| Where | Change |
+|---|---|
+| Agent | `authorize(request, { context, signal })` gives `proceed` or `deny` with a reason. Anything else, or a throw, holds the call. The request has the run id, the call, the validated input, the effect, the idempotency key and the approval (request id, approver, authorization) |
+| Shell | Calls it after the validation of the input, when the call has an approval and no saved begin. It reports two new tool outcomes, `refused` and `held`, and decides nothing |
+| State machine, in memory | `granted`: the requests and answers of the resume, for the current batch. It replaces the two maps that `gate` receives today. `refused` gives `tool_outcome_unknown` when the journal has an entry for the call or the request has `outcomeUnknown`, else a denial. `held` puts the same request back |
+| State machine, recovery | An idempotent call that had begun under an approval goes through the shell again, so it is checked. Today it starts directly |
+| State machine, ids | A held request keeps its id. Today `interrupt` gives the ids of a batch out again in call order: with a held request among them, two approvals would be exchanged |
+| Saved state | Optional `held`: how many times the run was held. Without it, the new state can equal the old one, and a desk without `runs` sees nothing to save and keeps its claim for ever |
+| Approval request | Optional `editedInput`, for a request asked again about the same call |
+| Approval answer | Optional `approver`, `authorization`, and `lapsed`, which the desk sets when `validUntil` has passed on its clock. The core then asks again instead of starting |
+| Events | `decision` with the new hook name `authorize`, and an optional `requestId`: `deny` for a refusal, `interrupt` for a held call. The `interrupt` event follows, with the same request |
+| Ports | No new method and no new save point. The approval record and its update gain `approver` and `authorization` |
+
+**Simpler designs looked at.**
+
+- *The desk gives up the claim with `release`, without the `held` field.* Not safe: `release` writes the old state again. When it ran before `record`, the effect of another call of the batch happened twice. `release` stays for a run that did not start.
+- *End the run without a save, and let recovery do the rest.* Not tried: without `runs`, the results of the batch would be lost, with the same double effect.
+- *Support a held call only with `runs`.* This would remove the `held` field, but a run of a desk without `runs` would then stay claimed after an outage.
+
+### For the maintainer
+
+1. **Saved data.** No new state in the sense of A3, but two new optional fields, `held` in the run state and `editedInput` in the request. An older process ignores both, and starts an approved call without the check.
+2. **Size.** The patch takes the core from 2,390 to 2,533 lines, for a target of 2,420 and a gate at 2,400. T4 needs a new target, decided before it starts. The patch adds 143 lines without `parties`.
+3. **Rust.** `ApprovalRequest` and the fields of the `Decision` event are missing from the list of breaking changes of section 5, and must be added to it. In TypeScript the changes are additive; a new hook name is a new union member, which is a minor change.
+
+### Found on the way, true today without the patch
+
+- **An edited input is lost after a crash.** A human approves a call with an edited input, the process dies after the begin, and the human approves the retry: the tool runs with the model's input, under the same key. [ADR 0008](0008-durable-runs.md) §4 says that the retry has the same input. `editedInput` corrects it. It deserves its own fix and test, without waiting for T4.
+- **A question can hide an earlier effect.** When an approved retry returns a form and the human declines it, the model reads "denied", although the first attempt may have run.
+
+### Limits
+
+- `authorize` needs its own time limit: the lease is not renewed while it waits. If the run's signal fires during the wait, the run ends as aborted, for good.
+- While the service is down, `resumeOptions` answers "ready" each time: the application must wait between two attempts.
+- A held run reads as `interrupted`, so as `input_required` for MCP and A2A, although no human is expected. T4 must settle this.
+
+**Not tested:** `parties`, which the prototype does not carry; the web plugins and the audit with a held run; SQLite, PostgreSQL and the managed stores; Python and Rust; a power cut; the recovery of a run by an older version.
+
 ## Independent review, 2026-12-12
 
 A reviewer who did not write this ADR reopened the sources and replayed the measurements on a separate copy: contracts, 220 crashes and 40 races for SQLite and PostgreSQL, 60 histories for each of the six stores, and two of the five projects of section 2. The numbers reproduced and the quotations were exact. The verdict was *revise*.
