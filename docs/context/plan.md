@@ -2622,6 +2622,130 @@ Test first, each criterion red on its assertion before its code (FR-PLG14). T2 s
 - **T8** exit evidence, then the pin move as data (after T7).
 - **T9** independent judgment (after T8), then the maintainer's acceptance.
 
+## M24 — specification
+
+**Status:** proposed (2026-12-12, by the agent). The maintainer approves it; no product code before. Two questions at the end.
+
+**Implementations:** typescript, python, rust
+
+### Context
+
+A run that waits for a human, or that a crash stops, resumes only if its record outlives the process. lugos ships memory stores only, so each application writes its own, and [ADR 0030](../decisions/0030-persistent-stores.md) §3 measured that a careful author gets it wrong. The ADR is accepted (Q1 to Q9); where its sections differ, §12 prevails.
+
+### Goals
+
+- **G1.** `@lugos/stores`, without dependency: one set of rules over a small port, `RecordStorage`, with three storages (JSON files, SQLite, PostgreSQL). An application can bring its own.
+- **G2.** A default that needs no decision: `openStores({ app })` writes JSON in the freedesktop state folder.
+- **G3.** A contract that refuses a broken storage, run by several processes, usable by any author.
+- **G4.** A run and an approval say for which agent, for which user and by whom, as references; rights are asked again before an approved call starts.
+- **G5.** The same in Python and Rust, on the same recorded cases.
+
+### Non-goals
+
+- **NG1.** Opening a database connection, a client, an ORM, a server, a dashboard.
+- **NG2.** Plans (M25), cancelling a run held by another process, searching the content of runs.
+- **NG3.** A network folder or several machines on JSON or SQLite.
+- **NG4.** Resistance to an administrator of the storage; a retention period chosen by lugos.
+- **NG5.** Publication, or reserving a name.
+
+### Stories
+
+- **S1.** As a developer, I add one line and my runs and approvals survive a restart.
+- **S2.** As an operator of several instances, I put them on one PostgreSQL and any instance resumes the work of another.
+- **S3.** As an application author with another database, I write one small adapter and a contract tells me if it is right.
+- **S4.** As a person answerable for an agent, I can tell who asked, which agent acted and who approved, and a right withdrawn during the wait stops the call.
+- **S5.** As an operator, I can purge, encrypt, separate tenants and upgrade without losing a pending approval.
+- **S6.** As the maintainer, I see red evidence for every criterion, and no new dependency.
+
+### The port
+
+```ts
+interface RecordStorage {
+  read(kind, id): Promise<{ revision, body } | undefined>
+  replace(kind, id, revision, body, index): Promise<boolean>  // revision 0: must not exist. false: the record moved
+  find(kind, { status?, group?, tenant? }): Promise<body[]>   // ordered by creation, then id
+  delete(kind, id, revision): Promise<boolean>                // leaves a mark without content
+}
+```
+
+A storage knows no rule of lugos. `replace` is atomic, and `true` means that the change is durable. A failure whose result is unknown **throws**; it never returns `false`.
+
+### Criteria
+
+| ID | Story | Given | When | Then | Task |
+|---|---|---|---|---|---|
+| FR-STO0 | S6 | The tree at each M24 commit | The gates run | `@lugos/stores` has no dependency outside lugos; the core gains none; test clients are those of ADR 0030 Q7 and appear in no published manifest | T1 |
+| FR-STO1 | S3 | Storages broken on purpose: look-then-write, revision ignored, index not updated, order lost, read before the latest change, accepted change reported as refused, purged record that comes back | The `RecordStorage` contract runs, with several processes | Each is refused and the broken rule is named; the memory storage passes | T1 |
+| FR-STO2 | S1, S2 | Each shipped storage | The contracts of `RunStore` and `ApprovalStore` run over it | All cases pass, unchanged | T2, T3 |
+| FR-STO3 | S1, S2 | A run with an approval and an outside effect, processes killed at random moments | 220 kills for each storage | No effect doubled, no approval lost, no record unreadable | T2, T3 |
+| FR-STO4 | S2 | Eight processes resume one run, 100 times; six processes answer one request, 40 times | For each storage | One winner and one answer kept, each time | T2, T3 |
+| FR-STO5 | S2 | 120 random histories for each storage, with releases, states and answers | Porcupine checks them | All linearizable; the broken storages of FR-STO1 that race are refused | T2, T3 |
+| FR-STO6 | S1 | `XDG_STATE_HOME` set, unset, empty, relative; no home directory; an `app` that is empty, `.`, `..` or holds a separator | `openStores({ app })` | The folder of ADR 0030 §12, mode 0700, files 0600; the last two groups fail before any write, and the message asks for a folder or a name | T2 |
+| FR-STO7 | S1 | An application that imports the package, or builds an agent without a store | It runs | No file is created and no variable is read | T2 |
+| FR-STO8 | S1 | Ids that are empty, malformed, differ only by case, or have 1,000 bytes | They are stored in JSON | The first two are refused; the others stay distinct and readable | T2 |
+| FR-STO9 | S1 | A file system that refuses hard links; a process killed between each step of a save; a truncated file | The store opens, reads and writes | Refused at opening; the latest complete revision is read; leftovers are removed by a later save; a truncated *latest* revision is an error, never an older state in silence | T2 |
+| FR-STO10 | S1, S2 | A writer paused after its change, while others add more revisions than are kept; a connection lost after the commit | The writer continues | Its change is recognised, or the call throws; it is never reported refused and an older state never replaces a newer one | T2, T3 |
+| FR-STO11 | S1 | SQLite inside an open transaction; a long read during a save; WAL on an affected version | The store writes | Refused before any change; waits up to the busy timeout, then throws; refused at opening, and the message names the fixed versions | T3 |
+| FR-STO12 | S2 | PostgreSQL through a pooler in transaction mode; a stricter isolation level | The store writes | Works; refused or correct, never a false answer | T3 |
+| FR-STO13 | S5 | Two tenants using the same ids; `prune`, `delete` and `forget`; a late save after a purge | Managed stores run their contracts | No record crosses tenants; purged content is absent from files and rows; the late save is refused | T2, T3 |
+| FR-STO14 | S5 | The encryption wrappers over each storage, a planted text in the state, the input and the answer | The files and rows are read raw | The text is absent; ids, status and dates are readable, as documented | T2, T3 |
+| FR-STO15 | S5 | Records written by the former version; a process of the former version beside a new one; a schema newer than the code | `migrate`, then both run | Pending approvals resume; an unknown field survives a rewrite; the too old or too new one refuses to write | T2, T3 |
+| FR-STO16 | S4 | A run with `parties`, an answer with `approver` and `authorization` | It is stored, reloaded, resumed and audited | All three arrive in the tool as `ctx.approval` and in the audit; a value shaped like a signed token is refused | T4 |
+| FR-STO17 | S4 | Each row of the table of ADR 0030 §5 | The approved run resumes with `authorize` | The result of the row. First: effect done, process killed, right withdrawn: the human is asked and the model never reads "denied" | T4 |
+| FR-STO18 | S2, S6 | Records written by each language | The two others read and resume them, for each storage | Same records, same decisions, same effects | T5, T6 |
+| FR-STO19 | S1, S3 | The public items, the README and the guides | The usage, API, README, coverage and size gates | Each item has a usage test; the README runs offline; target of 700 lines in TypeScript | T2 to T7 |
+| FR-STO20 | S6 | `docs/context/usage/m24-red-evidence.md` | `m24-evidence.test.ts` | One row per criterion, naming a test seen red on its assertion before its code | T1, T8 |
+
+The counts of FR-STO3 to FR-STO5 are the exit campaign. The local gate runs a short version of each (seeds fixed, under one minute for each storage).
+
+### Decisions this specification takes
+
+| Point left open by ADR 0030 | Decision |
+|---|---|
+| Change reported as refused | Each record keeps the ids of its last 16 changes. Before answering *conflict*, the rules look for their own. If they cannot tell, they throw `StoreUnknownOutcome`, and the run is recovered as after a crash |
+| Revisions kept in JSON | 8, a constant. At most eight copies of a record on disk, so the guide gives the space needed |
+| Attempts on a busy record | 50, with a growing random wait, then `StoreBusy`. No endless loop |
+| Temporary files | Written in the record's folder under a name that no read accepts; a save removes those older than one hour |
+| Visibility before the flush | A revision is read only once its file is flushed. The folder is flushed before `true` is returned |
+| Purge | The mark keeps the id, the date and no content; `prune` removes marks older than a date the application gives, longer than its longest lease |
+| SQLite journal mode | The application's. lugos never changes it, sets `busy_timeout` when it is 0, and requires `synchronous=FULL` |
+| Schema | One table and its indexes, created by `migrate()`, which the application calls. JSON has a format number in each file |
+
+### Non-functional requirements
+
+- **NFR-STO1.** No network in the gates but a PostgreSQL container on a private network without outside access.
+- **NFR-STO2.** One save of 20 KB takes at most 10 ms at p99 and one of 1 MB at most 50 ms, on the reference machine, for each storage. The prototype took 3.4 and 10.1 ms at worst.
+- **NFR-STO3.** 1,000 saves of a 1 MB state: the space used on disk is reported for each storage, and the guide says how to recover it.
+- **NFR-STO4.** Contracts pass on Node 22, 24 and 26 and on Bun. Windows and macOS are tried if a machine is available; otherwise the README says that they are not tested.
+
+### Test approach
+
+Test first. T1 starts with the contract and the storages broken on purpose, so that each detector is seen to detect. The thinnest path of S1 is one approval that survives a kill on JSON. The oracles are the outside service's own log, Porcupine and the raw files, never the store under test. A killed process is not a power cut: the README says so.
+
+### Assumptions
+
+- **A1.** The managed types of `@lugos/governance` can be implemented with a type-only import, or move to the core without a break. T1 checks it; otherwise it proposes an amendment.
+- **A2.** One SQL text serves SQLite and PostgreSQL, as in the prototype, once tenants and labels are added.
+- **A3.** `authorize` can save the run as interrupted with the same request when the rights service is down. It was never prototyped: T4 starts with it and returns to the maintainer if it needs another state.
+
+### Tasks
+
+- **T1** contract of `RecordStorage`, broken storages, evidence and graph gates.
+- **T2** rules, JSON storage, `openStores`, managed stores (after T1). **S1 is usable here.**
+- **T3** SQLite and PostgreSQL storages, `migrate`, the container in the gate (after T2).
+- **T4** parties, approver, `authorize`, `ctx.approval` (after T1). The READMEs say at once that `beforeTool` is not asked again at resume.
+- **T5** Python, **T6** Rust: T1 to T4, with the recorded cases; in Rust, SQL goes through the caller's trait (after T3 and T4).
+- **T7** guides: one machine, several machines, gateway, backup and restore; offline example; glossary (after T3 and T4).
+- **T8** exit evidence and campaign (after T5 to T7).
+- **T9** independent judgment, then the maintainer's acceptance.
+
+### Questions for the maintainer
+
+| # | Question | Recommendation |
+|---|---|---|
+| M24-Q1 | Do conversations enter the same store? lugos has a third port, `ConversationStore`, also in memory only. With `openStores`, a user would expect the history to stay too | Yes, one record per exchange, inside T2 and T3, with its shipped contract. It was not in ADR 0030 and was not measured |
+| M24-Q2 | This specification | Approve |
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
