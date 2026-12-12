@@ -679,11 +679,20 @@ function decide(
     }
     case 'beforeTool': {
       const { index, call } = consult
-      if (decision.kind === 'proceed') return gate({ ...state, cleared: [...state.cleared, index] })
-      if (decision.kind === 'deny' || decision.kind === 'guide') {
-        return gate(withResult(state, index, decidedResult(call, decision)))
+      // A recovery asks the hook again: its answer changes no saved outcome, and what it refuses
+      // of a begun call may have run (ADR 0008, section 5).
+      const entry = entryOf(state, index)
+      if (decision.kind === 'proceed' || entry?.outcome) {
+        return gate({ ...state, cleared: [...state.cleared, index] })
       }
-      const request = { requestId, reason: decision.reason, call, ...(effect && { effect }) }
+      if (decision.kind === 'deny' || decision.kind === 'guide') {
+        const text = decision.kind === 'deny' ? decision.reason : decision.feedback
+        const unknown = entry && errorResult(call, 'tool_outcome_unknown', text)
+        return gate(withResult(state, index, unknown ?? decidedResult(call, decision)))
+      }
+      const unknown = entry && { outcomeUnknown: { key: entry.key } }
+      const { reason } = decision
+      const request = { requestId, reason, call, ...(effect && { effect }), ...unknown }
       return gate({ ...state, requests: [...state.requests, request] })
     }
     case 'afterTool': {
@@ -778,7 +787,7 @@ function gate(
   const journaled: [number, ToolOutcome][] = []
   for (const [index, call] of state.batch.entries()) {
     if (!state.cleared.includes(index)) continue
-    const entry = state.journal.find(({ key }) => key === keyOf(state, index))
+    const entry = entryOf(state, index)
     if (entry?.outcome) {
       journaled.push([index, entry.outcome])
       continue
@@ -805,6 +814,11 @@ function gate(
 /** The idempotency key of a tool call of the current batch. */
 function keyOf(state: RunState, index: number): string {
   return `${state.runId}:${state.step}:${index}`
+}
+
+/** What the journal held of a tool call of the current batch when this execution started. */
+function entryOf(state: RunState, index: number): JournalEntry | undefined {
+  return state.journal.find(({ key }) => key === keyOf(state, index))
 }
 
 /** A tool call of the batch as the shell runs it. */
@@ -838,7 +852,7 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
   const { callId, name } = call
   const editedInput = Object.hasOwn(state.edits, callId) ? state.edits[callId] : undefined
   const key = keyOf(state, index)
-  const entry = state.journal.find((each) => each.key === key)
+  const entry = entryOf(state, index)
   // A question about the call shows the input it runs with.
   const shown = editedInput === undefined ? call : { ...call, input: JSON.stringify(editedInput) }
   if (outcome.type === 'approval') {

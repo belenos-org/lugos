@@ -60,7 +60,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * the crate names `check-deps` reads (12 Dec, "Maintainer: M23 Q7's exception replaced by a detector",
  * `lugos-126`), and the edited input and the possible earlier effect that a question about a tool
  * call lost, with the gates that hold the core's hash, its line count and the Rust core's tripwire
- * (12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire").
+ * (12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"), and
+ * what a `beforeTool` hook decides at recovery (12 Dec, "Maintainer: lugos-hlq, beforeTool after a
+ * crash").
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -168,13 +170,23 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
   'packages/hitl/test/acceptance/retried-calls.test.ts':
     'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
+  'packages/hitl/test/acceptance/before-tool-after-crash.test.ts':
+    'Maintainer: lugos-hlq, beforeTool after a crash',
   'scripts/test/deps-rust-functions.test.ts':
     "Maintainer: M23 Q7's exception replaced by a detector",
 }
 
+/**
+ * The files of `OUTSIDE_MILESTONES` that a second maintainer's row opened again before the pin
+ * moved: what a `beforeTool` hook decides at recovery (12 Dec, `lugos-hlq`).
+ */
+const OPENED_AGAIN: Readonly<Record<string, string>> = {
+  'packages/core/src/domain/transition.ts': 'Maintainer: lugos-hlq, beforeTool after a crash',
+  'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-hlq, beforeTool after a crash',
+}
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */
 export const isAllowedOutside = (id: string, change: WindowChange): boolean =>
-  OUTSIDE_MILESTONES[id] === change.decision
+  OUTSIDE_MILESTONES[id] === change.decision || OPENED_AGAIN[id] === change.decision
 
 const readJson = (root: Root, id: string): unknown =>
   JSON.parse(readFileSync(referenceFile(root, id), 'utf8'))

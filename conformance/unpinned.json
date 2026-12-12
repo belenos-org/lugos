@@ -177,6 +177,11 @@
         "task": "lugos-8d1",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      },
+      {
+        "task": "lugos-hlq",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-hlq, beforeTool after a crash"
       }
     ],
     "scripts/test/m16-recipes.test.ts": [
@@ -252,6 +257,18 @@
         "task": "lugos-8d1",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      },
+      {
+        "task": "lugos-hlq",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-hlq, beforeTool after a crash"
+      }
+    ],
+    "packages/hitl/test/acceptance/before-tool-after-crash.test.ts": [
+      {
+        "task": "lugos-hlq",
+        "date": "12 Dec",
+        "decision": "Maintainer: lugos-hlq, beforeTool after a crash"
       }
     ],
     "packages/hitl/test/acceptance/retried-calls.test.ts": [
