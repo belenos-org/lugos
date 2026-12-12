@@ -82,6 +82,8 @@ const EDITED_CRASH =
   'given a call approved with an edited input, when the process dies after the begin, once then twice, and each question about its unknown outcome is approved, then every question shows the edited input and the call runs with it, once'
 const DECLINED_FORM =
   'given a call that may have run and runs again, after an approved question or because it is idempotent, when it returns a form and the human declines it, then the model reads tool_outcome_unknown'
+const CRASHED_TWICE =
+  'given an idempotent call whose form was answered, when its rerun dies, then its recovery, and the next attempt returns a form that the human declines, then the model reads tool_outcome_unknown'
 
 /** The retry cases, by folder name. */
 export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
@@ -103,6 +105,17 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       { calls: {} },
       { calls: FORM, answers: [EDITED, FILLED, DECLINED] },
     ),
+  },
+  // The rerun that followed an answered form died: its recovery keeps the attempt in the begin it
+  // saves (`final-record.json`), so that a second death does not hide the possible effect.
+  'idempotent-form-answered': {
+    title: CRASHED_TWICE,
+    setup: setup(
+      publish({ idempotent: true }),
+      { calls: FORM },
+      { calls: FORM, answers: [FILLED, DECLINED] },
+    ),
+    diedResuming: true,
   },
   // The recovery of an idempotent call returns a form: declining it leaves the outcome unknown.
   'idempotent-form-declined': {
@@ -131,7 +144,11 @@ async function afterBegin(record: RunRecord): Promise<RunRecord> {
   const lease = { owner: 'killed-process', expiresAt: 160_000 }
   const acquired = await store.acquire(record.runId, record.version, lease, 100_000)
   if (acquired.kind !== 'ok') throw new Error(`retries: ${acquired.kind} on ${record.runId}`)
-  const entry = { key: `${record.runId}:1:0` }
+  const [request] = record.state.approvals
+  const entry = {
+    key: `${record.runId}:1:0`,
+    ...(request?.elicitation && { attempt: request.requestId }),
+  }
   const held = { owner: lease.owner, version: acquired.record.version }
   await store.write(record.runId, held, { entry, expiresAt: 160_001 })
   const left = await store.load(record.runId)

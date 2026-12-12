@@ -26,8 +26,10 @@ async function resumed(name: string) {
   expect(`${lines.join('\n')}\n`, name).toBe(read('expected.jsonl'))
   expect(readFileSync(join(root, 'typescript', setup.source), 'utf8')).toContain(setup.title)
   const events: AgentEvent[] = lines.slice(0, -1).map((line) => JSON.parse(line))
+  const final: RunRecord = JSON.parse(read('final-record.json'))
   return {
     journal: record.journal,
+    ...(name === 'idempotent-form-answered' && { last: final.journal }),
     questions: events.flatMap((event) =>
       event.type === 'interrupt'
         ? [
@@ -45,7 +47,7 @@ async function resumed(name: string) {
 }
 
 describe('the retry fixtures', () => {
-  it('given the four retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
+  it('given the five retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
     expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
     const begun = [{ key: 'w-1:1:0' }]
     expect(await resumed('edited-after-begin')).toEqual({
@@ -62,6 +64,14 @@ describe('the retry fixtures', () => {
       output: [{ code: 'denied', message: 'declined' }],
     })
     const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
+    const again = [{ key: 'w-1:1:0', attempt: 'w-3' }]
+    expect(await resumed('idempotent-form-answered')).toEqual({
+      journal: again,
+      last: again,
+      questions: [{ input: DRAFT, form: true, unknown: true }],
+      inputs: [{ post: 'draft' }],
+      output: unknown,
+    })
     expect(await resumed('idempotent-form-declined')).toEqual({
       journal: begun,
       questions: [{ input: DRAFT, form: true, unknown: true }],
