@@ -40,7 +40,7 @@ Run `scripts/ci-local.sh all > /tmp/all.log 2>&1; echo $?`: a pipe hides the exi
 | Core coverage of 90 % of lines and 85 % of branches, measured by Vitest on Node | `bun test` does not measure branches |
 | `--network=none` containers and a suite-wide `denyNetwork()` | Tests are deterministic and offline |
 | Actions pinned by SHA, images by digest | The build must be reproducible |
-| Size targets (`lib/size.ts`), reported by `report-size` | A small core and small packages are a promise; a target changes only by ADR |
+| Size targets (`lib/size.ts`), reported by `report-size` | A size nobody chose is a design nobody reviewed: growth is decided in an ADR, where a target changes |
 | API reachability in `check-api`: every type an entry point's exports name is exported by that entry point | A caller must be able to name every type of the public API (ADR 0013, section 1) |
 | Archives checked and smoke-tested installed (`pack`), and a CycloneDX SBOM per package whose closure has only allowed licences: per npm package, per Python wheel (`py-pack`) and per crate (`rs-pack`), each closure checked by `check-licences` | What npm installs is what was tested, on every supported runtime (ADR 0013, sections 5 and 6) |
 | Every export used by a usage test or excluded with a reason, and usage tests importing lugos only through `@lugos/*` entry points (`check-usage`); for Python, every `__all__` name used under `tests/usage/` or excluded in `tests/usage/exclusions.json` (FR-LANG44); in Rust, every name a crate's `lib.rs` re-exports used by a `tests/usage_*.rs` or excluded with a reason in `tests/usage/exclusions.json` | The usage tests document the SDK: a newcomer learns each export from a program that imports it as an application does (M10, FR-USE1 and FR-USE2) |

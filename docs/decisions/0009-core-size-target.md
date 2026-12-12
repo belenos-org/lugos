@@ -2,6 +2,7 @@
 
 - **Status:** Accepted by the maintainer on 2026-12-01 ("oui change la taille AGENTS.md"). Proposed by the agent on 2026-11-30 and reviewed independently (approve with changes, all applied).
 - **Decider:** the maintainer, on the agent's proposal, because AGENTS.md states the core budget and "a small core" is one of lugos's promises.
+- **Amended on 2026-12-12 (maintainer):** "a small core" is no longer one of lugos's promises ([decisions](../context/decisions.md), 12 Dec, "Maintainer: the promise of a small core removed"). The size targets stay as they are, an engineering rule that this ADR and its amendments set: where this ADR calls the size a promise, read a target.
 - **Sources:** [AGENTS.md](../../AGENTS.md) ("The core budget is about 2,000 non-test lines"), [design.md](../context/design.md#package-boundaries-and-dependency-budget), [ADR 0003](0003-code-and-test-architecture.md) (decisions in the pure `transition()`), [ADR 0007](0007-trusted-conversation.md) section 10, [ADR 0008](0008-durable-runs.md) sections 9 and 10, `scripts/lib/size.ts` and `scripts/report-size.ts`, the M5 T2a report and its independent review of 2026-11-30.
 
 ## Context

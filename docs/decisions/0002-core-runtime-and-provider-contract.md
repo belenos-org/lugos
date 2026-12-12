@@ -13,7 +13,7 @@
 
 M1 delivers three packages: `@lugos/core`, `@lugos/testing` and `@lugos/provider-openai-compatible`. The README describes their intent, but several behaviours are unspecified or contradictory. Examples: the number of event types, where the embedding and transcription ports live, what `deny` does in each hook, how a budget is checked before a model call, and the build and API-report tools that ADR 0001 deferred.
 
-This ADR fixes them before any M1 code exists. Each choice is the smallest one that keeps the four promises: free software, no telemetry, no implicit network calls and a small core. Features whose value M1 cannot show are deferred.
+This ADR fixes them before any M1 code exists. Each choice is the smallest one that keeps the four promises: free software, no telemetry, no implicit network calls and ~~a small core~~ (no longer a promise since 2026-12-12, by the maintainer). Features whose value M1 cannot show are deferred.
 
 ## Decisions
 

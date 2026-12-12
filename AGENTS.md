@@ -17,7 +17,7 @@ This file holds what applies everywhere. Rules that concern one folder live in t
 
 ## What lugos promises
 
-lugos is a small TypeScript SDK for AI agents that are predictable, testable and cheap to run. What sets it apart is that it has **no premium tier and no toll**, and it is **vendor-neutral**: every provider, store and service is an adapter that the calling application constructs and passes in. Every change keeps four promises: free software (CeCILL-C), no telemetry, no implicit network call, a small core.
+lugos is a small TypeScript SDK for AI agents that are predictable, testable and cheap to run. What sets it apart is that it has **no premium tier and no toll**, and it is **vendor-neutral**: every provider, store and service is an adapter that the calling application constructs and passes in. Every change keeps three promises: free software (CeCILL-C), no telemetry, no implicit network call.
 
 In practice:
 
