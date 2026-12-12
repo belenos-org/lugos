@@ -13,7 +13,7 @@ import {
   parseDistMetadata,
   readEnvironment,
 } from '../lib/licences-python.ts'
-import { presentWave3, presentWave4 } from '../lib/parity.ts'
+import { presentWave3, presentWave4, presentWave5 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -160,6 +160,21 @@ describe('checkPythonLicences', () => {
   })
 })
 
+/** FastAPI 0.168.0 and its dependencies (ADR 0029, fact 2). */
+const FASTAPI_TREE = [
+  'annotated-doc',
+  'annotated-types',
+  'anyio',
+  'fastapi',
+  'idna',
+  'opentelemetry-api',
+  'pydantic',
+  'pydantic-core',
+  'starlette',
+  'typing-extensions',
+  'typing-inspection',
+]
+
 describe('the repository', () => {
   it('FR-LANG34: given python/uv.lock and both installed environments, when the licence check runs, then the real tree passes', async () => {
     const locked = lockedPythonPackages(readFileSync(join(ROOT, 'python/uv.lock'), 'utf8'))
@@ -167,7 +182,13 @@ describe('the repository', () => {
       await readEnvironment(join(ROOT, 'python/.venv')),
       await readEnvironment(join(ROOT, 'python/.venv-3.14')),
     ]
-    expect(locked.map(({ name }) => name)).toEqual(['coverage', 'ruff', 'uv-build'])
+    // And FastAPI's eleven distributions once lugos-fastapi exists (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+    const wave5 = presentWave5(ROOT, 'python')
+    const registry = [
+      ...['coverage', 'ruff', 'uv-build'],
+      ...(wave5.includes('fastapi') ? FASTAPI_TREE : []),
+    ].sort()
+    expect(locked.map(({ name }) => name)).toEqual(registry)
     // Each environment holds the locked tools and the workspace's own distributions (editable).
     // With each wave-3 package whose directory exists (amended in M18 T1, ADR 0021 §2; decisions, 7 Dec, "Maintainer: M18 approved").
     const workspace = [
@@ -184,10 +205,11 @@ describe('the repository', () => {
       ...presentWave3(ROOT, 'python').map((name) => `lugos-${name}`),
       // With each wave-4 package whose directory exists (amended in M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved").
       ...presentWave4(ROOT).map((name) => `lugos-${name}`),
+      ...wave5.map((name) => `lugos-${name}`),
     ]
     for (const { dists } of environments) {
       expect(dists?.map(({ name }) => normalisePythonName(name)).sort()).toEqual(
-        ['coverage', 'ruff', 'uv-build', ...workspace].sort(),
+        [...registry, ...workspace].sort(),
       )
     }
     expect(checkPythonLicences(locked, environments)).toEqual([])

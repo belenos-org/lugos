@@ -142,14 +142,13 @@ describe('wave 3 in the parity check', () => {
 
     // An out-of-scope row left for a wave-3 package fails; it is planted in the Rust map, whose
     // package rows stay while the Python map holds wave 4 row by row (amended in M19 T1, ADR 0024
-    // §5; decisions, 10 Dec, "Maintainer: M19 approved"), before ag-ui's, since the Rust map holds
-    // mcp row by row (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22
-    // approved").
+    // §5; decisions, 10 Dec, "Maintainer: M19 approved"), before a2ui's, since the Rust map holds
+    // the other packages row by row (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
     const outside = check({
       mapPath: 'conformance/parity/rust.md',
       map: read('conformance/parity/rust.md').replace(
-        '| `packages/ag-ui` |',
-        '| `packages/models` | 0 / 77 | "*": out-of-scope |\n| `packages/ag-ui` |',
+        '| `packages/a2ui` |',
+        '| `packages/models` | 0 / 77 | "*": out-of-scope |\n| `packages/a2ui` |',
       ),
       modules: await readTestModules(ROOT, 'rust'),
     })
@@ -288,11 +287,26 @@ describe('wave 3 in the size report', () => {
     // With the wave-4 tripwires beside them, the maintainer's Q2 of 10 Dec (amended in M19 T1, ADR
     // 0024 §6; decisions, 10 Dec, "Maintainer: M19 approved").
     const wave4 = { a2ui: 600, 'ag-ui': 1700, mcp: 1050, a2a: 750 }
-    expect(SIZE_TRIPWIRES_PY).toEqual({ context: 260, models: 430, governance: 1550, ...wave4 })
+    // And the wave-5 tripwires of both languages, the maintainer's Q3 of 12 Dec (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+    const wave5 = { fastapi: 200 }
+    const rustWave5 = { 'ag-ui': 1900, axum: 280 }
+    expect(SIZE_TRIPWIRES_PY).toEqual({
+      context: 260,
+      models: 430,
+      governance: 1550,
+      ...wave4,
+      ...wave5,
+    })
     // With Rust's wave-4 tripwires beside them, the maintainer's Q4 of 11 Dec (amended in M22 T1,
     // ADR 0027 §8; decisions, 11 Dec, "Maintainer: M22 approved").
     const rustWave4 = { mcp: 1450, a2a: 1100 }
-    expect(SIZE_TRIPWIRES_RS).toEqual({ context: 460, models: 670, governance: 2050, ...rustWave4 })
+    expect(SIZE_TRIPWIRES_RS).toEqual({
+      context: 460,
+      models: 670,
+      governance: 2050,
+      ...rustWave4,
+      ...rustWave5,
+    })
 
     root = mkdtempSync(join(tmpdir(), 'lugos-size-wave3-'))
     // A TypeScript tree the layout accepts: one package and one API snapshot.

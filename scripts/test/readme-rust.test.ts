@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { presentRustWave4, presentWave3, RUST_WAVE_4 } from '../lib/parity.ts'
+import { presentRustWave4, presentWave3, presentWave5, RUST_WAVE_4, WAVE_5 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -28,13 +28,15 @@ const statusLine = (text: string) => /^> \*\*Status:.*$/m.exec(text)?.[0] ?? ''
  * instead, with `cargo add --git https://github.com/belenos-org/lugos lugos-<crate>`, and never
  * tells readers to `cargo add` a name crates.io does not hold for lugos, until its release changes
  * the status line (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+ * So does a wave-5 crate, `ag-ui` or `axum` (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
  */
 function installProblems(crate: string, text: string): string[] {
   const path = `rust/${crate}/README.md`
   const install = text.split('## Install')[1]?.split('\n## ')[0] ?? ''
   const fromCrates = new RegExp(`cargo add (?:--dev )?lugos-${crate}\\b`).test(install)
   const problems: string[] = []
-  if (RUST_WAVE_4.includes(crate) && /not published|not on crates\.io/i.test(statusLine(text))) {
+  const late = [...RUST_WAVE_4, ...WAVE_5.rust]
+  if (late.includes(crate) && /not published|not on crates\.io/i.test(statusLine(text))) {
     const fromGit = new RegExp(
       `cargo add --git https://github\\.com/belenos-org/lugos lugos-${crate}\\b`,
     ).test(install)
@@ -66,6 +68,8 @@ describe('the Rust READMEs', () => {
         ...['core', 'evals', 'hitl', 'otel', 'provider-http', 'rag', 'testing', 'tools'],
         ...presentWave3(ROOT, 'rust'),
         ...presentRustWave4(ROOT),
+        // With each wave-5 crate whose directory exists (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+        ...presentWave5(ROOT, 'rust'),
       ].sort(),
     )
   })
@@ -110,6 +114,9 @@ describe('the Rust READMEs', () => {
     expect(installProblems('mcp', readme('mcp', 'pre-alpha, not published.', git('mcp')))).toEqual(
       [],
     )
+    expect(
+      installProblems('axum', readme('axum', 'pre-alpha, not published.', git('axum'))),
+    ).toEqual([])
     expect(
       installProblems(
         'a2a',

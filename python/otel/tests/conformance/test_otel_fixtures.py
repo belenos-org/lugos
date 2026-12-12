@@ -10,6 +10,7 @@ tracer and meter of `tests/support/recording.py`, and its records compared as ca
 """
 
 import json
+import tomllib
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -37,6 +38,25 @@ def _constant(
     attributes: Mapping[str, str | int | float | bool],
 ) -> Callable[[Mapping[str, object]], Mapping[str, str | int | float | bool]]:
     return lambda _options: attributes
+
+
+def closure(lock: str, name: str) -> set[str]:
+    """Return the packages `name` needs at run time in a uv.lock, itself included."""
+    packages: JsonValue = tomllib.loads(lock)["package"]
+    assert isinstance(packages, list)
+    needs: dict[str, list[str]] = {}
+    for package in map(as_object, packages):
+        listed = package.get("dependencies", [])
+        assert isinstance(listed, list)
+        needs[as_str(package["name"])] = [as_str(as_object(each)["name"]) for each in listed]
+    found: set[str] = set()
+    left = [name]
+    while left:
+        current = left.pop()
+        if current not in found:
+            found.add(current)
+            left += needs[current] if current in needs else []
+    return found
 
 
 class OtelFixturesTest(OfflineAsyncTestCase):
@@ -96,10 +116,14 @@ class OtelFixturesTest(OfflineAsyncTestCase):
                 self.assertEqual(canonical(measurements), fixture["measurements"])
 
     def test_no_opentelemetry_package(self) -> None:
-        """FR-LANG33: given python/uv.lock, when its packages are read, then no OpenTelemetry
-        package is locked: the tracer and meter are the caller's, through structural protocols
+        """FR-LANG33: given python/uv.lock, when the closure of lugos-otel is read, then it holds no
+        OpenTelemetry package: the tracer and meter are the caller's, through structural protocols.
+        FastAPI brings opentelemetry-api to lugos-fastapi alone (ADR 0029, section 9)
         """
         lock = (LOCKS / "uv.lock").read_text("utf-8")
-        locked = [line.split('"')[1] for line in lock.splitlines() if line.startswith("name = ")]
-        self.assertIn("lugos-otel", locked)
-        self.assertEqual([name for name in locked if "opentelemetry" in name], [])
+        self.assertEqual(closure(lock, "lugos-otel"), {"lugos-otel", "lugos-core"})
+        planted = lock.replace(
+            'name = "lugos-core"\nversion',
+            'name = "lugos-core"\ndependencies = [{ name = "opentelemetry-api" }]\nversion',
+        )
+        self.assertIn("opentelemetry-api", closure(planted, "lugos-otel"))

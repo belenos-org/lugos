@@ -98,7 +98,7 @@ const input = (overrides: Partial<ParityInput>): ParityInput => ({
 const check = (overrides: Partial<ParityInput>) => checkParity(input(overrides))
 
 describe('Rust wave 4 in the parity check', () => {
-  it('FR-RPP1: given Rust map rows (an mcp row ported, one pending T4, a divergence naming no row, a ts-only gap in a strict a2a file, an out-of-scope row left for packages/mcp, the out-of-scope rows of a2ui, ag-ui and elysia) and the Python map unchanged, when check-parity runs with M22 proposed, then in exit, then the ported row passes, the pending gap passes until M22 is in exit, the unknown divergence, the strict ts-only gap and the packages/mcp row fail, the three remaining out-of-scope rows pass, and Python’s wave 4 still reads M19’s status', async () => {
+  it('FR-RPP1: given Rust map rows (an mcp row ported, one pending T4, a divergence naming no row, a ts-only gap in a strict a2a file, an out-of-scope row left for packages/mcp, the out-of-scope row of a2ui) and the Python map unchanged, when check-parity runs with M22 proposed, then in exit, then the ported row passes, the pending gap passes until M22 is in exit, the unknown divergence, the strict ts-only gap and the packages/mcp row fail, the remaining out-of-scope row passes, and Python’s wave 4 still reads M19’s status', async () => {
     expect(RUST_WAVE_4).toEqual(['mcp', 'a2a'])
     expect(WAVE_4).toEqual(['a2ui', 'ag-ui', 'elysia', 'mcp', 'a2a'])
     expect(languageWaveOf(ROUNDS, 'rust')).toBe(4)
@@ -112,7 +112,7 @@ describe('Rust wave 4 in the parity check', () => {
     )
 
     // The real maps: in Rust a row per mcp and a2a reference test file and no package row for
-    // them, an out-of-scope row for each other wave-4 package; Python unchanged.
+    // them, an out-of-scope row for a2ui, ag-ui and elysia being M23's (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved"); Python unchanged.
     const real = await runParityCheck(ROOT)
     expect(real.err).toEqual([])
     for (const file of suite.filter((item) =>
@@ -121,7 +121,7 @@ describe('Rust wave 4 in the parity check', () => {
       expect(rowOf(map, file.path), file.path).not.toBe('')
     }
     for (const name of RUST_WAVE_4) expect(rowOf(map, `packages/${name}`), name).toBe('')
-    for (const name of ['a2ui', 'ag-ui', 'elysia']) {
+    for (const name of ['a2ui']) {
       expect(rowOf(map, `packages/${name}`), name).toMatch(/\| 0 \/ \d+ \| "\*": out-of-scope \|$/)
       expect(rowOf(pythonMap, `packages/${name}`), name).toBe('')
     }

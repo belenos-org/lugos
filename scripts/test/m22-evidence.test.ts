@@ -10,7 +10,7 @@
 // checksum) and no other, its only new entries the members `lugos-mcp` and `lugos-a2a`; the fixture
 // `m22-base-33a1867b.json` holds those hashes and packages, captured with `git show`. Once M22 is in
 // exit, Rust's wave 4 is exactly `mcp` and `a2a` in `parity.ts` and every amended gate test, and the
-// Rust map keeps `out-of-scope` rows for `a2ui`, `ag-ui` and `elysia` only; once the pin has moved,
+// Rust map keeps an `out-of-scope` row for `a2ui` only (with `ag-ui` and `elysia` until M23); once the pin has moved,
 // the window holds no M22 entry (a later milestone's under a `Maintainer:` row is accepted, and so
 // is an entry `OUTSIDE_MILESTONES` allows, before or after the move), and
 // every port manifest declares the pin; once M22 is done the pin has moved. FR-RPP3: the
@@ -247,7 +247,7 @@ const same = (a: readonly string[], b: readonly string[]) =>
 /**
  * The problems at exit: Rust's wave 4 not exactly `mcp` and `a2a` in `parity.ts`, in the crates
  * present or in an amended gate test, and a Rust map whose `out-of-scope` rows are not exactly
- * `a2ui`, `ag-ui` and `elysia`.
+ * `a2ui`'s, since M23 ports `ag-ui` and `elysia` (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
  */
 function exitProblems(tree: ExitTree): string[] {
   const problems: string[] = []
@@ -270,7 +270,7 @@ function exitProblems(tree: ExitTree): string[] {
       .read('conformance/parity/rust.md')
       .matchAll(/^\| `packages\/([\w-]+)` \| 0 \/ \d+ \| "\*": out-of-scope \|$/gm),
   ].map((match) => match[1] ?? '')
-  if (!same(outside, ['a2ui', 'ag-ui', 'elysia'])) {
+  if (!same(outside, ['a2ui'])) {
     problems.push(`conformance/parity/rust.md: the out-of-scope rows are ${outside.join(', ')}`)
   }
   return problems
@@ -422,7 +422,7 @@ const hashOf =
     exists(path) ? baseHash(path, readFileSync(join(REPOSITORY, path)), pin) : null
 
 describe('M22 evidence', () => {
-  it('FR-RPP0: given the tree at each M22 commit, conformance/unpinned.json, the decisions rows and rust/Cargo.lock, when m22-evidence runs, then the window holds M22 entries only, each an M22 task under "Maintainer: M22 approved" on one of its eleven files; while M22 is not done no file under typescript/ or python/ differs from M22’s base and the lock holds the base’s 98 registry packages and no other, its only new entries lugos-mcp and lugos-a2a; at exit Rust’s wave 4 is exactly mcp and a2a in every amended gate test and the Rust map keeps out-of-scope rows for a2ui, ag-ui and elysia only; once the pin has moved the window holds no M22 entry and every port manifest declares the pin', async () => {
+  it('FR-RPP0: given the tree at each M22 commit, conformance/unpinned.json, the decisions rows and rust/Cargo.lock, when m22-evidence runs, then the window holds M22 entries only, each an M22 task under "Maintainer: M22 approved" on one of its eleven files; while M22 is not done no file under typescript/ or python/ differs from M22’s base and the lock holds the base’s 98 registry packages and no other, its only new entries lugos-mcp and lugos-a2a; at exit Rust’s wave 4 is exactly mcp and a2a in every amended gate test and the Rust map keeps an out-of-scope row for a2ui only; once the pin has moved the window holds no M22 entry and every port manifest declares the pin', async () => {
     expect(base.commit).toBe('33a1867b')
     expect(base.registry.length).toBe(98)
     expect(base.members.length).toBe(11)
@@ -558,7 +558,13 @@ describe('M22 evidence', () => {
 
     // Planted locks: the two new members pass; an extra registry package, a registry package at
     // another version and a third new member fail, each named.
-    const lock = read('rust/Cargo.lock')
+    // The base's lock as data, since M23 adds axum's crates and two members to the real one
+    // (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+    const entry = (line: string) => {
+      const [name = '', version = '', checksum = ''] = line.split(' ')
+      return `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "${checksum}"\n\n`
+    }
+    const lock = `version = 4\n\n${base.registry.map(entry).join('')}`
     const member = (name: string) => `[[package]]\nname = "${name}"\nversion = "0.1.1"\n\n`
     const withMembers = `${lock}\n${member('lugos-mcp')}${member('lugos-a2a')}`
     expect(lockProblems(withMembers, base)).toEqual([])
@@ -602,7 +608,7 @@ describe('M22 evidence', () => {
         'presentRustWave4 gives mcp',
         'scripts/test/sbom-ports.test.ts: no Rust wave-4 literal',
         'scripts/test/size-rust.test.ts: the Rust wave-4 literal holds mcp',
-        'conformance/parity/rust.md: the out-of-scope rows are a2ui, ag-ui, elysia, mcp',
+        'conformance/parity/rust.md: the out-of-scope rows are a2ui, mcp',
       ],
     )
 

@@ -226,6 +226,11 @@ install() {
   run "$UV_OPTIONS" "$UV311_IMAGE" uv sync --locked --project python --python 3.11
   run "$UV_OPTIONS -e UV_PROJECT_ENVIRONMENT=/app/python/.venv-3.14" "$UV314_IMAGE" \
     uv sync --locked --project python --python 3.14
+  # The third-party distributions again, into a thrown-away environment: py-pack installs them
+  # offline from the uv cache this fills (ADR 0029, section 9).
+  for image in "$UV311_IMAGE" "$UV314_IMAGE"; do
+    run "$UV_OPTIONS" "$image" sh -c 'uv venv -q --python python3 /tmp/venv && scripts/py-requirements.sh /tmp/venv'
+  done
   "$CONTAINER" build -q -t "$RUST_MSRV" --build-arg BASE="$RUST_MSRV_IMAGE" --build-arg TOOLCHAIN=1.85.1 \
     -f "$ROOT/scripts/containers/rust.Containerfile" "$ROOT/scripts/containers" 9>&-
   "$CONTAINER" build -q -t "$RUST_STABLE" --build-arg BASE="$RUST_STABLE_IMAGE" --build-arg TOOLCHAIN=1.100.1 \

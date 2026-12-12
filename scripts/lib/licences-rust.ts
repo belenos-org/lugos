@@ -43,6 +43,8 @@ export const DENIED_CRATES: readonly string[] = [
  * "Maintainer: ADR 0022 approved"). For the same feature, `aws-lc-rs` and its tree (`aws-lc-sys`,
  * `cmake`, `dunce`, `fs_extra`, `jobserver`, `pkg-config`), rustls's provider in place of `ring`, on
  * 2026-12-09 (ADR 0022, Q1 as amended: decisions, 9 Dec, "Maintainer: aws-lc-rs approved").
+ * `axum` 0.8.9 without its default features and its tree, with `tower-service`, for `lugos-axum` only,
+ * on 2026-12-12 (ADR 0029 §3: decisions, 12 Dec, "Maintainer: M23 approved").
  * `ring` stays listed: the lockfile still holds it, as an optional dependency of `rustls-webpki`.
  */
 export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
@@ -142,6 +144,16 @@ export const APPROVED_CRATES: Readonly<Record<string, string | null>> = {
   fs_extra: null,
   jobserver: null,
   'pkg-config': null,
+  axum: '0.8.9',
+  'axum-core': null,
+  'http-body': null,
+  'http-body-util': null,
+  matchit: null,
+  mime: null,
+  sync_wrapper: null,
+  tower: null,
+  'tower-layer': null,
+  'tower-service': null,
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

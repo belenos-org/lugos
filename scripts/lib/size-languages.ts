@@ -25,8 +25,9 @@ export type LanguageSize = {
  * 2026-12-07): context 320, models 500, governance 1,750, with the tripwires context 260, models
  * 430, governance 1,550 (`SIZE_TRIPWIRES_PY`). Wave 4 (ADR 0024 §6, the maintainer's Q2,
  * 2026-12-10): a2ui 700, ag-ui 1,900 (with the router), mcp 1,200, a2a 850, with the tripwires
- * a2ui 600, ag-ui 1,700, mcp 1,050, a2a 750 (`SIZE_TRIPWIRES_PY`). A target whose package does
- * not exist yet is not read.
+ * a2ui 600, ag-ui 1,700, mcp 1,050, a2a 750 (`SIZE_TRIPWIRES_PY`). Wave 5 (ADR 0029 §8, the
+ * maintainer's Q3, 2026-12-12): fastapi 250, with the tripwire 200 (`SIZE_TRIPWIRES_PY`). A target
+ * whose package does not exist yet is not read.
  */
 export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   core: 3600,
@@ -44,6 +45,7 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
   'ag-ui': 1900,
   mcp: 1200,
   a2a: 850,
+  fastapi: 250,
 }
 
 /**
@@ -56,8 +58,9 @@ export const SIZE_TARGETS_PY: Readonly<Record<string, number>> = {
  * tripwires context 460 (raised from 420 by the maintainer, 2026-12-10, ADR 0026 §11), models 670 (raised from 640 by the
  * maintainer, 2026-12-07, after the M18 judgment's N-1 and N-2), governance 2,050
  * (`SIZE_TRIPWIRES_RS`). Wave 4 (ADR 0027 §8, the maintainer's Q4, 2026-12-11): mcp 1,600, a2a
- * 1,250, with the tripwires mcp 1,450, a2a 1,100 (`SIZE_TRIPWIRES_RS`). A target whose crate does
- * not exist yet is not read.
+ * 1,250, with the tripwires mcp 1,450, a2a 1,100 (`SIZE_TRIPWIRES_RS`). Wave 5 (ADR 0029 §8, the
+ * maintainer's Q3, 2026-12-12): ag-ui 2,100, axum 350, with the tripwires ag-ui 1,900, axum 280
+ * (`SIZE_TRIPWIRES_RS`). A target whose crate does not exist yet is not read.
  */
 export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
   core: 4230,
@@ -73,6 +76,8 @@ export const SIZE_TARGETS_RS: Readonly<Record<string, number>> = {
   governance: 2300,
   mcp: 1600,
   a2a: 1250,
+  'ag-ui': 2100,
+  axum: 350,
 }
 
 /**
@@ -89,6 +94,7 @@ export const SIZE_TRIPWIRES_PY: Readonly<Record<string, number>> = {
   'ag-ui': 1700,
   mcp: 1050,
   a2a: 750,
+  fastapi: 200,
 }
 /**
  * ADR 0021 §9 (FR-PRT3) and ADR 0027 §8 (FR-RPP2): the tripwires of the wave-3 and wave-4 Rust
@@ -101,6 +107,8 @@ export const SIZE_TRIPWIRES_RS: Readonly<Record<string, number>> = {
   governance: 2050,
   mcp: 1450,
   a2a: 1100,
+  'ag-ui': 1900,
+  axum: 280,
 }
 
 /**

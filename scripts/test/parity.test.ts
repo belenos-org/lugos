@@ -310,16 +310,16 @@ describe('check-parity', () => {
   it('reads a package outside M15 as one row with the gap "*": out-of-scope, and every testing row with its wave', async () => {
     // The out-of-scope row is the Rust map's: the Python map holds wave 4 row by row (amended in
     // M19 T1, ADR 0024 §5; decisions, 10 Dec, "Maintainer: M19 approved"), and the Rust map holds
-    // mcp and a2a row by row, so the row is ag-ui's (amended in M22 T1, ADR 0027 §7; decisions, 11
-    // Dec, "Maintainer: M22 approved").
+    // mcp and a2a row by row, so the row is a2ui's, ag-ui's being M23's
+    // (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
     const rust = read('conformance/parity/rust.md')
-    const agUi = rowOf(rust, 'packages/ag-ui')
-    expect(agUi).toMatch(/^\| `packages\/ag-ui` \| 0 \/ \d+ \| "\*": out-of-scope \|$/)
-    const broken = rust.replace(agUi, agUi.replace('out-of-scope', 'pending T11'))
+    const a2ui = rowOf(rust, 'packages/a2ui')
+    expect(a2ui).toMatch(/^\| `packages\/a2ui` \| 0 \/ \d+ \| "\*": out-of-scope \|$/)
+    const broken = rust.replace(a2ui, a2ui.replace('out-of-scope', 'pending T11'))
     const rustModules = await readTestModules(root, 'rust')
     expect(
       check({ mapPath: 'conformance/parity/rust.md', map: broken, base: rustModules }),
-    ).toEqual([expect.stringMatching(/packages\/ag-ui: a package outside M15 has the one gap/)])
+    ).toEqual([expect.stringMatching(/packages\/a2ui: a package outside M15 has the one gap/)])
     const untagged = map.replace(`\`${RUN_STORE_USAGE}\` wave 1`, `\`${RUN_STORE_USAGE}\``)
     expect(check({ map: untagged })).toEqual([
       expect.stringMatching(

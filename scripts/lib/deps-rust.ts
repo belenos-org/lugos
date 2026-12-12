@@ -29,6 +29,8 @@ export type RustRules = {
   lugos: string[]
   test: string[]
   rust: string[]
+  /** `@lugos/*` edges of the Rust crate alone, beside `lugos` (ADR 0029 §4). */
+  rustLugos?: string[]
   /** `src/` folders, inner to outer; without it the layer rules are skipped. */
   layers?: string[]
   /** Layers that stay synchronous and free of ambient time, randomness and I/O. */
@@ -53,7 +55,7 @@ export function parseRustGraph(value: unknown): Record<string, RustRules> {
       test: stringList(rules.test),
       rust: stringList(rules.rust),
     }
-    for (const key of ['layers', 'pure', 'ambient'] as const) {
+    for (const key of ['rustLugos', 'layers', 'pure', 'ambient'] as const) {
       if (rules[key] !== undefined) graph[name][key] = stringList(rules[key])
     }
   }
@@ -307,6 +309,9 @@ async function rustFiles(directory: string): Promise<string[]> {
   return files
 }
 
+/** The `@lugos/*` edges of a crate: the reference's, and Rust's own (ADR 0029 §4). */
+const edges = (rules: RustRules): readonly string[] => [...rules.lugos, ...(rules.rustLugos ?? [])]
+
 /** Both rules over `root/rust`, sorted by path. */
 export async function scanRust(
   root: string,
@@ -344,7 +349,7 @@ export async function scanRust(
         })
       } else if (name.startsWith('lugos-')) {
         const target = graphName(name)
-        if (!rules.lugos.includes(target) && !(dev && rules.test.includes(target))) {
+        if (!edges(rules).includes(target) && !(dev && rules.test.includes(target))) {
           violations.push({ path, reason: `depends on "${name}": ${edgeReason(self, target)}` })
         }
       } else if (!rules.rust.includes(name)) {
@@ -375,7 +380,7 @@ export async function scanRust(
       const key = `${line}:${target}`
       if (target === self || seen.has(key)) continue
       seen.add(key)
-      if (rules.lugos.includes(target) || (isTest && rules.test.includes(target))) continue
+      if (edges(rules).includes(target) || (isTest && rules.test.includes(target))) continue
       violations.push({
         path,
         reason: `line ${line}: uses lugos_${match[1]}: ${edgeReason(self, target)}`,

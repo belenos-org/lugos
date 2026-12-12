@@ -73,14 +73,21 @@ describe('reading the cargo metadata output', () => {
 })
 
 describe('the exception table (D1)', () => {
-  it('FR-LANG34: holds one row, unicode-ident with Unicode-3.0, and leaves the shared allow-list unchanged', () => {
+  it('FR-LANG34: holds two rows, unicode-ident with Unicode-3.0 and PyPI’s typing-extensions with PSF-2.0, and leaves the shared allow-list unchanged', () => {
     expect(LICENCE_EXCEPTIONS).toEqual([
       expect.objectContaining({
         ecosystem: 'cargo',
         name: 'unicode-ident',
         licence: 'Unicode-3.0',
       }),
+      // The maintainer's exception of 12 Dec (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+      expect.objectContaining({
+        ecosystem: 'pypi',
+        name: 'typing-extensions',
+        licence: 'PSF-2.0',
+      }),
     ])
+    expect(isLicenceAllowed('PSF-2.0')).toBe(false)
     expect(isLicenceAllowed('Unicode-3.0')).toBe(false)
     expect(isLicenceAllowed('(MIT OR Apache-2.0) AND Unicode-3.0')).toBe(false)
   })

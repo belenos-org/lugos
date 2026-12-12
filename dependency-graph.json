@@ -1,5 +1,5 @@
 {
-  "$comment": "Allowed dependency edges (ADR 0001, section 7) and in-package architecture (ADR 0003, section 1). 'lugos' lists allowed @lugos/* packages and 'external' allowed third-party packages (dependencies, peers and optional dependencies). 'test' lists @lugos/* packages that only the package's test files may import. 'layers' orders the src/ subfolders from inner to outer: a file imports only its own layer or inner ones. 'pure' lists layers that must stay synchronous and free of ambient time, randomness and I/O. 'ambient' lists the only runtime files allowed to read the clock or randomness (the Clock and IdGen implementations). A package missing here fails the check: adding one needs an ADR. 'rust' lists the third-party crates the package's Rust crate may depend on, and 'python' the third-party distributions its Python distribution may depend on at run time (ADR 0018, section 8); without them, none. 'pythonLugos' lists @lugos/* packages that only its Python distribution may depend on, beside 'lugos' (ADR 0024, section 3).",
+  "$comment": "Allowed dependency edges (ADR 0001, section 7) and in-package architecture (ADR 0003, section 1). 'lugos' lists allowed @lugos/* packages and 'external' allowed third-party packages (dependencies, peers and optional dependencies). 'test' lists @lugos/* packages that only the package's test files may import. 'layers' orders the src/ subfolders from inner to outer: a file imports only its own layer or inner ones. 'pure' lists layers that must stay synchronous and free of ambient time, randomness and I/O. 'ambient' lists the only runtime files allowed to read the clock or randomness (the Clock and IdGen implementations). A package missing here fails the check: adding one needs an ADR. 'rust' lists the third-party crates the package's Rust crate may depend on, and 'python' the third-party distributions its Python distribution may depend on at run time (ADR 0018, section 8); without them, none. 'pythonLugos' lists @lugos/* packages that only its Python distribution may depend on, beside 'lugos' (ADR 0024, section 3), and 'rustLugos' those that only its Rust crate may depend on (ADR 0029, section 4). '@lugos/fastapi' and '@lugos/axum' name no npm package: they are the Python and Rust equivalents of '@lugos/elysia' (ADR 0029, section 1).",
   "packages": {
     "@lugos/core": {
       "lugos": [],
@@ -60,7 +60,9 @@
     "@lugos/ag-ui": {
       "lugos": ["@lugos/core"],
       "pythonLugos": ["@lugos/hitl"],
+      "rustLugos": ["@lugos/hitl"],
       "external": ["@ag-ui/core"],
+      "rust": ["serde", "serde_json", "futures"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]
@@ -75,6 +77,22 @@
     "@lugos/elysia": {
       "lugos": ["@lugos/core", "@lugos/hitl", "@lugos/ag-ui"],
       "external": ["elysia"],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
+    },
+    "@lugos/fastapi": {
+      "lugos": ["@lugos/core", "@lugos/hitl", "@lugos/ag-ui"],
+      "external": [],
+      "python": ["fastapi"],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "runtime"],
+      "pure": ["domain"]
+    },
+    "@lugos/axum": {
+      "lugos": ["@lugos/core", "@lugos/hitl", "@lugos/ag-ui"],
+      "external": [],
+      "rust": ["axum", "futures", "tower-service"],
       "test": ["@lugos/testing"],
       "layers": ["domain", "runtime"],
       "pure": ["domain"]

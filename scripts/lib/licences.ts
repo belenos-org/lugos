@@ -20,11 +20,12 @@ export type LicenceViolation = { name: string; reason: string }
  * Licences allowed for one named package only, beside the allow-list (the root `AGENTS.md` and
  * ADR 0001, section 6, as amended on 2026-12-04). `Unicode-3.0` covers the Unicode data tables
  * of `unicode-ident`, which every procedural macro needs at build time (maintainer, 4 Dec, D1 of
- * ADR 0018). Any other package under that licence, and this crate under any other licence
- * outside the allow-list, still fails.
+ * ADR 0018). `PSF-2.0` covers `typing-extensions` on PyPI, which FastAPI and pydantic need
+ * (maintainer, 12 Dec, ADR 0029 §3). Any other package under one of these licences, and either
+ * package under any other licence outside the allow-list, still fails.
  */
 export type LicenceException = {
-  ecosystem: 'cargo'
+  ecosystem: 'cargo' | 'pypi'
   name: string
   licence: string
   decision: string
@@ -35,6 +36,12 @@ export const LICENCE_EXCEPTIONS: readonly LicenceException[] = [
     name: 'unicode-ident',
     licence: 'Unicode-3.0',
     decision: 'maintainer, 2026-12-04 (ADR 0018, D1; ADR 0001, section 6, amendment)',
+  },
+  {
+    ecosystem: 'pypi',
+    name: 'typing-extensions',
+    licence: 'PSF-2.0',
+    decision: 'maintainer, 2026-12-12 (ADR 0029, section 3; ADR 0001, section 6, amendment)',
   },
 ]
 

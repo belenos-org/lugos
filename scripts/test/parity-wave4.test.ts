@@ -19,6 +19,7 @@ import {
   languageWaveOf,
   type ParityInput,
   RUST_WAVE_4,
+  RUST_WAVE_5,
   readPythonModule,
   readTestModules,
   runParityCheck,
@@ -100,7 +101,7 @@ const input = (overrides: Partial<ParityInput>): ParityInput => ({
 const check = (overrides: Partial<ParityInput>) => checkParity(input(overrides))
 
 describe('wave 4 in the parity check', () => {
-  it('FR-PRO1: given parity maps with wave-4 rows (a Python row ported, one pending T3, a divergence naming no row, a ts-only gap in a strict file, an out-of-scope Python row for a wave-4 package) and the Rust map with its five out-of-scope rows, when check-parity runs with M19 proposed, then in exit, then the ported row passes, the pending gap passes until M19 is in exit, the unknown divergence, the strict ts-only gap and the Python out-of-scope row fail, the Rust rows pass, and waves 1 to 3 still read M15’s and M18’s status', async () => {
+  it('FR-PRO1: given parity maps with wave-4 rows (a Python row ported, one pending T3, a divergence naming no row, a ts-only gap in a strict file, an out-of-scope Python row for a wave-4 package) and the Rust map with its out-of-scope row, when check-parity runs with M19 proposed, then in exit, then the ported row passes, the pending gap passes until M19 is in exit, the unknown divergence, the strict ts-only gap and the Python out-of-scope row fail, the Rust rows pass, and waves 1 to 3 still read M15’s and M18’s status', async () => {
     expect(WAVE_4).toEqual(PACKAGES)
     expect(languageWaveOf(ROUNDS, 'python')).toBe(4)
     // Rust ports mcp and a2a as its own wave 4 (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
@@ -111,17 +112,19 @@ describe('wave 4 in the parity check', () => {
     expect(waveOf(ROUNDS)).toBeNull()
 
     // The real maps: in Python a row per wave-4 reference test file and no package row; in Rust
-    // a row per mcp and a2a file and the three other package rows (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    // a row per file of mcp and a2a, and of ag-ui and elysia since M23, and a2ui's package row
+    // (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+    const rustRows = [...RUST_WAVE_4, ...RUST_WAVE_5]
     const real = await runParityCheck(ROOT)
     expect(real.err).toEqual([])
     for (const file of suite.filter((item) => PACKAGES.includes(item.path.split('/')[1] ?? ''))) {
-      const rust = RUST_WAVE_4.includes(file.path.split('/')[1] ?? '')
+      const rust = rustRows.includes(file.path.split('/')[1] ?? '')
       expect(rowOf(map, file.path), file.path).not.toBe('')
       expect(rowOf(rustMap, file.path) !== '', file.path).toBe(rust)
     }
     for (const name of PACKAGES) {
       expect(rowOf(map, `packages/${name}`), name).toBe('')
-      if (RUST_WAVE_4.includes(name)) expect(rowOf(rustMap, `packages/${name}`), name).toBe('')
+      if (rustRows.includes(name)) expect(rowOf(rustMap, `packages/${name}`), name).toBe('')
       else {
         expect(rowOf(rustMap, `packages/${name}`), name).toMatch(
           /\| 0 \/ \d+ \| "\*": out-of-scope \|$/,
@@ -178,7 +181,7 @@ describe('wave 4 in the parity check', () => {
     )
     expect(outOfScope).toContain(`conformance/parity/python.md: ${REPAIR}: missing row`)
 
-    // The Rust map keeps its three other out-of-scope rows, and its wave-4 rows read M22's status,
+    // The Rust map keeps its out-of-scope row, and its wave-4 rows read M22's status,
     // not M19's (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
     const rustInput = {
       mapPath: 'conformance/parity/rust.md',

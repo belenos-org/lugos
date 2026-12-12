@@ -24,7 +24,15 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { REPOSITORY } from '../lib/layout.ts'
-import { presentWave3, WAVE_1, WAVE_2, WAVE_3, WAVE_4, waveStatuses } from '../lib/parity.ts'
+import {
+  presentWave3,
+  WAVE_1,
+  WAVE_2,
+  WAVE_3,
+  WAVE_4,
+  WAVE_5,
+  waveStatuses,
+} from '../lib/parity.ts'
 import {
   checkReference,
   isAllowedOutside,
@@ -260,7 +268,8 @@ const REAL_TREE: Wave3Tree = {
 
 /**
  * The problems of the wave-3 set at exit: `WAVE_3` is not exactly `context`, `models` and
- * `governance`; a language's packages outside waves 1 and 2 are not exactly `WAVE_3`; an amended
+ * `governance`; a language's packages outside waves 1, 2, 4 and 5 are not exactly `WAVE_3` (wave 5
+ * since M23; amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved"); an amended
  * gate test whose wave-3 literal (`presentWave3(…)`, or a `const wave3 = { … }` of size targets)
  * is not `WAVE_3`.
  */
@@ -273,10 +282,9 @@ function wave3Problems(tree: Wave3Tree = REAL_TREE): string[] {
     problems.push(`WAVE_3 is ${JSON.stringify(WAVE_3)}`)
   }
   const earlier = new Set([...WAVE_1, ...WAVE_2])
+  const later = [...WAVE_4, ...WAVE_5.python, ...WAVE_5.rust]
   for (const language of ['python', 'rust'] as const) {
-    const wave3 = packagesOf(language).filter(
-      (name) => !earlier.has(name) && !WAVE_4.includes(name),
-    )
+    const wave3 = packagesOf(language).filter((name) => !earlier.has(name) && !later.includes(name))
     if (!same(wave3, WAVE_3)) {
       problems.push(`${language}/: wave 3 holds ${[...wave3].sort().join(', ')}`)
     }
@@ -351,12 +359,13 @@ describe('M18 evidence', () => {
     }
 
     // A planted wave-3 set: a fourth Python package, a Rust tree without governance, a size
-    // literal without models, a gate test with no wave-3 literal; wave 4's packages are not wave 3.
+    // literal without models, a gate test with no wave-3 literal; the packages of waves 4 and 5 are
+    // not wave 3.
     const planted: Wave3Tree = {
       ...REAL_TREE,
       packagesOf: (language) =>
         language === 'python'
-          ? [...REAL_TREE.packagesOf(language), 'protocols', 'mcp', 'a2ui']
+          ? [...REAL_TREE.packagesOf(language), 'protocols', 'mcp', 'a2ui', 'fastapi']
           : REAL_TREE.packagesOf(language).filter((name) => name !== 'governance'),
       presentWave3: (language) => (language === 'python' ? [...WAVE_3] : ['context', 'models']),
       read: (path) =>

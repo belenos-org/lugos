@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { presentWave5 } from '../lib/parity.ts'
 import {
   type Member,
   readReleaseSet,
@@ -182,10 +183,15 @@ describe('the release set of the tree', () => {
   it('reads every workspace member of each language', async () => {
     const python = await readReleaseSet(ROOT, 'python')
     const rust = await readReleaseSet(ROOT, 'rust')
-    expect(python.members).toBe(15)
-    expect(rust.members).toBe(13)
-    expect(python.publish.length + python.held.length).toBe(15)
-    expect(rust.publish.length + rust.held.length).toBe(13)
+    // With each wave-5 member whose directory exists (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+    const members = {
+      python: 15 + presentWave5(ROOT, 'python').length,
+      rust: 13 + presentWave5(ROOT, 'rust').length,
+    }
+    expect(python.members).toBe(members.python)
+    expect(rust.members).toBe(members.rust)
+    expect(python.publish.length + python.held.length).toBe(members.python)
+    expect(rust.publish.length + rust.held.length).toBe(members.rust)
     expect(python.publish[0]).toBe('lugos-core')
     expect(rust.publish[0]).toBe('lugos-core')
   })

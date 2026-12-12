@@ -135,6 +135,8 @@ describe('Python size report', () => {
     const wave4 = { a2ui: 700, 'ag-ui': 1900, mcp: 1200, a2a: 850 }
     // Core raised to 3,600 for the media port, the maintainer's Q2 of 10 Dec (amended in M21 T1, ADR 0026 §11; decisions, 10 Dec, "Maintainer: M21 approved").
     // Testing raised to 3,100 for the run-handle contract, the maintainer's answer of 11 Dec (ADR 0028 §4; decisions, 11 Dec, "Maintainer: lugos-9tm.16 testing size (ADR 0028 §4)").
+    // Wave 5, the maintainer's Q3 of 12 Dec (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+    const wave5 = { fastapi: 250 }
     expect(SIZE_TARGETS_PY).toEqual({
       ...{
         core: 3600,
@@ -148,6 +150,7 @@ describe('Python size report', () => {
       },
       ...wave3,
       ...wave4,
+      ...wave5,
     })
   })
 })

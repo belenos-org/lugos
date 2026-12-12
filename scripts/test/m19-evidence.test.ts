@@ -22,7 +22,15 @@ import { describe, expect, it } from 'vitest'
 import { parseMilestones } from '../lib/criteria.ts'
 import { countedTitles } from '../lib/criteria-languages.ts'
 import { REPOSITORY } from '../lib/layout.ts'
-import { presentWave4, WAVE_1, WAVE_2, WAVE_3, WAVE_4, waveStatuses } from '../lib/parity.ts'
+import {
+  presentWave4,
+  WAVE_1,
+  WAVE_2,
+  WAVE_3,
+  WAVE_4,
+  WAVE_5,
+  waveStatuses,
+} from '../lib/parity.ts'
 import {
   checkReference,
   isAllowedOutside,
@@ -125,8 +133,9 @@ const REAL_TREE: Wave4Tree = {
  * The problems of the wave-4 set at exit: `WAVE_4` is not the five reference packages; Python's
  * packages beyond waves 1 to 3 are not exactly `a2ui`, `ag-ui`, `mcp` and `a2a`; an amended gate
  * test holds no wave-4 literal (`presentWave4(…)`, or a `const wave4 = { … }` of size targets whose
- * keys are those four); the Rust map lacks the out-of-scope row of `a2ui`, `ag-ui` or `elysia`
- * (`mcp` and `a2a` left the list when M22 ported them to Rust, amended in M22 T1).
+ * keys are those four); the Rust map lacks the out-of-scope row of `a2ui` (`mcp` and `a2a`
+ * left the list when M22 ported them to Rust, amended in M22 T1, then `ag-ui` and `elysia` in M23,
+ * amended in M23 T1).
  */
 function wave4Problems(tree: Wave4Tree = REAL_TREE): string[] {
   const problems: string[] = []
@@ -136,7 +145,10 @@ function wave4Problems(tree: Wave4Tree = REAL_TREE): string[] {
     problems.push(`WAVE_4 is ${JSON.stringify(tree.wave4)}`)
   }
   const earlier = new Set([...WAVE_1, ...WAVE_2, ...WAVE_3])
-  const wave4 = tree.packages().filter((name) => !earlier.has(name))
+  // M23's fastapi is wave 5 (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+  const wave4 = tree
+    .packages()
+    .filter((name) => !earlier.has(name) && !WAVE_5.python.includes(name))
   if (!same(wave4, PYTHON_WAVE_4)) problems.push(`python/: wave 4 holds ${wave4.sort().join(', ')}`)
   if (!same(tree.present(), PYTHON_WAVE_4)) {
     problems.push(`presentWave4 gives ${tree.present().join(', ')}`)
@@ -156,7 +168,8 @@ function wave4Problems(tree: Wave4Tree = REAL_TREE): string[] {
   const rust = tree.read('conformance/parity/rust.md')
   // mcp and a2a leave the list: Rust ports them in M22, row by row (amended in M22 T1, ADR 0027 §7;
   // decisions, 11 Dec, "Maintainer: M22 approved").
-  for (const name of ['a2ui', 'ag-ui', 'elysia']) {
+  // So do ag-ui and elysia, which M23 ports (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+  for (const name of ['a2ui']) {
     if (
       !new RegExp(`^\\| \`packages/${name}\` \\| 0 / \\d+ \\| "\\*": out-of-scope \\|$`, 'm').test(
         rust,
@@ -282,7 +295,7 @@ const readTest = (path: string) => (path !== '' && exists(path) ? read(path) : n
 const m19 = () => waveStatuses(read('docs/context/plan.md')).m19 ?? ''
 
 describe('M19 evidence', () => {
-  it('FR-PRO0: given the tree at each M19 commit, when FR-LANG0, the spec-suite test and the narrowed FR-PRT0 run, then no file under typescript/ differs from the pin, the only changed pinned gate tests are the nine the pin window lists, each an M19 task citing a maintainer decisions row, and at exit Python’s wave 4 is exactly a2ui, ag-ui, mcp and a2a in every amended gate test, the Rust map keeps its out-of-scope rows for a2ui, ag-ui and elysia, and the window is either exactly those nine or empty after the data-only pin move', async () => {
+  it('FR-PRO0: given the tree at each M19 commit, when FR-LANG0, the spec-suite test and the narrowed FR-PRT0 run, then no file under typescript/ differs from the pin, the only changed pinned gate tests are the nine the pin window lists, each an M19 task citing a maintainer decisions row, and at exit Python’s wave 4 is exactly a2ui, ag-ui, mcp and a2a in every amended gate test, the Rust map keeps its out-of-scope row for a2ui, and the window is either exactly those nine or empty after the data-only pin move', async () => {
     expect(await checkReference(REPOSITORY)).toEqual([])
     const window = readWindow(REPOSITORY)
     const decisions = read('docs/context/decisions.md')
@@ -306,11 +319,20 @@ describe('M19 evidence', () => {
     }
 
     // A planted wave-4 set: an elysia distribution, no a2a, a size literal without mcp, a gate
-    // test with no wave-4 literal, a Rust map that lost its ag-ui row (its mcp row until M22, amended
-    // in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
+    // test with no wave-4 literal, a Rust map that lost its a2ui row (its mcp row until M22, its
+    // ag-ui row until M23; amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
     const planted: Wave4Tree = {
       ...REAL_TREE,
-      packages: () => [...WAVE_1, ...WAVE_2, ...WAVE_3, 'a2ui', 'ag-ui', 'elysia', 'mcp'],
+      packages: () => [
+        ...WAVE_1,
+        ...WAVE_2,
+        ...WAVE_3,
+        'a2ui',
+        'ag-ui',
+        'elysia',
+        'mcp',
+        'fastapi',
+      ],
       present: () => ['a2ui', 'ag-ui', 'mcp'],
       read: (path) =>
         path === 'scripts/test/size-languages.test.ts'
@@ -318,7 +340,7 @@ describe('M19 evidence', () => {
           : path === 'scripts/test/usage-languages.test.ts'
             ? 'const wave4 = []'
             : path === 'conformance/parity/rust.md'
-              ? read(path).replace(/^\| `packages\/ag-ui` .*\n/m, '')
+              ? read(path).replace(/^\| `packages\/a2ui` .*\n/m, '')
               : path.endsWith('.test.ts')
                 ? 'presentWave4(ROOT)'
                 : read(path),
@@ -328,7 +350,7 @@ describe('M19 evidence', () => {
       'presentWave4 gives a2ui, ag-ui, mcp',
       'scripts/test/size-languages.test.ts: the wave-4 literal holds a2ui, ag-ui, a2a',
       'scripts/test/usage-languages.test.ts: no wave-4 literal',
-      'conformance/parity/rust.md: no out-of-scope row for packages/ag-ui',
+      'conformance/parity/rust.md: no out-of-scope row for packages/a2ui',
     ])
 
     // Planted windows: a reference file, a file ADR 0024 §5 does not name, an agent's row, an

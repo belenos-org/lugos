@@ -379,11 +379,11 @@ type Measured = {
 function sizeProblems(ports: readonly LanguageSize[], typescript: readonly Measured[]): string[] {
   const problems: string[] = []
   for (const { language, directory, lines } of ports) {
-    // A crate ADR 0026 §11 does not name is read against SIZE_TRIPWIRES_RS, a later milestone's
-    // (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    // A package ADR 0026 §11 does not name is read against its language's tripwires, a later
+    // milestone's: Rust's since M22, Python's since M23 (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
     const tripwire =
       TRIPWIRES[language][directory] ??
-      (language === 'rust' ? SIZE_TRIPWIRES_RS[directory] : undefined)
+      (language === 'rust' ? SIZE_TRIPWIRES_RS : SIZE_TRIPWIRES_PY)[directory]
     if (tripwire === undefined) problems.push(`${language}/${directory}: no M21 tripwire`)
     else if (lines > tripwire) {
       problems.push(
@@ -711,17 +711,27 @@ type ParityTree = {
    * (`mcp`, `a2a`) is M22's to close, not a problem (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved").
    */
   readonly m22?: string | null
+  /** M23's status, read in the same way for Rust's wave-5 rows (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved"). */
+  readonly m23?: string | null
 }
 
 /**
  * The problems of the parity maps after the move under FR-PMD15: an M20 or M21 reference test file
  * without its row (or its package's out-of-scope row in a language that leaves the package out); a
- * `pending` gap anywhere, except in a Rust wave-4 row while M22 is neither in exit nor done; a strict entry of those files neither ported nor a divergence naming a
+ * `pending` gap anywhere, except in a Rust wave-4 row while M22 is neither in exit nor done,
+ * and in a wave-5 row while M23 is neither, whose usage share is not read either; a strict entry of those files neither ported nor a divergence naming a
  * row, a `ts-only` gap allowed only for `TS_ONLY_ALLOWED`; a usage gap of those files that is
  * neither `ts-only` nor a divergence; a package those files touch with less than 90 % of its
  * counted usage entries ported; a map whose total differs from the spec suite's.
  */
-function parityProblems({ suite, maps, tests, divergences, m22 = null }: ParityTree): string[] {
+function parityProblems({
+  suite,
+  maps,
+  tests,
+  divergences,
+  m22 = null,
+  m23 = null,
+}: ParityTree): string[] {
   const problems: string[] = []
   const packageOf = (path: string) => path.split('/')[1] ?? ''
   const suiteTotal = suite.reduce((sum, file) => sum + file.entries.length, 0)
@@ -732,10 +742,12 @@ function parityProblems({ suite, maps, tests, divergences, m22 = null }: ParityT
     for (const row of rows) {
       const where = `${map}:${row.line}: ${row.file}`
       const folder = row.file.split('/')[3] ?? ''
-      const m22Open =
-        language === 'rust' && languageWaveOf(row.file, 'rust') === 4 && !IN_EXIT.test(m22 ?? '')
+      const wave = language === 'rust' ? languageWaveOf(row.file, 'rust') : null
+      const open =
+        (wave === 4 && !IN_EXIT.test(m22 ?? '')) || (wave === 5 && !IN_EXIT.test(m23 ?? ''))
       for (const { title, reason } of row.gaps) {
-        if (reason.startsWith('pending') && !m22Open) {
+        if (reason.startsWith('pending')) {
+          if (open) continue
           problems.push(`${where}: "${title}" is pending`)
         }
         if (!tests.includes(row.file)) continue
@@ -763,7 +775,10 @@ function parityProblems({ suite, maps, tests, divergences, m22 = null }: ParityT
       const row = inScope(id) ? id : `packages/${packageOf(id)}`
       if (!named.has(row)) problems.push(`${map}: ${row}: missing row`)
     }
-    const touched = [...new Set(tests.filter(inScope).map(packageOf))].sort()
+    const wave5Open = (path: string) =>
+      language === 'rust' && languageWaveOf(path, 'rust') === 5 && !IN_EXIT.test(m23 ?? '')
+    const read5 = tests.filter((path) => inScope(path) && !wave5Open(path))
+    const touched = [...new Set(read5.map(packageOf))].sort()
     for (const pkg of touched) {
       let ported = 0
       let counted = 0
@@ -1116,7 +1131,9 @@ describe('M21 evidence', () => {
       }
       const m22 =
         parseMilestones(plan, 22).find((milestone) => milestone.name === 'M22')?.status ?? null
-      expect(parityProblems({ suite, maps, tests, divergences, m22 })).toEqual([])
+      const m23 =
+        parseMilestones(plan, 23).find((milestone) => milestone.name === 'M23')?.status ?? null
+      expect(parityProblems({ suite, maps, tests, divergences, m22, m23 })).toEqual([])
     }
 
     // Planted: a suite of five files, four of them M20's or M21's; maps that pass, then maps with a
@@ -1151,7 +1168,7 @@ describe('M21 evidence', () => {
       '| `packages/core/test/unit/old.test.ts` | 1 / 1 | — |',
       '| `packages/core/test/usage/u.test.ts` | 10 / 10 | — |',
       `| \`${redirects}\` | 1 / 2 | ${gap(opaque?.title ?? '', 'ts-only: no opaque redirect outside a browser')} |`,
-      '| `packages/ag-ui` | 0 / 1 | "*": out-of-scope |',
+      '| `packages/ag-ui/test/unit/r.test.ts` | 1 / 1 | — |',
       '',
     ].join('\n')
     const tree = { suite, maps: { python, rust }, tests: planted, divergences: ['D-53'] }
@@ -1170,8 +1187,8 @@ describe('M21 evidence', () => {
           `| \`${mcp}\` | 1 / 1 | — |\n| \`packages/core/`,
         ),
         rust: rust.replace(
-          '| `packages/ag-ui` |',
-          `| \`${mcp}\` | 0 / 1 | ${gap('M', 'pending T4')} |\n| \`packages/ag-ui\` |`,
+          '| `packages/ag-ui/',
+          `| \`${mcp}\` | 0 / 1 | ${gap('M', 'pending T4')} |\n| \`packages/ag-ui/`,
         ),
       },
     }
@@ -1179,6 +1196,21 @@ describe('M21 evidence', () => {
     expect(parityProblems({ ...rustWave4, m22: 'in exit (2026-12-30)' })).toEqual([
       `${map('rust')}:7: ${mcp}: "M" is pending`,
     ])
+    // FR-PLG0: the same for a Rust wave-5 row and M23 (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 Q5 approved").
+    const rustWave5 = {
+      ...tree,
+      maps: {
+        python,
+        rust: rust.replace(
+          'r.test.ts` | 1 / 1 | — |',
+          `r.test.ts\` | 0 / 1 | ${gap('G', 'pending T4')} |`,
+        ),
+      },
+    }
+    expect(parityProblems({ ...rustWave5, m23: 'in progress (2026-12-12)' })).toEqual([])
+    expect(parityProblems({ ...rustWave5, m23: 'in exit (2026-12-30)' })).toContain(
+      `${map('rust')}:7: packages/ag-ui/test/unit/r.test.ts: "G" is pending`,
+    )
     const failing = {
       python: [
         header,
@@ -1194,7 +1226,7 @@ describe('M21 evidence', () => {
         `| \`packages/core/test/unit/old.test.ts\` | 0 / 1 | ${gap('O', 'pending T9')} |`,
         '| `packages/core/test/usage/u.test.ts` | 10 / 10 | — |',
         `| \`${redirects}\` | 0 / 2 | ${gap(opaque?.title ?? '', 'ts-only: no opaque redirect outside a browser')}<br>${gap('R', 'ts-only: no such runtime')} |`,
-        '| `packages/ag-ui` | 0 / 1 | "*": out-of-scope |',
+        '| `packages/ag-ui/test/unit/r.test.ts` | 1 / 1 | — |',
         '',
       ].join('\n'),
     }
@@ -1212,15 +1244,16 @@ describe('M21 evidence', () => {
   })
 
   it('FR-PMD16: given the tree at each M21 commit, when the size report measures it, then Python core stays within 3,550, Rust core within 4,180, Rust context within 460, every other port package within its tripwire and every TypeScript package within its target, and the targets and tripwires equal ADR 0026 §11’s', async () => {
-    expect(SIZE_TARGETS_PY).toEqual(TARGETS.python)
-    // Rust allows a later milestone's keys, M22's mcp and a2a (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    // Both languages allow a later milestone's keys: Rust M22's mcp and a2a, Python M23's fastapi
+    // (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+    expect(SIZE_TARGETS_PY).toMatchObject(TARGETS.python)
     expect(SIZE_TARGETS_RS).toMatchObject(TARGETS.rust)
     for (const [language, tripwires] of [
       ['python', SIZE_TRIPWIRES_PY],
       ['rust', SIZE_TRIPWIRES_RS],
     ] as const) {
       for (const [name, tripwire] of Object.entries(tripwires)) {
-        if (language === 'rust' && TRIPWIRES.rust[name] === undefined) continue
+        if (TRIPWIRES[language][name] === undefined) continue
         expect(tripwire, `${language} ${name}`).toBe(TRIPWIRES[language][name])
       }
     }
@@ -1236,7 +1269,7 @@ describe('M21 evidence', () => {
 
     // Planted: Python core past 3,550, Rust context past 460, a crate with no tripwire, a
     // TypeScript package above its target; Rust core at 4,180 passes; lugos-mcp past the 1,450 of
-    // SIZE_TRIPWIRES_RS fails (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
+    // SIZE_TRIPWIRES_RS and lugos-fastapi past the 200 of SIZE_TRIPWIRES_PY fail (amended in M22 T1, ADR 0027 §7 and §8; decisions, 11 Dec, "Maintainer: M22 approved").
     const port = (language: 'python' | 'rust', directory: string, lines: number): LanguageSize => ({
       language,
       name: directory,
@@ -1251,6 +1284,8 @@ describe('M21 evidence', () => {
           port('rust', 'core', 4180),
           port('rust', 'context', 461),
           port('rust', 'mcp', 1451),
+          port('python', 'fastapi', 201),
+          port('python', 'lpi', 10),
           port('rust', 'lpi', 10),
         ],
         [{ directory: 'ag-ui', lines: 601, target: 600 }],
@@ -1259,6 +1294,8 @@ describe('M21 evidence', () => {
       'python/core: 3551 non-test lines, above its M21 tripwire of 3550 (ADR 0009: the task stops and reports)',
       'rust/context: 461 non-test lines, above its M21 tripwire of 460 (ADR 0009: the task stops and reports)',
       'rust/mcp: 1451 non-test lines, above its M21 tripwire of 1450 (ADR 0009: the task stops and reports)',
+      'python/fastapi: 201 non-test lines, above its M21 tripwire of 200 (ADR 0009: the task stops and reports)',
+      'python/lpi: no M21 tripwire',
       'rust/lpi: no M21 tripwire',
       'packages/ag-ui: 601 non-test lines, above its target of 600',
     ])

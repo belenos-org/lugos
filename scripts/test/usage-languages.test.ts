@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { presentWave3, presentWave4 } from '../lib/parity.ts'
+import { presentWave3, presentWave4, presentWave5 } from '../lib/parity.ts'
 import { checkPythonUsage } from '../lib/usage-python.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
@@ -64,6 +64,8 @@ describe('check-usage over Python', () => {
         ],
         ...wave3,
         ...wave4,
+        // With each wave-5 package whose directory exists (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+        ...presentWave5(ROOT, 'python').map((name) => `python/${name}`),
       ].sort(),
     )
     expect(rows.flatMap((row) => row.missing)).toEqual([])

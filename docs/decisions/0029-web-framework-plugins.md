@@ -1,6 +1,6 @@
 # ADR 0029 — Web framework plugins for Python and Rust: FastAPI and axum (M23)
 
-- **Status:** approved (2026-12-12, by the maintainer: Q1 to Q4 of §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds the questions he answered.
+- **Status:** approved (2026-12-12, by the maintainer: Q1 to Q4 of §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds the questions he answered, and Q5, which T1 raised and he approved.
 - **Amends:** ADR 0024 §3 ("FastAPI, Starlette and anyio never enter `uv.lock`") and its rejected alternative "FastAPI or Starlette as a dependency"; ADR 0027 §12 and its follow-up on the Rust `ag-ui` port; ADR 0001 §6 (one licence exception). They keep their text and gain a dated note in T1.
 
 ## Context
@@ -89,6 +89,20 @@ The reference does not change. Adding a distribution and two crates touches gate
 
 Three unpinned scripts gain a rule, each with its failing plant: `deps-python.ts` refuses a third-party import the graph does not list (it reads only `lugos.*` today); `py-pack.ts` accepts the requirements the graph lists and installs them offline from wheels that `install` fetched; `parity.ts` gains wave 5. The pin moves as data at exit.
 
+**T1's plant** (12 December: the three packages as placeholders, in a scratch worktree, then every stage). It confirmed the counts of facts 2 and 4 and the offline pack stage, and turned red every test above but `deps-languages`, which needs no change. It also turned red tests and rules this section does not name, so T1 stopped until he approved them (Q5):
+
+| Test | What has to change |
+|---|---|
+| `licences-languages` | the locked and installed distributions gain FastAPI's 11 and `lugos-fastapi` |
+| `release-set` | the member counts, 15 and 13, gain one and two |
+| `parity-wave4` | Rust's rows of `ag-ui` and `elysia`, as in `parity-rust-wave4` |
+| `m19-evidence` | `fastapi` is not one of Python's wave-4 packages, as in `m18-evidence` |
+| `m21-evidence` (FR-PMD15) | a `pending` gap of a Rust wave-5 row is M23's until it is in exit, and its usage share is not read before; M22 did the same for wave 4 |
+| `m22-evidence` | a planted case builds its lock from the base fixture instead of the real `Cargo.lock`; the rule does not change |
+| `python/otel/tests/conformance/test_otel_fixtures.py` (FR-LANG33, not pinned) | "no OpenTelemetry package is in `uv.lock`" becomes "`lugos-otel` requires none": FastAPI brings `opentelemetry-api` |
+
+With these changes in the plant, no gate test stayed red but those that read documents each package brings (READMEs, changelog, release list).
+
 ### 10. Publication
 
 None in M23. Each README uses its language's existing wording for a package that is not on the registry yet. The names `lugos-fastapi` and `lugos-axum` are not reserved.
@@ -99,6 +113,7 @@ None in M23. Each README uses its language's existing wording for a package that
 - **Q2.** The required `spawn` function of the Rust handler (§4).
 - **Q3.** The sizes of §8.
 - **Q4.** The rule changes of §9's table.
+- **Q5** (raised by T1, approved the same day; decisions, 12 Dec, "Maintainer: M23 Q5 approved"). The changes of the second table of §9; and FR-PLG1's test stays in `m23-evidence.test.ts`, where it is, since `licences.test.ts` is pinned.
 
 ## Consequences
 

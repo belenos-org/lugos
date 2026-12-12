@@ -3,7 +3,9 @@
 // FR-LANG17 (ADR 0018, section 8): `py-pack` builds each Python distribution offline (`uv build`,
 // from the uv cache that `install` filled), inspects its wheel, installs the wheels into a fresh
 // virtual environment and runs each package's usage tests against them, from the package folder,
-// whose `src/` is not on the path: the tests import lugos as an application that installed it.
+// whose `src/` is not on the path: the tests import lugos as an application that installed it. The
+// third-party distributions a package requires (the `python` key of dependency-graph.json) come
+// from the uv cache, at the versions and hashes of python/uv.lock (ADR 0029 §9).
 import { spawnSync } from 'node:child_process'
 import {
   existsSync,
@@ -17,7 +19,8 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { wheelReferenceProblems } from './compatibility.ts'
-import { readEnvironment } from './licences-python.ts'
+import { parsePythonGraph } from './deps-python.ts'
+import { normalisePythonName, readEnvironment } from './licences-python.ts'
 import {
   ADD_WHEEL_SBOM,
   parseUvLock,
@@ -28,12 +31,16 @@ import {
 } from './sbom-ports.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
 
-/** The problems of one wheel, from its file names and its METADATA text, each naming the wheel. */
+/**
+ * The problems of one wheel, from its file names and its METADATA text, each naming the wheel.
+ * `allowed` names the third-party distributions its package may require (ADR 0029 §9).
+ */
 export function wheelProblems(
   wheel: string,
   module: string,
   names: readonly string[],
   metadata: string,
+  allowed: readonly string[] = [],
 ): string[] {
   const problems: string[] = []
   for (const licence of ['LICENSE', 'LICENSE.fr']) {
@@ -50,7 +57,8 @@ export function wheelProblems(
   for (const line of fields) {
     const requirement = /^Requires-Dist:\s*(.+)$/.exec(line)?.[1]
     if (requirement === undefined || requirement.includes('extra ==')) continue
-    if (!/^lugos-[a-z-]+\b/.test(requirement)) {
+    const name = normalisePythonName(/^[\w.-]+/.exec(requirement)?.[0] ?? '')
+    if (!/^lugos-[a-z-]+\b/.test(requirement) && !allowed.includes(name)) {
       problems.push(`${wheel}: Requires-Dist ${requirement} is outside lugos`)
     }
   }
@@ -140,6 +148,9 @@ async function packIn(root: string, python: string, label: string, base: string)
   mkdirSync(dist)
   const packages = await pythonPackageDirectories(root)
   const pin = JSON.parse(readFileSync(join(root, 'conformance/pin.json'), 'utf8')).commit as string
+  const graph = parsePythonGraph(
+    JSON.parse(readFileSync(join(root, 'dependency-graph.json'), 'utf8')),
+  )
   for (const directory of packages) {
     const name = `lugos-${directory}`
     console.log(`py-pack: building ${name}`)
@@ -160,7 +171,13 @@ async function packIn(root: string, python: string, label: string, base: string)
     }
     const { names, metadata } = readWheel(python, join(dist, wheel))
     failures.push(
-      ...wheelProblems(wheel, `lugos.${directory.replaceAll('-', '_')}`, names, metadata),
+      ...wheelProblems(
+        wheel,
+        `lugos.${directory.replaceAll('-', '_')}`,
+        names,
+        metadata,
+        graph[`@lugos/${directory}`]?.python,
+      ),
       ...wheelReferenceProblems(wheel, metadata, pin),
     )
   }
@@ -168,6 +185,7 @@ async function packIn(root: string, python: string, label: string, base: string)
   if (failures.length > 0) return failures
   const installed =
     run('uv', ['venv', '--offline', '--python', python, venv], root) &&
+    run(join(root, 'scripts', 'py-requirements.sh'), [venv, '--offline'], root) &&
     run(
       'uv',
       [

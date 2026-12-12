@@ -6,7 +6,7 @@ The `lugos-*` crates on crates.io share one version, through `[workspace.package
 
 The repository numbers the crates `0.2.0-dev`, a pre-release that is not on crates.io, so that no build of the tree passes for the registry's last release (`lugos-9tm.12`).
 
-Follows the reference at `7d504734`; 887 of 975 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53 and D-59 ([compatibility](../docs/compatibility.md)).
+Follows the reference at `7d504734`; 887 of 1057 reference entries ported ([parity map](../conformance/parity/rust.md)), divergences D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53 and D-59 ([compatibility](../docs/compatibility.md)).
 
 - **Added: the protocol ports** (milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md)): `lugos-mcp` and `lugos-a2a`, installed from the repository until they reach crates.io; take every lugos crate from that one source ([install](README.md#install)).
 - **Added: images, files and tool content** (milestone M21, [ADR 0026](../docs/decisions/0026-media-ports-python-rust.md)): `RunInput` with image and file parts, `tool_content`, `is_tool_content`, `request_byte_length_with` and `CompactionOptions::media_tokens`. Rust 0.1.1 refuses a record that holds them.

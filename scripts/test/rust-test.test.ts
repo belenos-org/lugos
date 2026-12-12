@@ -5,7 +5,7 @@
 // toolchain runs in `scripts/test/rust-tools.check.ts`; these tests read a planted report.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { presentRustWave4, presentWave3 } from '../lib/parity.ts'
+import { presentRustWave4, presentWave3, presentWave5 } from '../lib/parity.ts'
 import {
   coverableLines,
   crateCoverage,
@@ -61,6 +61,8 @@ describe('crate coverage', () => {
       ...['core', 'tools', 'hitl', 'rag', 'evals', 'otel'],
       ...wave3,
       ...wave4,
+      // With each wave-5 crate whose directory exists (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+      ...presentWave5(join(import.meta.dirname, '..', '..'), 'rust'),
     ])
   })
 

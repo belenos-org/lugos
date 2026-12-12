@@ -8,7 +8,8 @@
 // - FR-LANG7, graph part: each package folder `python/<name>` has the entry `@lugos/<name>` of
 //   dependency-graph.json; its `lugos-*` runtime dependencies and `lugos.*` imports are edges of
 //   that entry (`lugos`, plus `test` in its tests); its other runtime dependencies are listed in the
-//   entry's `python` key (none so far, ADR 0018, section 6). The entry's `pythonLugos` key adds
+//   entry's `python` key (ADR 0018, section 6), and so is every third-party module a file imports
+//   (ADR 0029 §9). The entry's `pythonLugos` key adds
 //   `@lugos/*` edges for Python alone, where a port needs one the reference does not (ADR 0024 §3:
 //   the router of `lugos-ag-ui` imports `lugos.hitl`). Every package's tests may take the offline
 //   test cases from lugos.testing, which ADR 0018 section 6 makes their base.
@@ -195,6 +196,45 @@ export function parsePythonGraph(value: unknown): Record<string, PythonRules> {
 /** The names the tests of any package may import from lugos.testing (ADR 0018, section 6). */
 const OFFLINE_NAMES = new Set(['OfflineTestCase', 'OfflineAsyncTestCase', 'deny_network'])
 
+/** The modules of the standard library, 3.11 to 3.14 (`sys.stdlib_module_names`). */
+const STANDARD_MODULES = new Set(
+  `
+  abc aifc annotationlib antigravity argparse array ast asynchat asyncio asyncore atexit
+  audioop base64 bdb binascii bisect builtins bz2 calendar cgi cgitb chunk cmath cmd code
+  codecs codeop collections colorsys compileall compression concurrent configparser contextlib
+  contextvars copy copyreg cProfile crypt csv ctypes curses dataclasses datetime dbm decimal
+  difflib dis distutils doctest email encodings ensurepip enum errno faulthandler fcntl
+  filecmp fileinput fnmatch fractions ftplib functools __future__ gc genericpath getopt
+  getpass gettext glob graphlib grp gzip hashlib heapq hmac html http idlelib imaplib imghdr
+  imp importlib inspect io ipaddress itertools json keyword lib2to3 linecache locale logging
+  lzma mailbox mailcap marshal math mimetypes mmap modulefinder msilib msvcrt multiprocessing
+  netrc nis nntplib nt ntpath nturl2path numbers opcode operator optparse os ossaudiodev
+  pathlib pdb pickle pickletools pipes pkgutil platform plistlib poplib posix posixpath pprint
+  profile pstats pty pwd pyclbr py_compile pydoc pydoc_data pyexpat queue quopri random re
+  readline reprlib resource rlcompleter runpy sched secrets select selectors shelve shlex
+  shutil signal site smtpd smtplib sndhdr socket socketserver spwd sqlite3 sre_compile
+  sre_constants sre_parse ssl stat statistics string stringprep struct subprocess sunau
+  symtable sys sysconfig syslog tabnanny tarfile telnetlib tempfile termios textwrap this
+  threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc tty turtle
+  turtledemo types typing unicodedata unittest urllib uu uuid venv warnings wave weakref
+  webbrowser winreg winsound wsgiref xdrlib xml xmlrpc zipapp zipfile zipimport zlib zoneinfo
+`
+    .trim()
+    .split(/\s+/),
+)
+
+/**
+ * The third-party module `module` names when no distribution of `listed` is it (ADR 0029 §9), or
+ * null: a relative import, lugos, the standard library and a test's own `tests` package pass.
+ * A distribution that installs a module of another name needs a table here first.
+ */
+function unlistedModule(module: string, isTest: boolean, listed: readonly string[]): string | null {
+  const name = module.split('.')[0] ?? ''
+  if (name === '' || name === 'lugos' || STANDARD_MODULES.has(name)) return null
+  if ((isTest && name === 'tests') || listed.includes(name.replaceAll('_', '-'))) return null
+  return name
+}
+
 /** The distribution names of `[project] dependencies`, read as text (no TOML parser). */
 export function projectDependencies(pyproject: string): string[] {
   const table = tomlTable(pyproject, 'project').join('\n')
@@ -257,6 +297,13 @@ export async function scanPythonGraph(
       for (const statement of lexPython(content).statements) {
         const line = statement[0]?.line ?? 0
         for (const { module, names } of importsOf(statement)) {
+          const third = unlistedModule(module, isTest, rules.python)
+          if (third !== null) {
+            violations.push({
+              path,
+              reason: `line ${line}: imports "${third}", which ${self} does not list in "python" of dependency-graph.json`,
+            })
+          }
           const segment = /^lugos\.(\w+)/.exec(module)?.[1]
           if (segment === undefined) continue
           const target = graphName(segment)

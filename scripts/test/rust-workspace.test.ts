@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { METADATA_PATH } from '../lib/licences-rust.ts'
-import { presentRustWave4, presentWave3 } from '../lib/parity.ts'
+import { presentRustWave4, presentWave3, presentWave5 } from '../lib/parity.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -58,6 +58,27 @@ const WAVE_2_CRATES = ['lugos-evals', 'lugos-hitl', 'lugos-otel', 'lugos-rag']
 const WAVE_3_CRATES = presentWave3(ROOT, 'rust').map((name) => `lugos-${name}`)
 /** ADR 0027 §1: the crates Rust's wave 4 adds, each once its directory exists (M22 T4 and T5) (amended in M22 T1, ADR 0027 §7; decisions, 11 Dec, "Maintainer: M22 approved"). */
 const WAVE_4_CRATES = presentRustWave4(ROOT).map((name) => `lugos-${name}`)
+/**
+ * ADR 0029 §1: the crates wave 5 adds, each once its directory exists (M23 T4 and T6), and the tree of
+ * `axum` 0.8.9 without its default features (ADR 0029 §3), in the closure once `lugos-axum` exists
+ * (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+ */
+const WAVE_5_CRATES = presentWave5(ROOT, 'rust').map((name) => `lugos-${name}`)
+const AXUM_TREE = [
+  'axum',
+  'axum-core',
+  'bytes',
+  'http',
+  'http-body',
+  'http-body-util',
+  'matchit',
+  'mime',
+  'percent-encoding',
+  'sync_wrapper',
+  'tower',
+  'tower-layer',
+  'tower-service',
+]
 const AES_GCM_TREE = [
   'aead',
   'aes',
@@ -89,6 +110,7 @@ const CLOSURE = [
   /^aes-gcm\b/m.test(readFileSync(GOVERNANCE_MANIFEST, 'utf8'))
     ? AES_GCM_TREE
     : []),
+  ...(WAVE_5_CRATES.includes('lugos-axum') ? AXUM_TREE : []),
 ].sort()
 
 type Package = {
@@ -112,7 +134,8 @@ function workspaceViolations(metadata: Metadata, toolchain: string): string[] {
     CRATES.includes(name) ||
     WAVE_2_CRATES.includes(name) ||
     WAVE_3_CRATES.includes(name) ||
-    WAVE_4_CRATES.includes(name)
+    WAVE_4_CRATES.includes(name) ||
+    WAVE_5_CRATES.includes(name)
   if (!CRATES.every((name) => names.includes(name)) || !names.every(known)) {
     violations.push(`members are ${names.join(', ')}`)
   }

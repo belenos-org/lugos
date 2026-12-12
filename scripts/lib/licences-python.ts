@@ -5,7 +5,7 @@
 // the dev group) and the installed metadata of both environments. Text only: no TOML parser.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isLicenceAllowed } from './licences.ts'
+import { exceptionsFor, isLicenceAllowed } from './licences.ts'
 
 export type LockedPackage = { name: string; version: string }
 export type DistMetadata = {
@@ -70,18 +70,19 @@ export function parseDistMetadata(text: string): DistMetadata {
   }
 }
 
-/** Why `dist` breaks the allow-list, or null when its licence is allowed. */
+/** Why `dist` breaks the allow-list and its exception table, or null when its licence is allowed. */
 function licenceProblem(dist: DistMetadata): string | null {
+  const extra = exceptionsFor('pypi', dist.name)
   if (dist.licenseExpression !== null) {
-    return isLicenceAllowed(dist.licenseExpression)
+    return isLicenceAllowed(dist.licenseExpression, extra)
       ? null
       : `licence ${JSON.stringify(dist.licenseExpression)} is not in the allow-list`
   }
-  if (dist.license !== null && isLicenceAllowed(dist.license)) return null
+  if (dist.license !== null && isLicenceAllowed(dist.license, extra)) return null
   const classifiers = dist.classifiers.filter((value) => value.startsWith('License ::'))
   const unknown = classifiers.find((value) => {
     const spdx = LICENCE_CLASSIFIERS[value]
-    return spdx === undefined || !isLicenceAllowed(spdx)
+    return spdx === undefined || !isLicenceAllowed(spdx, extra)
   })
   if (unknown !== undefined) {
     return `licence classifier ${JSON.stringify(unknown)} is not in the allow-list`

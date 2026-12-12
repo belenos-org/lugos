@@ -5,17 +5,35 @@
 // that the router of `lugos-ag-ui` may import `lugos.hitl` while the reference's `@lugos/ag-ui`
 // keeps `@lugos/core` alone; no other package gains an edge, the protocol clients open no
 // connection but through the caller's transport, and no third-party distribution enters a
-// manifest or the lock (no FastAPI, Starlette or anyio).
+// manifest or the lock but FastAPI and its ten dependencies, for `lugos-fastapi` alone
+// (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parsePythonGraph, scanPythonGraph, scanPythonSources } from '../lib/deps-python.ts'
 import { lockedPythonPackages } from '../lib/licences-python.ts'
+import { presentWave5 } from '../lib/parity.ts'
+import { parseUvLock, uvMembers } from '../lib/sbom-ports.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const graphJson: unknown = JSON.parse(readFileSync(join(ROOT, 'dependency-graph.json'), 'utf8'))
 const graph = parsePythonGraph(graphJson)
+
+/** FastAPI 0.168.0 and its dependencies (ADR 0029, fact 2). */
+const FASTAPI_TREE = [
+  'annotated-doc',
+  'annotated-types',
+  'anyio',
+  'fastapi',
+  'idna',
+  'opentelemetry-api',
+  'pydantic',
+  'pydantic-core',
+  'starlette',
+  'typing-extensions',
+  'typing-inspection',
+]
 
 describe('the Python edges of wave 4', () => {
   let root = ''
@@ -34,7 +52,7 @@ describe('the Python edges of wave 4', () => {
     put(`python/${name}/src/lugos/${module}/_runtime/wire.py`, source)
   }
 
-  it('FR-PRO3: given a planted import lugos.hitl in python/ag-ui/src and in python/a2ui/src, a planted import socket in python/mcp/src and a planted third-party dependency, when check-deps and check-licences read them, then the ag-ui import passes through pythonLugos, the a2ui one fails, the network import and the dependency fail naming the file and the rule, and the locked Python tree is still coverage, ruff and uv-build', async () => {
+  it('FR-PRO3: given a planted import lugos.hitl in python/ag-ui/src and in python/a2ui/src, a planted import socket in python/mcp/src and a planted third-party dependency, when check-deps and check-licences read them, then the ag-ui import passes through pythonLugos, the a2ui one fails, the network import and the dependency fail naming the file and the rule, and the locked Python tree is still coverage, ruff and uv-build, with FastAPI and its ten dependencies once lugos-fastapi, which alone requires them, exists', async () => {
     // The reference's edges are unchanged; Python's ag-ui alone gains lugos.hitl.
     const packages = (graphJson as { packages: Record<string, { lugos: string[] }> }).packages
     expect(packages['@lugos/ag-ui']?.lugos).toEqual(['@lugos/core'])
@@ -77,8 +95,20 @@ describe('the Python edges of wave 4', () => {
       },
     ])
 
-    // The lock holds the development tools only: no FastAPI, Starlette or anyio.
-    const locked = lockedPythonPackages(readFileSync(join(ROOT, 'python/uv.lock'), 'utf8'))
-    expect(locked.map(({ name }) => name)).toEqual(['coverage', 'ruff', 'uv-build'])
+    // The lock holds the development tools, and FastAPI's eleven distributions once lugos-fastapi
+    // exists, which no other member requires (amended in M23 T1, ADR 0029 §9; decisions, 12 Dec, "Maintainer: M23 approved").
+    const lock = readFileSync(join(ROOT, 'python/uv.lock'), 'utf8')
+    const fastapi = presentWave5(ROOT, 'python').includes('fastapi') ? FASTAPI_TREE : []
+    expect(lockedPythonPackages(lock).map(({ name }) => name)).toEqual(
+      ['coverage', 'ruff', 'uv-build', ...fastapi].sort(),
+    )
+    const entries = parseUvLock(lock)
+    for (const name of uvMembers(entries).filter((member) => member !== 'lugos-fastapi')) {
+      const needs = entries.find((entry) => entry.name === name)?.dependencies ?? []
+      expect(
+        needs.filter((need) => FASTAPI_TREE.includes(need.name)),
+        name,
+      ).toEqual([])
+    }
   })
 })

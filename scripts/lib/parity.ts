@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // The parity check (ADR 0018, section 4): each language's parity map has one row per reference
 // test file of the waves and one per package outside them (M15's waves 1 and 2, M18's wave 3, ADR
-// 0021 §2, M19's wave 4 in Python, ADR 0024 §5, and M22's in Rust, `mcp` and `a2a`, ADR 0027 §7); its counts are the entries that the
+// 0021 §2, M19's wave 4 in Python, ADR 0024 §5, M22's in Rust, `mcp` and `a2a`, ADR 0027 §7, and
+// M23's wave 5 in Rust, `ag-ui` and `elysia`, ADR 0029 §6); its counts are the entries that the
 // language's tests carry, read from the `Ports:` line of each test module and the title of each
 // test; every entry not ported has exactly one gap with a reason from a closed set, and a guarded
 // entry has none.
@@ -33,13 +34,27 @@ export const WAVE_3 = ['context', 'models', 'governance']
 export const WAVE_4: readonly string[] = ['a2ui', 'ag-ui', 'elysia', 'mcp', 'a2a']
 /**
  * The packages M22 adds in Rust (ADR 0027 §1 and §7), Rust's wave 4; their pending gaps are read
- * against M22's status. `a2ui`, `ag-ui` and `elysia` keep one `out-of-scope` row each in Rust.
+ * against M22's status.
  */
 export const RUST_WAVE_4: readonly string[] = ['mcp', 'a2a']
+/**
+ * The reference packages M23 ports to Rust (ADR 0029 §1 and §6), Rust's wave 5, `elysia`'s entries by
+ * `lugos-ag-ui` and `lugos-axum`; their pending gaps are read against M23's status. `a2ui` keeps its
+ * `out-of-scope` row in Rust.
+ */
+export const RUST_WAVE_5: readonly string[] = ['ag-ui', 'elysia']
+/**
+ * The package directories M23 adds in each language (ADR 0029 §1). `fastapi` and `axum` port no
+ * reference package of their own: they are the equivalents of the Elysia plugin.
+ */
+export const WAVE_5: Readonly<Record<'python' | 'rust', readonly string[]>> = {
+  python: ['fastapi'],
+  rust: ['ag-ui', 'axum'],
+}
 /** The packages each language's map holds row by row, one row per reference test file. */
 const IN_SCOPE: Readonly<Record<'python' | 'rust', ReadonlySet<string>>> = {
   python: new Set([...WAVE_1, ...WAVE_2, ...WAVE_3, ...WAVE_4]),
-  rust: new Set([...WAVE_1, ...WAVE_2, ...WAVE_3, ...RUST_WAVE_4]),
+  rust: new Set([...WAVE_1, ...WAVE_2, ...WAVE_3, ...RUST_WAVE_4, ...RUST_WAVE_5]),
 }
 
 /**
@@ -59,14 +74,28 @@ export const presentRustWave4 = (root: string): string[] =>
   RUST_WAVE_4.filter((name) => existsSync(join(root, 'rust', name)))
 
 /**
- * The wave of a reference test file for `language`: `waveOf`'s, and 4 for a wave-4 file of the
- * language, `WAVE_4` in Python (ADR 0024 §5) and `RUST_WAVE_4` in Rust (ADR 0027 §7).
+ * The wave-5 packages of `language` whose directory exists under `root/<language>`, in `WAVE_5`'s
+ * order: the wave-5 literal the pinned gate tests add beside the earlier ones while M23 adds the
+ * packages one by one (ADR 0029 §9).
  */
-export function languageWaveOf(path: string, language: 'python' | 'rust'): 1 | 2 | 3 | 4 | null {
+export const presentWave5 = (root: string, language: 'python' | 'rust'): string[] =>
+  WAVE_5[language].filter((name) => existsSync(join(root, language, name)))
+
+/**
+ * The wave of a reference test file for `language`: `waveOf`'s, 4 for a wave-4 file of the
+ * language, `WAVE_4` in Python (ADR 0024 §5) and `RUST_WAVE_4` in Rust (ADR 0027 §7), and 5 for
+ * one of `RUST_WAVE_5` in Rust (ADR 0029 §6).
+ */
+export function languageWaveOf(
+  path: string,
+  language: 'python' | 'rust',
+): 1 | 2 | 3 | 4 | 5 | null {
   const wave = waveOf(path)
   if (wave !== null) return wave
   const wave4 = language === 'python' ? WAVE_4 : RUST_WAVE_4
-  return wave4.includes(path.split('/')[1] ?? '') ? 4 : null
+  const name = path.split('/')[1] ?? ''
+  if (wave4.includes(name)) return 4
+  return language === 'rust' && RUST_WAVE_5.includes(name) ? 5 : null
 }
 
 /**
@@ -95,6 +124,10 @@ export function waveStatuses(plan: string): WaveStatuses {
   const status = (name: string) => milestones.find((item) => item.name === name)?.status ?? null
   return { m15: status('M15'), m18: status('M18'), m19: status('M19'), m22: status('M22') }
 }
+
+/** The status wave 5's pending gaps are read against: M23's (ADR 0029 §6). */
+export const wave5Status = (plan: string): string | null =>
+  parseMilestones(plan, 23).find((item) => item.name === 'M23')?.status ?? null
 
 /** The status a language's wave-4 rows are read against: M19's in Python, M22's in Rust. */
 export const languageWave4Status = (
@@ -326,6 +359,8 @@ export type ParityInput = {
    * M22's for the Rust map (`languageWave4Status`). Absent, wave-4 pending gaps are not enforced.
    */
   readonly wave4Status?: string | null
+  /** M23's status, read for Rust's wave-5 rows (`wave5Status`). Absent, their pending gaps are not enforced. */
+  readonly wave5Status?: string | null
 }
 
 const GAP_REASON = /^(?:ts-only: \S.*|divergence (D-\d+)|pending T\d+[a-z]?)$/
@@ -369,6 +404,7 @@ export function checkParity(input: ParityInput): string[] {
   const { mapPath, suite: files, guarded, divergences, status } = input
   const wave3Status = input.wave3Status ?? null
   const wave4Status = input.wave4Status ?? null
+  const wave5Status = input.wave5Status ?? null
   const language = input.language ?? (/(?:^|\/)rust\.md$/.test(mapPath) ? 'rust' : 'python')
   const inScope = IN_SCOPE[language]
   const problems: string[] = []
@@ -436,11 +472,11 @@ export function checkParity(input: ParityInput): string[] {
       } else if (reason[1] !== undefined && !divergences.includes(reason[1])) {
         problems.push(`${where}: ${reason[1]} names no row of conformance/divergences.md`)
       }
-      const milestone = wave === 4 ? wave4Status : wave === 3 ? wave3Status : status
+      const late = wave === 3 || wave === 4 || wave === 5
+      const milestone = late ? { 3: wave3Status, 4: wave4Status, 5: wave5Status }[wave] : status
       if (gap.reason.startsWith('pending') && milestone !== null && ENFORCED.test(milestone)) {
         problems.push(`${where}: "${gap.title}" is pending while the milestone is ${milestone}`)
       }
-      const late = wave === 3 || wave === 4
       if (late && STRICT_FOLDERS.includes(folder) && gap.reason.startsWith('ts-only')) {
         problems.push(
           `${where}: "${gap.title}" is an entry of a strict folder, which takes no ts-only gap`,
@@ -483,6 +519,10 @@ export function checkParity(input: ParityInput): string[] {
     const packages = language === 'python' ? WAVE_4 : RUST_WAVE_4
     const thresholds = waveThresholds(input.map, 4, guarded, {}, packages).problems
     problems.push(...thresholds.map((problem) => `${mapPath}: wave 4: ${problem}`))
+  }
+  if (language === 'rust' && wave5Status !== null && ENFORCED.test(wave5Status)) {
+    const thresholds = waveThresholds(input.map, 5, guarded, {}, RUST_WAVE_5).problems
+    problems.push(...thresholds.map((problem) => `${mapPath}: wave 5: ${problem}`))
   }
   return problems
 }
@@ -582,7 +622,8 @@ export async function runParityCheck(
   const divergences = [
     ...(await read('conformance/divergences.md')).matchAll(/^\| (D-\d+) \|/gm),
   ].map((match) => match[1] ?? '')
-  const statuses = waveStatuses(await read('docs/context/plan.md'))
+  const plan = await read('docs/context/plan.md')
+  const statuses = waveStatuses(plan)
   const out: string[] = []
   const err: string[] = []
   for (const language of LANGUAGES) {
@@ -598,6 +639,7 @@ export async function runParityCheck(
       wave3Status: statuses.m18,
       language,
       wave4Status: languageWave4Status(statuses, language),
+      wave5Status: wave5Status(plan),
     })
     err.push(...problems.map((problem) => `check-parity: ${problem}`))
     const { rows } = parseParityMap(await read(mapPath))
@@ -626,13 +668,14 @@ export type UsageShare = { readonly ported: number; readonly counted: number }
 /**
  * The thresholds of FR-LANG13 over the rows of one wave of a parity map (`testing` rows by their
  * wave mark; wave 3 is M18's, ADR 0021 §2; wave 4 is M19's in Python, ADR 0024 §5, and M22's in
- * Rust, ADR 0027 §7, whose `packages` are `RUST_WAVE_4`): no `pending` gap; every strict entry ported or a divergence; every guarded entry
+ * Rust, ADR 0027 §7, whose `packages` are `RUST_WAVE_4`; wave 5 is M23's in Rust, whose `packages`
+ * are `RUST_WAVE_5`): no `pending` gap; every strict entry ported or a divergence; every guarded entry
  * ported; every usage gap `ts-only` or a divergence; per package, at least 90 % of the counted
  * usage entries ported. Rows named in `awaiting` are skipped; `packages` replaces the wave's.
  */
 export function waveThresholds(
   text: string,
-  wave: 1 | 2 | 3 | 4,
+  wave: 1 | 2 | 3 | 4 | 5,
   guarded: readonly GuardedEntry[],
   awaiting: Readonly<Record<string, string>> = {},
   packages: readonly string[] = [WAVE_1, WAVE_2, WAVE_3, WAVE_4][wave - 1] ?? [],
