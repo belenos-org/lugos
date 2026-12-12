@@ -12,11 +12,12 @@ mod support;
 use lugos_testing::canonical;
 use support::runs;
 
-/// The cases Rust does not resume as the reference yet (divergence D-62, `lugos-k8d`).
+/// The cases Rust does not resume as the reference yet (divergence D-62, `lugos-k8d`). Each must
+/// still differ from the reference: the port that corrects one takes it out of this list.
 const PENDING: [&str; 3] = ["tool-gone-approved", "tool-gone-begun", "tool-gone-settled"];
 
-/// given the eight retry cases, when Rust resumes each record with resume.json, then the events
-/// equal expected.jsonl and the record final-record.json canonically
+/// given the retry cases, when Rust resumes each record with resume.json, then the events equal
+/// expected.jsonl and the record final-record.json canonically, but for the pending cases
 #[test]
 fn each_retried_call_resumes_in_rust() {
     let cases = runs::retry_cases();
@@ -37,10 +38,14 @@ fn each_retried_call_resumes_in_rust() {
             PENDING[2]
         ]
     );
-    for case in cases.iter().filter(|case| !PENDING.contains(&case.name.as_str())) {
+    for case in &cases {
         let record = serde_json::from_str(&case.file("record.json")).expect("a run record");
         let resumed = runs::resume_record(&case.setup, record, None);
         let lines: String = resumed.lines.iter().flat_map(|line| [line.as_str(), "\n"]).collect();
+        if PENDING.contains(&case.name.as_str()) {
+            assert_ne!(lines, case.file("expected.jsonl"), "{}: no longer pending", case.name);
+            continue;
+        }
         assert_eq!(lines, case.file("expected.jsonl"), "{}: expected.jsonl", case.name);
         let record = serde_json::to_value(&resumed.record).expect("a record has a JSON form");
         assert_eq!(

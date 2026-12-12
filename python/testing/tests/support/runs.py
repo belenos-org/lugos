@@ -246,7 +246,8 @@ def stub_tools(
             needs_approval=tool.get("needsApproval") is True,
         )
 
-    return [stub(as_object(tool)) for tool in as_list(setup["tools"])]
+    # A resumed process may have its own tools, when a deployment removed or changed some.
+    return [stub(as_object(tool)) for tool in as_list(segment.get("tools", setup["tools"]))]
 
 
 def _decision(value: Mapping[str, JsonValue]) -> Decision:

@@ -409,7 +409,10 @@ fn agent_of(setup: &Value, segment: &Value, hooks: &Arc<Hooks>) -> lugos_core::A
     options.clock = Some(Arc::new(fixed_clock(number(&clock["start"]), number(&clock["step"]))));
     let prefix = segment["ids"]["prefix"].as_str().expect("an id prefix");
     options.ids = Some(Arc::new(sequential_ids(prefix)));
-    options.tools = setup["tools"]
+    // A resumed process may have its own tools, when a deployment removed or changed some.
+    options.tools = segment
+        .get("tools")
+        .unwrap_or(&setup["tools"])
         .as_array()
         .expect("tools is an array")
         .iter()

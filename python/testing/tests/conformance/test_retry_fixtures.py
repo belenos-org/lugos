@@ -14,7 +14,8 @@ from lugos.testing import OfflineAsyncTestCase, canonical
 from ..support.runs import RETRIES, as_object, read_json, resume_record
 from ..support.stores import MapRunStore
 
-# The cases Python does not resume as the reference yet (divergence D-62, `lugos-k8d`).
+# The cases Python does not resume as the reference yet (divergence D-62, `lugos-k8d`). Each must
+# still differ from the reference: the port that corrects one takes it out of this list.
 PENDING = ["tool-gone-approved", "tool-gone-begun", "tool-gone-settled"]
 CASES = sorted(path.name for path in RETRIES.iterdir() if path.is_dir())
 
@@ -23,8 +24,8 @@ class RetryFixturesTest(OfflineAsyncTestCase):
     """Python resumes the reference's retried calls."""
 
     async def test_resumes_the_retried_calls(self) -> None:
-        """given the eight retry cases, when Python resumes each record with resume.json, then the
-        events equal expected.jsonl and the record final-record.json canonically
+        """given the retry cases, when Python resumes each record with resume.json, then the events
+        equal expected.jsonl and the record final-record.json canonically, but for the pending cases
         """
         self.assertEqual(
             CASES,
@@ -41,8 +42,6 @@ class RetryFixturesTest(OfflineAsyncTestCase):
             ],
         )
         for name in CASES:
-            if name in PENDING:
-                continue
             with self.subTest(name):
                 case = RETRIES / name
                 setup = as_object(read_json(case / "resume.json"))
@@ -53,6 +52,9 @@ class RetryFixturesTest(OfflineAsyncTestCase):
                 resumed = await resume_record(setup, store, record.run_id)
 
                 expected = (case / "expected.jsonl").read_text("utf-8").splitlines()
+                if name in PENDING:
+                    self.assertNotEqual(resumed.lines, expected, "corrected: no longer pending")
+                    continue
                 self.assertEqual(resumed.lines, expected)
                 self.assertEqual(
                     f"{canonical(run_record_to_json(resumed.record))}\n",
