@@ -5,7 +5,7 @@ import { MEDIA_TOKENS, outputAllowance } from './budget.ts'
 import { inputParts } from './content.ts'
 import type { ApprovalRequest, Approvals, Decision, Elicitation } from './decision.ts'
 import type { SerializableError } from './errors.ts'
-import { toSerializableError } from './errors.ts'
+import { LugosConfigError, toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
 import type { JsonValue } from './json.ts'
 import { isJsonValue } from './json.ts'
@@ -353,7 +353,7 @@ function resume(state: RunState, approvals: Approvals): Transition {
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
   const answers: { [callId: string]: Pick<RunnableToolCall, 'answer' | 'carry'> } = {}
-  const attempts: { [callId: string]: string } = {}
+  const attempts: { [callId: string]: string } = Object.create(null)
   if (first !== undefined && first.call === undefined) {
     return approvals[first.requestId]?.answer === 'approved'
       ? callModel(next)
@@ -377,8 +377,8 @@ function resume(state: RunState, approvals: Approvals): Transition {
     if (request.outcomeUnknown || request.elicitation) attempts[call.callId] = request.requestId
     const { carry, requestId } = request
     // A question about an edited call holds the edited input, and its retry keeps it.
-    const kept = request.call?.input === call.input ? undefined : request.call?.input
-    const input = answer.input !== undefined || kept === undefined ? answer.input : JSON.parse(kept)
+    const kept = answer.input === undefined && request.call?.input !== call.input
+    const input = kept ? heldInput(request) : answer.input
     const edits = input === undefined ? next.edits : { ...next.edits, [call.callId]: input }
     // The attempt that returned an answered form is over, so its begin hides no earlier effect.
     const over = request.elicitation && !request.outcomeUnknown && keyOf(next, index)
@@ -390,6 +390,15 @@ function resume(state: RunState, approvals: Approvals): Transition {
     next = { ...next, cleared: [...next.cleared, index], edits, journal }
   }
   return gate(next, answers, attempts)
+}
+
+/** The input a request holds. The model's never replaces one that cannot be read back. */
+function heldInput({ requestId, call }: ApprovalRequest): JsonValue {
+  try {
+    return JSON.parse(call?.input ?? '')
+  } catch {
+    throw new LugosConfigError(`the input approval request ${requestId} holds is not valid JSON`)
+  }
 }
 
 /** Starts the next step, unless the run has used all its steps; `beforeModel` runs first. */
@@ -826,31 +835,33 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
 function settle(state: RunState, index: number, outcome: ToolOutcome): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
-  const editedInput = state.edits[call.callId]
+  const { callId, name } = call
+  const editedInput = Object.hasOwn(state.edits, callId) ? state.edits[callId] : undefined
   const key = keyOf(state, index)
+  const entry = state.journal.find((each) => each.key === key)
   // A question about the call shows the input it runs with.
   const shown = editedInput === undefined ? call : { ...call, input: JSON.stringify(editedInput) }
   if (outcome.type === 'approval') {
     const { requestId, effect, elicitation, carry } = outcome
-    const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
+    const reason = `${name} needs ${elicitation ? 'an answer' : 'approval'}`
     const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
     // A begin loaded from the journal may have run, whatever this attempt asks.
-    const begun = state.journal.some((entry) => entry.key === key)
-    const unknown = begun && { outcomeUnknown: { key } }
+    const unknown = entry && { outcomeUnknown: { key } }
     const request = { requestId, reason, call: shown, effect, ...asked, ...unknown }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'unknown') {
-    // An idempotent tool runs again with the same key; any other call waits for a human.
-    if (outcome.idempotent) return begin(state, runnable(state, index, call))
+    // An idempotent tool runs again with the same key, as part of the attempt that began; any
+    // other call waits for a human.
+    const attempt = entry?.attempt && { attempt: entry.attempt }
+    if (outcome.idempotent) return begin(state, { ...runnable(state, index, call), ...attempt })
     const { requestId, effect } = outcome
-    const reason = `${call.name} may have run: its outcome is unknown`
+    const reason = `${name} may have run: its outcome is unknown`
     const request = { requestId, reason, call: shown, effect, outcomeUnknown: { key } }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   const output = (value: JsonValue) =>
     editedInput === undefined ? value : { editedInput, output: value }
-  const { callId, name } = call
   // The end tool's value is the run's output, which is JSON: tool content cannot be one.
   const result: ToolResult =
     outcome.type === 'attached'

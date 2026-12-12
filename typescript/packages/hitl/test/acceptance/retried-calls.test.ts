@@ -4,7 +4,7 @@
 // 12 December 2026): the input a human edited, and that an earlier attempt may have run. Each run
 // goes from process to process through the desk, over the same stores.
 import type { AgentEvent, ApprovalAnswer, ModelStreamPart, SavePort, Tool } from '@lugos/core'
-import { defineAgent, toolElicitation } from '@lugos/core'
+import { defineAgent, LugosConfigError, toolElicitation } from '@lugos/core'
 import { fakeModel, fixedClock, sequentialIds } from '@lugos/testing'
 import { describe, expect, it } from 'vitest'
 import { createApprovals, memoryApprovalStore, memoryRunStore } from '../../src/index.ts'
@@ -14,8 +14,8 @@ const form = {
   message: 'Sure?',
   requestedSchema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] },
 }
-const call: ModelStreamPart[] = [
-  { type: 'tool-call', callId: 'c1', name: 'pay', input: '{"n":1}' },
+const call = (callId: string): ModelStreamPart[] => [
+  { type: 'tool-call', callId, name: 'pay', input: '{"n":1}' },
   {
     type: 'finish',
     finishReason: { unified: 'tool-calls' },
@@ -30,6 +30,7 @@ function lab(options: {
   /** How many of the first attempts return a form. */
   asks?: number
   gated?: boolean
+  callId?: string
 }) {
   const clock = movableClock(1_000)
   const store = memoryApprovalStore()
@@ -71,7 +72,7 @@ function lab(options: {
     }
     const agent = defineAgent({
       name: 'a',
-      model: fakeModel(first ? [call, textTurn('ok')] : [textTurn('ok')]),
+      model: fakeModel(first ? [call(options.callId ?? 'c1'), textTurn('ok')] : [textTurn('ok')]),
       tools: [pay],
       budget: { maxSteps: 4 },
       clock: fixedClock(0),
@@ -173,6 +174,55 @@ describe('an edited input', () => {
       { durable: false, ...all },
     ])
   })
+
+  it('given a tool call id that names a member of every object, when its call runs, edited or not, the process dies after the begin and the question is approved, then the question shows the input of the call and the call runs with it, once', async () => {
+    for (const callId of ['__proto__', 'constructor']) {
+      for (const gated of [true, false]) {
+        const { process, answer, question, ran } = lab({ callId, gated })
+        if (gated) {
+          await process()
+          await answer(edit)
+        }
+        await process(true)
+        await process()
+        const asked = (await question())?.input
+        await answer(approved)
+        await process()
+        const input = { n: gated ? 2 : 1 }
+        expect({ callId, asked, ran }).toEqual({ callId, asked: input, ran: [input] })
+      }
+    }
+  })
+
+  it('given a question whose input is no JSON, when the run is resumed, then the resume is refused with LugosConfigError before anything runs', async () => {
+    const ran: unknown[] = []
+    const agent = defineAgent({
+      name: 'a',
+      model: fakeModel([call('c1')]),
+      tools: [
+        {
+          name: 'pay',
+          description: 'Pays.',
+          inputSchema: { type: 'object' },
+          effect: 'external',
+          needsApproval: true,
+          execute: (input) => ran.push(input),
+        },
+      ],
+      budget: { maxSteps: 4 },
+      clock: fixedClock(0),
+      ids: sequentialIds('id-'),
+    })
+    const { state } = await agent.run('go').result
+    const [request] = state?.approvals ?? []
+    if (!state || !request?.call) throw new Error('the run asks about its call')
+    const broken = { ...request, call: { ...request.call, input: '{"n":' } }
+    const resume = { ...state, approvals: [broken] }
+    const approvals = { [request.requestId]: approved }
+    const refused = await agent.run(undefined, { resume, approvals }).result.catch((e) => e)
+    expect(refused).toBeInstanceOf(LugosConfigError)
+    expect(ran).toEqual([])
+  })
 })
 
 describe('a possible earlier effect', () => {
@@ -192,6 +242,22 @@ describe('a possible earlier effect', () => {
     }
     const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
     expect(seen).toEqual([unknown, unknown])
+  })
+
+  it('given an idempotent call whose form was answered, when its rerun dies, then its recovery, and the next attempt returns a form that the human declines, then the model reads tool_outcome_unknown', async () => {
+    const seen: unknown[] = []
+    for (const crashes of [1, 2, 3]) {
+      const { process, answer, results } = lab({ idempotent: true, asks: 2, gated: false })
+      await process()
+      await answer(filled)
+      for (let n = 0; n < crashes; n++) await process(true)
+      await process()
+      await answer(declined)
+      await process()
+      seen.push(results)
+    }
+    const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
+    expect(seen).toEqual([unknown, unknown, unknown])
   })
 
   it('given the same form, when the human fills it in, then the call runs again with the answer', async () => {
