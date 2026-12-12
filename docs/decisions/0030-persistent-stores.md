@@ -1,6 +1,6 @@
 # ADR 0030 — Persistent stores for runs and approvals, and the identities they record
 
-- **Status:** accepted (2026-12-12, by the maintainer: "Oui pour q1 a q7", the recommended answers of section 11), then **amended the same day** on his proposal: JSON files become a product store, and one set of rules serves every storage (section 12, which prevails over sections 4, 8 and 10 where they differ; its questions Q8 and Q9 wait for him). Before that: proposed the same day, by the agent, at his request; `lugos-dfo.10`. Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
+- **Status:** accepted (2026-12-12, by the maintainer: "Oui pour q1 a q7", the recommended answers of section 11), then **amended the same day** on his proposal: JSON files become a product store, and one set of rules serves every storage (section 12, which prevails over sections 4, 8 and 10 where they differ; Q8 is answered, Q9 waits for him). Before that: proposed the same day, by the agent, at his request; `lugos-dfo.10`. Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
 - **Amends, once accepted:** the rows of [ADR 0008](0008-durable-runs.md) §1 ("A durable store (a database adapter) is the application's") and the `@lugos/hitl` README sentence "No storage engine". They keep their text and gain a dated note.
 
 ## Context
@@ -337,14 +337,28 @@ An application with another database writes these three functions, not eleven me
 
 Files are created readable by their owner only. They hold the conversation: the README says to encrypt them with the wrappers of `@lugos/governance` when it matters, and never to commit the folder.
 
-**JSON as the default.** Guides and examples start with it, and the short form `openStores('./data')` gives it. One limit is kept: **the application names the folder.** lugos never writes to disk a conversation that nobody asked to keep.
+**JSON as the default, in the folder that freedesktop.org defines.** The maintainer decided it on 2026-12-12. The default follows the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/), version 0.8, read that day:
+
+| Rule | Detail |
+|---|---|
+| Folder | `$XDG_STATE_HOME/<app>/lugos`, or `~/.local/state/<app>/lugos` when the variable is unset or empty |
+| Why *state* and not *data* | The specification defines state as what persists between restarts and is not portable enough for `$XDG_DATA_HOME`, such as "current state of the application that can be reused on a restart". A run with its lease belongs to one machine |
+| A relative path in the variable | Ignored, as the specification requires: the default is used |
+| Creation | Missing folders are created with mode `0700` |
+| No home directory, as in some containers and services | An error that asks for an explicit folder; never the current or a temporary one |
+| macOS and Windows | The same rule from the user's home directory, so that one page of documentation is true everywhere |
+
+The specification leaves the subfolder to the application, so **the application gives its name**; two applications never share a store by accident. It must be a plain folder name: a separator, `.` or `..` is refused. lugos still writes nothing until the application calls `openStores`: an agent without a store keeps nothing on disk.
 
 ```ts
-const stores = openStores('./data')                    // JSON files
+const stores = openStores({ app: 'invoice-agent' })    // JSON, ~/.local/state/invoice-agent/lugos
+const stores = openStores(jsonStorage('./data'))       // JSON, a folder of your choice
 const stores = openStores(sqliteStorage(database))     // SQLite
 const stores = openStores(postgresStorage(query))      // PostgreSQL
 const stores = openStores(myStorage)                   // anything with read, replace and find
 ```
+
+`XDG_STATE_HOME` is the one environment variable the package reads, and only for this short form. A service with several users or machines should name its storage: the default belongs to one user on one machine.
 
 **Still true from section 4:** guarantees and their conditions, managed stores (tenant, labels, purge; `RecordStorage` gains what they need), migration, encryption, and the multi-process contract, which now also tests a `RecordStorage` alone. **Tasks:** T2 becomes the rules, the JSON storage and the contract of `RecordStorage`; T3 becomes SQLite and PostgreSQL; the others stand.
 
@@ -352,7 +366,7 @@ const stores = openStores(myStorage)                   // anything with read, re
 
 | # | Question for the maintainer | Recommendation |
 |---|---|---|
-| Q8 | JSON by default, with a folder the application names? | Yes |
+| ~~Q8~~ | ~~JSON by default, with a folder the application names?~~ | **Answered on 2026-12-12:** JSON by default, following the freedesktop specification |
 | Q9 | The package now holds more than SQL: `@lugos/stores` instead of `@lugos/sql`? | Yes; no name is reserved yet |
 
 ## Independent review, 2026-12-12
