@@ -105,6 +105,10 @@ const AMENDED: Record<string, string> = {
 const M20_T2 =
   'M20 T2 (lugos-8b2.2): content parts, run input, tool content and mediaTokens (ADR 0025 §1 to §9); decisions, 10 Dec, "Maintainer: M20 approved"'
 
+/** The reason of the changes of `lugos-hkn` and `lugos-8d1` to the core (ADR 0008 §4, amended on 12 Dec). */
+const RETRIED_CALLS =
+  'lugos-hkn and lugos-8d1: a question about a tool call keeps the edited input and the possible earlier effect (ADR 0008 §4, amendment of 12 December 2026); decisions, 12 Dec, "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"'
+
 /**
  * FR-GOV1's amendment table (M16 T1; ADR 0020 §1; decisions, 7 Dec, "M16 evidence amendments"):
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
@@ -149,8 +153,8 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: M20_T2,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: 'f1ddabd14a3e48bda4dcae17ca74441d680aa6026179df316df5e9537bbeecf1',
-    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}`,
+    sha256: 'ca6fb49d20c84b152f90c8eb0546a0185eadbcba45fe11290c49a8eaa8ab059b',
+    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}`,
   },
   'packages/core/src/runtime/loop.ts': {
     sha256: 'fa4caff490e0f5e933898feb24db2ce722411662ab3fccb43f1cd43121564f8e',
@@ -160,7 +164,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
   lines: 2390,
-  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}`,
+  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
 const CORE_LINES_BEFORE_M20 = 2229

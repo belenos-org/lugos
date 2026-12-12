@@ -375,9 +375,11 @@ function resume(state: RunState, approvals: Approvals): Transition {
     }
     // An approved ask allows one attempt, as an approved retry does (ADR 0010, section 4).
     if (request.outcomeUnknown || request.elicitation) attempts[call.callId] = request.requestId
-    const edits =
-      answer.input === undefined ? next.edits : { ...next.edits, [call.callId]: answer.input }
     const { carry } = request
+    // A question about an edited call holds the edited input, and its retry keeps it.
+    const kept = request.call?.input === call.input ? undefined : request.call?.input
+    const input = answer.input !== undefined || kept === undefined ? answer.input : JSON.parse(kept)
+    const edits = input === undefined ? next.edits : { ...next.edits, [call.callId]: input }
     const content = answer.content !== undefined && { answer: answer.content }
     answers[call.callId] = { ...content, ...(carry !== undefined && { carry }) }
     next = { ...next, cleared: [...next.cleared, index], edits }
@@ -819,11 +821,14 @@ function settleTool(state: RunState, index: number, outcome: ToolOutcome): Trans
 function settle(state: RunState, index: number, outcome: ToolOutcome): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
+  const editedInput = state.edits[call.callId]
+  // A question about the call shows the input it runs with.
+  const shown = editedInput === undefined ? call : { ...call, input: JSON.stringify(editedInput) }
   if (outcome.type === 'approval') {
     const { requestId, effect, elicitation, carry } = outcome
     const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
     const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
-    const request = { requestId, reason, call, effect, ...asked }
+    const request = { requestId, reason, call: shown, effect, ...asked }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'unknown') {
@@ -832,12 +837,9 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
     const { requestId, effect } = outcome
     const reason = `${call.name} may have run: its outcome is unknown`
     const outcomeUnknown = { key: keyOf(state, index) }
-    return flushResults({
-      ...state,
-      requests: [...state.requests, { requestId, reason, call, effect, outcomeUnknown }],
-    })
+    const request = { requestId, reason, call: shown, effect, outcomeUnknown }
+    return flushResults({ ...state, requests: [...state.requests, request] })
   }
-  const editedInput = state.edits[call.callId]
   const output = (value: JsonValue) =>
     editedInput === undefined ? value : { editedInput, output: value }
   const { callId, name } = call

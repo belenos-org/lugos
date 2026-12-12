@@ -97,7 +97,8 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'packages/testing/test/contracts/listable-vector-port-cases.test.ts':
     'Maintainer: lugos-t72 reference window',
   'scripts/test/m13-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
-  'scripts/test/m14-evidence.test.ts': 'Maintainer: lugos-t72 reference window',
+  'scripts/test/m14-evidence.test.ts':
+    'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
   'packages/mcp/src/runtime/connect.ts': 'Maintainer: lugos-9tm reference window',
   'packages/mcp/test/usage/refuse-a-redirect.test.ts': 'Maintainer: lugos-9tm reference window',
   'api/provider-http.d.ts': 'Maintainer: lugos-9tm reference window',
@@ -163,6 +164,10 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-38i, the three service proposals and their reference window',
   'scripts/test/aliases.test.ts':
     'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'packages/core/src/domain/transition.ts':
+    'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
+  'packages/hitl/test/acceptance/retried-calls.test.ts':
+    'Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire',
   'scripts/test/deps-rust-functions.test.ts':
     "Maintainer: M23 Q7's exception replaced by a detector",
 }
