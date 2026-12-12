@@ -1,0 +1,50 @@
+{
+  "name": "@lugos/stores",
+  "version": "0.9.0",
+  "description": "Persistent stores for lugos runs and approvals: one small storage port, which any database can implement, and a contract that checks an implementation, several processes included.",
+  "keywords": [
+    "lugos",
+    "agent",
+    "ai",
+    "persistence",
+    "durable",
+    "storage",
+    "store"
+  ],
+  "type": "module",
+  "license": "CECILL-C",
+  "author": "Jonathan Mercier",
+  "homepage": "https://github.com/belenos-org/lugos/tree/main/typescript/packages/stores#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/belenos-org/lugos.git",
+    "directory": "typescript/packages/stores"
+  },
+  "bugs": {
+    "url": "https://github.com/belenos-org/lugos/issues"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md",
+    "LICENSE",
+    "LICENSE.fr",
+    "sbom.cdx.json"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@lugos/core": "workspace:*"
+  }
+}

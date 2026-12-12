@@ -296,7 +296,8 @@ function sizeProblems(
       }
       continue
     }
-    if (target !== pinned) {
+    // A package added after the pin has no recorded target; its own milestone sets one.
+    if (recorded[directory] !== undefined && target !== pinned) {
       problems.push(
         `${where}: target ${target}, not the pin record’s ${pinned}, which ADR 0025 §11 keeps`,
       )

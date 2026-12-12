@@ -1,7 +1,91 @@
 {
   "$comment": "The pin window (ADR 0020 §1): every file the pin record covers that differs from the pin, or is new under packages/, with the task that changed it and the decisions row that allows it (date and quoted title). A pin move empties it.",
   "files": {
+    "api/stores.d.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "api/testing.d.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "examples/guides.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "examples/no-side-effects.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/index.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/src/ports/storage.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/acceptance/record-storage-contract.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/file-storage.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/memory-storage.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/races.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/support/select.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/usage/exclusions.json": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/usage/write-your-own-storage-and-check-it.test.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
@@ -36,6 +120,13 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "scripts/test/aliases.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "scripts/test/deps-rust-functions.test.ts": [
       {
         "task": "lugos-126",
@@ -43,7 +134,42 @@
         "decision": "Maintainer: M23 Q7's exception replaced by a detector"
       }
     ],
+    "scripts/test/layout.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/licences.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/m12-evidence.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/m13-evidence.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "scripts/test/m14-evidence.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/m16-recipes.test.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
@@ -57,11 +183,46 @@
         "decision": "Maintainer: M24 sizes of testing and core"
       }
     ],
+    "scripts/test/pack.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/pack/smoke.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/release-config.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "scripts/test/release-version.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "scripts/test/size.test.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 sizes of testing and core"
+      }
+    ],
+    "scripts/test/usage-docs.test.ts": [
+      {
+        "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ]
   }

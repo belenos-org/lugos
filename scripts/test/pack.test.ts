@@ -32,6 +32,7 @@ const NAMES = [
   'otel',
   'provider-http',
   'rag',
+  'stores',
   'testing',
   'tools',
 ].map((name) => `@lugos/${name}`)
@@ -89,7 +90,7 @@ describe('the archives of the workspace', () => {
     const version: string = JSON.parse(
       readFileSync(resolveReference('packages/core/package.json'), 'utf8'),
     ).version
-    expect(archives).toHaveLength(16)
+    expect(archives).toHaveLength(17)
     for (const archive of archives) {
       const manifest: Manifest = JSON.parse(
         readArchive(readFileSync(join(out, archive.file)))

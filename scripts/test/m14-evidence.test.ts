@@ -15,7 +15,7 @@
 // - FR-GOV29 (documents): the governance README and guide state that lugos makes no claim of
 //   compliance, and use neither "compliant" nor "certified".
 // - FR-GOV30: every new export of governance, hitl, testing, otel and mcp is used by a usage test
-//   or excluded with a reason, the governance guide is in place among 16 guides, and the glossary
+//   or excluded with a reason, the governance guide is in place among 17 guides, and the glossary
 //   has the rows ADR 0017's consequences list.
 // - FR-GOV31: the red-evidence record names, for every capability, a first test that exists and
 //   carries its criterion, and an API element that the snapshot now has.
@@ -56,6 +56,9 @@ const M20_T4 =
 const M20_AG_UI =
   'a user part may be an image or a file part, so the test reads text parts only (M20 T2; decisions, 10 Dec, "Maintainer: M20 core size, the ag-ui usage test and T11 (`lugos-5jr`)")'
 
+/** The reason of the package-count changes of M24 T1, `@lugos/stores`. */
+const M24 =
+  'one more package, `@lugos/stores` (M24 T1; decisions, 12 Dec, "Maintainer: M24 approved")'
 /** The reason of the raised testing target. */
 const M24_SIZES =
   'the testing target 3,200 (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core")'
@@ -63,7 +66,7 @@ const M24_SIZES =
 /** Files whose change only adds lines: the lines at `badfabc` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
   'examples/no-side-effects.test.ts':
-    'imports @lugos/governance with the other packages (ADR 0017 §11; decisions, 3 Dec, "M14 T2")',
+    'imports @lugos/governance with the other packages (ADR 0017 §11; decisions, 3 Dec, "M14 T2"); then @lugos/stores (M24 T1)',
   'scripts/test/deps.test.ts': 'FR-GOV8 added (decisions, 3 Dec, "M14 T2")',
 }
 /** Files whose existing assertions changed, each for a reason FR-GOV0 or ADR 0017 §11 gives. */
@@ -77,17 +80,17 @@ const AMENDED: Record<string, string> = {
   'packages/ag-ui/test/usage/decide-in-start-who-runs-what.test.ts': M20_AG_UI,
   'packages/provider-http/test/conformance/responses-live-replay.test.ts':
     'the live-m7 replays report cacheWriteInputTokens 0 (decisions, 9 Dec, "Maintainer: lugos-t72 reference window", `lugos-29d`)',
-  'examples/guides.test.ts': `FR-GD1, amended to 16 guides in T2 (ADR 0017 §11; decisions, 3 Dec, "M14 T2"); and ${M17}`,
-  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 16 (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M17}`,
-  'scripts/test/m13-evidence.test.ts': `the guide count of FR-CTX27 follows the package count, 16, and FR-CTX0 records it (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M17}`,
-  'scripts/test/size.test.ts': `the governance target and the raised testing, hitl and otel targets (ADR 0017 §14 and its amendment); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved"); and the otel target 700 of ADR 0025 §11 (M20 T4, lugos-8b2.4; decisions, 10 Dec, "Maintainer: M20 approved"); and ${M24_SIZES}`,
-  'scripts/test/licences.test.ts': 'package count 15 to 16 (ADR 0017 §11)',
-  'scripts/test/pack.test.ts': `package list and count 15 to 16 (ADR 0017 §11); and ${M17}`,
-  'scripts/test/pack/smoke.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
-  'scripts/test/release-config.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
-  'scripts/test/release-version.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
-  'scripts/test/usage-docs.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M17}`,
-  'scripts/test/aliases.test.ts': 'entry-point count 17 to 18 (ADR 0017 §11)',
+  'examples/guides.test.ts': `FR-GD1, amended to 16 guides in T2 (ADR 0017 §11; decisions, 3 Dec, "M14 T2"); and ${M24}; and ${M17}`,
+  'scripts/test/m12-evidence.test.ts': `the guide count of FR-RES30 follows the package count, 16 (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M24}; and ${M17}`,
+  'scripts/test/m13-evidence.test.ts': `the guide count of FR-CTX27 follows the package count, 16, and FR-CTX0 records it (decisions, 3 Dec, "M14 T2"); and ${M16}; and ${M24}; and ${M17}`,
+  'scripts/test/size.test.ts': `the governance target and the raised testing, hitl and otel targets (ADR 0017 §14 and its amendment); and the core target 2,420 of ADR 0025 §11, as amended on 10 Dec (${M20_T2_TESTS}); and the provider-http target 1,750 of ADR 0025 §11 (M20 T3, lugos-8b2.3; decisions, 10 Dec, "Maintainer: M20 approved"); and the otel target 700 of ADR 0025 §11 (M20 T4, lugos-8b2.4; decisions, 10 Dec, "Maintainer: M20 approved"); and ${M24}; and ${M24_SIZES}`,
+  'scripts/test/licences.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M24}`,
+  'scripts/test/pack.test.ts': `package list and count 15 to 16 (ADR 0017 §11); and ${M24}; and ${M17}`,
+  'scripts/test/pack/smoke.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M24}; and ${M17}`,
+  'scripts/test/release-config.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M24}; and ${M17}`,
+  'scripts/test/release-version.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M24}; and ${M17}`,
+  'scripts/test/usage-docs.test.ts': `package count 15 to 16 (ADR 0017 §11); and ${M24}; and ${M17}`,
+  'scripts/test/aliases.test.ts': `entry-point count 17 to 18 (ADR 0017 §11); and ${M24}`,
   'scripts/test/m11-evidence.test.ts': M17,
   'scripts/test/reachability.test.ts': M17,
   'scripts/test/sbom.test.ts': M17,
@@ -250,7 +253,7 @@ describe('M14 evidence', () => {
     }
   })
 
-  it('FR-GOV30: given every new export of governance, hitl, testing, otel and mcp, docs/guides/ and the glossary, when check-usage, the guides test and a glossary check run, then every export is used by a usage test or excluded with a reason, docs/guides/governance.md has the five sections and is linked from the governance README among 16 guides, and the glossary has the rows of ADR 0017, audit_failed, store_key_unavailable and store_decrypt_failed included', () => {
+  it('FR-GOV30: given every new export of governance, hitl, testing, otel and mcp, docs/guides/ and the glossary, when check-usage, the guides test and a glossary check run, then every export is used by a usage test or excluded with a reason, docs/guides/governance.md has the five sections and is linked from the governance README among 17 guides, and the glossary has the rows of ADR 0017, audit_failed, store_key_unavailable and store_decrypt_failed included', () => {
     const NEW_EXPORTS: Record<string, Record<string, readonly string[]>> = {
       '@lugos/governance': {
         '.': [
@@ -360,7 +363,7 @@ describe('M14 evidence', () => {
     expect(read('packages/governance/README.md')).toContain(
       '](https://github.com/belenos-org/lugos/blob/main/docs/guides/governance.md)',
     )
-    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(16)')
+    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(17)')
     // The M14 sections of the other guides are level-3 headings under "The steps" (FR-GD1).
     for (const [name, heading] of [
       ['hitl', '### Keep runs and approvals per tenant'],

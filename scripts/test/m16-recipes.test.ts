@@ -100,7 +100,7 @@ describe('M16 recipes', () => {
     await import(pathToFileURL(block?.file ?? '').href)
   }, 120_000)
 
-  it('FR-FU15: given a recipe block with a planted type error, when the recipe check type-checks it, then it fails naming the error, and the guide count stays 16', async () => {
+  it('FR-FU15: given a recipe block with a planted type error, when the recipe check type-checks it, then it fails naming the error, and the guide count stays 17', async () => {
     const planted = join(OUT, 'planted.ts')
     await mkdir(OUT, { recursive: true })
     await writeFile(planted, "const sealed: number = 'one'\nexport {}\n")
@@ -112,6 +112,6 @@ describe('M16 recipes', () => {
     const guides = (await readdir(join(REPOSITORY, 'docs/guides'))).filter((name) =>
       name.endsWith('.md'),
     )
-    expect(guides).toHaveLength(16)
+    expect(guides).toHaveLength(17)
   }, 120_000)
 })

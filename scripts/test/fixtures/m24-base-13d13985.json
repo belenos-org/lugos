@@ -1,0 +1,60 @@
+{
+  "$comment": "The third-party dependencies of each published manifest, and the development tools of each language, at M24's base (FR-STO0).",
+  "commit": "13d13985",
+  "published": {
+    "typescript/packages/a2a/package.json": ["@a2a-js/sdk"],
+    "typescript/packages/ag-ui/package.json": ["@ag-ui/core"],
+    "typescript/packages/core/package.json": ["@standard-schema/spec"],
+    "typescript/packages/elysia/package.json": ["elysia"],
+    "typescript/packages/mcp/package.json": ["@modelcontextprotocol/client"],
+    "typescript/packages/otel/package.json": ["@opentelemetry/api"],
+    "typescript/packages/provider-http/package.json": ["eventsource-parser"],
+    "python/fastapi/pyproject.toml": ["fastapi"],
+    "rust/a2a/Cargo.toml": ["serde_json", "futures"],
+    "rust/ag-ui/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/axum/Cargo.toml": ["axum"],
+    "rust/context/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/core/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/evals/Cargo.toml": ["serde", "serde_json", "futures", "regex"],
+    "rust/governance/Cargo.toml": ["serde", "serde_json", "futures", "aes-gcm"],
+    "rust/hitl/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/mcp/Cargo.toml": ["serde_json", "futures"],
+    "rust/models/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/otel/Cargo.toml": ["serde", "serde_json", "futures"],
+    "rust/provider-http/Cargo.toml": [
+      "futures",
+      "serde_json",
+      "ureq",
+      "rustls",
+      "rustls-native-certs"
+    ],
+    "rust/rag/Cargo.toml": ["serde", "serde_json", "futures", "unicode-normalization"],
+    "rust/testing/Cargo.toml": ["serde", "serde_json", "futures", "regex", "unicode-normalization"],
+    "rust/tools/Cargo.toml": ["serde", "serde_json", "futures"]
+  },
+  "development": {
+    "typescript": [
+      "@a2ui/agent",
+      "@ag-ui/client",
+      "@biomejs/biome",
+      "@changesets/cli",
+      "@modelcontextprotocol/server",
+      "@opentelemetry/api",
+      "@opentelemetry/sdk-trace",
+      "@sinclair/typebox",
+      "@types/node",
+      "@vitest/coverage-v8",
+      "elysia",
+      "exact-mirror",
+      "file-type",
+      "openapi-types",
+      "pyright",
+      "typescript",
+      "vite",
+      "vitest",
+      "zod"
+    ],
+    "python": ["coverage", "ruff", "uv_build"],
+    "rust": ["futures", "serde", "tower-service", "unicode-normalization"]
+  }
+}

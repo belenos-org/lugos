@@ -2,7 +2,7 @@
 
 What each package does, in detail. The [README](../README.md) says what lugos is for and how to start; each package's own README has its full API, and each [guide](guides/core.md) a complete program that runs offline.
 
-Status markers: a section describes the shipped API unless it says *Planned*. `@lugos/models`, `@lugos/context` and `@lugos/governance` are on `main` and not yet on npm.
+Status markers: a section describes the shipped API unless it says *Planned*. `@lugos/models`, `@lugos/context`, `@lugos/governance` and `@lugos/stores` are on `main` and not yet on npm.
 
 
 ## `@lugos/core`
@@ -214,6 +214,14 @@ The mechanisms an application's governance needs, outside the core. See the [pac
 - **An audit trail.** `auditedAgent`, `auditedDesk` and `audited` stores write JSON-safe audit entries to your sink: who started, resumed and answered, every refused answer, each hook decision, claim and deletion. Entries hold no tool input, message or output by default. The sink is awaited and fail-closed: an entry it refuses stops what it audits with `audit_failed`.
 - **Your keys.** `encrypted(store, { keys })` seals each content field with AES-256-GCM and your key ring, bound to its record, field, store and tenant; ids, times and labels stay clear so that the store still filters and orders. Rotation needs no migration.
 - **Policies stay yours.** No retention period, sweep, timer, role, key, default tenant or environment variable; `prune` without a finite `before` and `forget` without labels reject. lugos makes no claim of compliance or certification.
+
+## `@lugos/stores`
+
+Persistent stores for runs, approvals and conversations (M24, in progress). See the [package README](../typescript/packages/stores/README.md).
+
+- **One small port.** `RecordStorage` is what a database must do to hold the records of lugos: read, replace under a condition, delete with a mark, find, and purge old marks. It knows no rule of lugos.
+- **A contract in two parts.** `recordStorageContract` checks the rules in one process, `recordStorageRace` the races of several; a broken storage is refused with the rule it breaks.
+- *Planned:* `openStores`, with JSON files, SQLite and PostgreSQL.
 
 ## `@lugos/evals`
 

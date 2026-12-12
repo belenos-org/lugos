@@ -1077,7 +1077,7 @@ Every test is offline under `denyNetwork`. *The archives* are the outputs of `bu
 | FR-API3 | A scratch copy of the repository with `changelog: false`, the manifests at their current version and the pending changesets (amended by the maintainer at acceptance, 2026-12-02 20:27: the first release is 0.9.0, not 1.0.0; until then, the manifests at `0.0.0` and one changeset bumping the 13 packages `major`) | `changeset version` runs offline in the Bun image | Every manifest reads the one next version that the highest pending bump gives (`1.1.0` from `1.0.0` and a `minor` changeset); every internal dependency stays `workspace:*` | T9 |
 | FR-STD1 | `docs/standards.md` and the code at the candidate | The table is read | It has one row per standard of ADR 0013, section 4, each with a version, a role, parts covered, parts not covered and at least one evidence path that exists; each pinned version equals the value read from its source: `GEN_AI_SEMCONV` (`packages/otel/src/domain/spans.ts`), `VERSION` (`packages/mcp/src/runtime/connect.ts`), the `A2A-Version` literal the conformance test asserts (`packages/a2a/test/conformance/versions.test.ts`), the `@ag-ui/core` range (`packages/ag-ui/package.json`), the A2UI `version` (`packages/a2ui/src/domain/common-types.ts`), the Open Responses fixture's directory name (`packages/provider-http/test/fixtures/`), `MESSAGES_VERSION` (`packages/provider-http/src/mapping/messages-request.ts`) and the `@standard-schema/spec` range (`packages/core/package.json`) | T4 |
 | FR-STD2 | The table with one planted drift at a time: a version changed, an evidence path renamed, a row removed | The check runs | It fails, naming the row and the difference | T4 |
-| FR-GD1 | `docs/guides/` | It is listed | It holds one guide per package (16 files; amended during M14 T2, decisions 3 Dec, "M14 T2"; 15 files, amended during M13 T5, decisions 3 Dec, "M13 T5"; 14 files, amended during M12 T5, decisions 3 Dec, "M12 T5 models package"), each with the sections of ADR 0013, section 3 (the problem, a complete program, the steps, failure cases, next guide) and linked from its package README by an absolute repository URL | T5a, T5b, T5c |
+| FR-GD1 | `docs/guides/` | It is listed | It holds one guide per package (17 files; amended during M24 T1, decisions 12 Dec, "Maintainer: M24 approved"; 16 files, amended during M14 T2, decisions 3 Dec, "M14 T2"; 15 files, amended during M13 T5, decisions 3 Dec, "M13 T5"; 14 files, amended during M12 T5, decisions 3 Dec, "M12 T5 models package"), each with the sections of ADR 0013, section 3 (the problem, a complete program, the steps, failure cases, next guide) and linked from its package README by an absolute repository URL | T5a, T5b, T5c |
 | FR-GD2 | The guides' `ts` blocks; a guide with a planted type error | `check-readme` runs | The guides type-check; the planted error fails the check, naming the guide and the block | T5a |
 | FR-GD3 | The guides' blocks tagged `ts runnable`, at least one in every guide (scripted models, cassettes and in-memory servers stand in for the network) | `examples/readme-blocks.test.ts` runs them under `denyNetwork` | Each block completes; a planted outbound request fails it | T5a, T5b, T5c |
 | FR-PK1 | The archives | Each is listed | Each holds `package.json`, `README.md`, `LICENSE`, `LICENSE.fr`, `sbom.cdx.json` and `dist/index.js` with its declarations; none holds a test file, a `.tsbuildinfo` or a `src/` file; `LICENSE` and `LICENSE.fr` are byte-identical to the repository root's | T7 |
@@ -1103,7 +1103,7 @@ Every test is offline under `denyNetwork`. *The archives* are the outputs of `bu
 ### Deliverables
 
 - **D-1.** `docs/versioning.md`: the public API boundary, the change table, the default-branch rule, the Development-attribute rule and the deprecation rule (ADR 0013, sections 1 and 2); linked from the root README and `packages/AGENTS.md`, whose "breaking changes are allowed during `0.x`" line is replaced.
-- **D-2.** `docs/standards.md` (FR-STD1) and the 16 guides (FR-GD1; amended during M14 T2, decisions 3 Dec, "M14 T2"; 15, amended during M13 T5, decisions 3 Dec, "M13 T5"; 14, amended during M12 T5, decisions 3 Dec, "M12 T5 models package").
+- **D-2.** `docs/standards.md` (FR-STD1) and the 17 guides (FR-GD1; amended during M24 T1, decisions 12 Dec, "Maintainer: M24 approved"; 16, amended during M14 T2, decisions 3 Dec, "M14 T2"; 15, amended during M13 T5, decisions 3 Dec, "M13 T5"; 14, amended during M12 T5, decisions 3 Dec, "M12 T5 models package").
 - **D-3.** `docs/releasing.md`: the runbook of ADR 0013, section 7, including the check that each `CHANGELOG.md` holds the pending changesets after `changeset version` (on the host, which has git).
 - **D-4.** The root README: roadmap, packages table with links to the guides, the standards table link.
 - **D-5.** Glossary rows: *public API*, *type report*, *guide*, *conformance table*, *SBOM*, *archive*.
@@ -2665,16 +2665,28 @@ type Index = { status: string; group?: string; labels: Labels; createdAt: number
 type Found = { key: Key; revision: number; index: Index; body?: string }
 
 interface RecordStorage {
-  read(key): Promise<{ revision; body } | { revision; deleted: true } | undefined>
+  read(key): Promise<{ revision; index; body } | { revision; deleted: true } | undefined>
   replace(key, revision, body, index): Promise<'ok' | 'moved' | 'unknown'>   // revision 0: never existed
   delete(key, revision, at): Promise<'ok' | 'moved' | 'unknown'>             // leaves a mark without content
-  find(kind, { tenant?, status?, group?, labels?, updatedBefore?, deleted? },
-       { limit, cursor?, bodies? }): Promise<{ found: Found[]; cursor?: string; damaged: string[] }>
+  find(kind, { tenant?, status?: string[], group?, labels?, updatedBefore?, updatedAfter? },
+       { limit, order?: 'created' | 'updated', cursor?, bodies? }): Promise<{ found: Found[]; cursor?: string; damaged: string[] }>
   purgeMarks(kind, before): Promise<number>
 }
 ```
 
-A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the change is durable. A creation over a mark gives the mark's revision, so an id can be used again after a purge while a late save of the old record is refused. `find` is ordered by creation, then id. `openStores(storage, { clock, ids })` has defaults for both; they are the only ambient parts, in one named file, with the folder lookup of the short form.
+A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the change is durable. A creation over a mark gives the mark's revision, so an id can be used again after a purge while a late save of the old record is refused. `find` is ordered by creation, or by last change when asked, then by id in the order of its UTF-8 bytes. `openStores(storage, { clock, ids })` has defaults for both; they are the only ambient parts, in one named file, with the folder lookup of the short form.
+
+*Changed on 2026-12-12 (T1), after a throwaway trial of the managed run and approval stores over one SQL text, on SQLite and PostgreSQL 17 (45 of 45 cases of the shipped contracts on each):*
+
+| Change | Reason found in the trial |
+|---|---|
+| `find` can order by last change, and takes `updatedAfter` | `list` is ordered by `(updatedAt, id)` and filters on it ([ADR 0017](../decisions/0017-governance-mechanisms.md)). Ordered by creation only, its first page would read every record |
+| `status` is a list | `list` and `prune` take several statuses. One call for each would need a merge to keep the order and the limit |
+| `read` also gives the index | Labels and the creation date are set once, and each later change must repeat them. Without it, the body would hold a second copy that could disagree |
+| `deleted` is removed from `find` | Nothing used it: `list`, `prune`, `delete` and `purgeMarks` work without it, and a mark has no index to return |
+| Ids are ordered by their UTF-8 bytes | PostgreSQL sorts by language unless told otherwise, and JavaScript compares UTF-16 units: the same pages must come from every storage |
+
+`purgeMarks` did not change. It acts on every partition at once. It also ends the protection against late saves: if the id is used again afterwards, a save older than the date is not refused.
 
 ### Criteria
 

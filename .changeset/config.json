@@ -17,6 +17,7 @@
       "@lugos/otel",
       "@lugos/provider-http",
       "@lugos/rag",
+      "@lugos/stores",
       "@lugos/testing",
       "@lugos/tools"
     ]

@@ -16,7 +16,7 @@ const packages = readdirSync(join(tree, 'packages')).filter((name) =>
 
 describe('usage documents', () => {
   it('FR-USE8: given each package README, when it is read, then it links its usage tests', () => {
-    expect(packages).toHaveLength(16)
+    expect(packages).toHaveLength(17)
     const missing = packages.filter(
       (name) =>
         !linksUsageTests(readFileSync(join(tree, 'packages', name, 'README.md'), 'utf8'), name),

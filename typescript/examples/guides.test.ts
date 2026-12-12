@@ -37,8 +37,8 @@ const guides = (await readdir(join(REPOSITORY, 'docs/guides')).catch((): string[
   .sort()
 
 describe('guides', () => {
-  it('FR-GD1: given docs/guides/, when it is listed, then it holds one guide per package (16 files), each with the five sections in order and linked from its package README by an absolute repository URL', async () => {
-    expect(packages).toHaveLength(16)
+  it('FR-GD1: given docs/guides/, when it is listed, then it holds one guide per package (17 files), each with the five sections in order and linked from its package README by an absolute repository URL', async () => {
+    expect(packages).toHaveLength(17)
     expect(guides).toEqual(packages)
 
     const problems: string[] = []

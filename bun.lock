@@ -23,6 +23,7 @@
         "@lugos/otel": "workspace:*",
         "@lugos/provider-http": "workspace:*",
         "@lugos/rag": "workspace:*",
+        "@lugos/stores": "workspace:*",
         "@lugos/testing": "workspace:*",
         "@lugos/tools": "workspace:*",
         "@modelcontextprotocol/server": "2.4.0",
@@ -152,6 +153,13 @@
     },
     "typescript/packages/rag": {
       "name": "@lugos/rag",
+      "version": "0.9.0",
+      "dependencies": {
+        "@lugos/core": "workspace:*",
+      },
+    },
+    "typescript/packages/stores": {
+      "name": "@lugos/stores",
       "version": "0.9.0",
       "dependencies": {
         "@lugos/core": "workspace:*",
@@ -348,6 +356,8 @@
     "@lugos/provider-http": ["@lugos/provider-http@workspace:typescript/packages/provider-http"],
 
     "@lugos/rag": ["@lugos/rag@workspace:typescript/packages/rag"],
+
+    "@lugos/stores": ["@lugos/stores@workspace:typescript/packages/stores"],
 
     "@lugos/testing": ["@lugos/testing@workspace:typescript/packages/testing"],
 

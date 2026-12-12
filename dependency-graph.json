@@ -133,6 +133,13 @@
       "pure": ["domain"],
       "ambient": ["runtime/cipher.ts"]
     },
+    "@lugos/stores": {
+      "lugos": ["@lugos/core"],
+      "external": [],
+      "test": ["@lugos/testing"],
+      "layers": ["domain", "ports", "runtime"],
+      "pure": ["domain"]
+    },
     "@lugos/mcp": {
       "lugos": ["@lugos/core", "@lugos/hitl"],
       "external": ["@modelcontextprotocol/client"],

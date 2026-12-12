@@ -171,8 +171,8 @@ describe('M13 evidence', () => {
       '](https://github.com/belenos-org/lugos/blob/main/docs/guides/context.md)',
     )
     // The guide count follows the package count: 16 since M14 T2 (ADR 0017 §11; decisions, 3 Dec,
-    // "M14 T2").
-    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(16)')
+    // "M14 T2"), 17 since M24 T1 (decisions, 12 Dec, "Maintainer: M24 approved").
+    expect(read('examples/guides.test.ts')).toContain('expect(packages).toHaveLength(17)')
 
     const rows = glossaryRows()
     const TERMS = [

@@ -433,7 +433,7 @@ describe('M17 layout', () => {
       ),
       ...markdown('docs/guides'),
     ]
-    expect(files.filter((path) => path.startsWith('typescript/packages/')).length).toBe(16)
+    expect(files.filter((path) => path.startsWith('typescript/packages/')).length).toBe(17)
     expect(files).toContain('python/README.md')
     expect(files).toContain('rust/README.md')
     expect(files.filter((path) => path.startsWith('docs/guides/')).length).toBeGreaterThan(10)

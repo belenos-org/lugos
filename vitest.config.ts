@@ -23,6 +23,7 @@ const COVERED = [
   'models',
   'context',
   'governance',
+  'stores',
 ]
 const THRESHOLDS = { lines: 90, branches: 85 }
 

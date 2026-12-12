@@ -40,6 +40,8 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   models: 400,
   context: 350,
   governance: 1100,
+  // ADR 0030 Q6, set again after M24 T3.
+  stores: 700,
 }
 
 const SOURCE = /\.[cm]?tsx?$/
