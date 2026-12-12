@@ -10,7 +10,7 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 | Python | 0.1.0 | PyPI | `91128970` | — | — |
 | Python | 0.2.0.dev0 | none yet (PyPI at release) | `7d504734` | 1064 of 1071 | D-49, D-53 |
 | Rust | 0.1.1 | crates.io | `a912c290` | — | — |
-| Rust | 0.2.0-dev | none yet (crates.io at release) | `7d504734` | 887 of 1057 | D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53, D-59 |
+| Rust | 0.2.0-dev | none yet (crates.io at release) | `7d504734` | 931 of 1057 | D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53, D-59 |
 
 - **Version** is the version in the repository. A pre-release number (`0.2.0-dev`, `0.2.0.dev0`) is on no registry: right after a release the repository moves to the next version's pre-release, the release commit drops the suffix, and the row of the release it moved past keeps that release's pin ([versioning](versioning.md#python-and-rust)).
 - **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `7d504734`). The entries ported and the divergences are the repository's; a published release the repository has moved past keeps its row with its pin, and its counts are in its language's changelog ([Python](../python/CHANGELOG.md), [Rust](../rust/CHANGELOG.md)).

@@ -168,7 +168,7 @@ The rule gives 15 of the 16 Python distributions, in publication order: `lugos-c
 The crates (`lugos-<name>`, under `rust/`) that [the rule](#which-python-and-rust-packages-a-release-publishes) gives are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.
 
 <!-- release-set:rust-list -->
-The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`. None is held back.
+The rule gives 14 of the 14 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`, `lugos-ag-ui`. None is held back.
 <!-- /release-set:rust-list -->
 
 1. **Version.** Set `version` in `[workspace.package]` of `rust/Cargo.toml` to the release's, dropping the pre-release suffix (`0.2.0-dev` becomes `0.2.0`), and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml` likewise; date the version's section of [rust/CHANGELOG.md](../rust/CHANGELOG.md). Run the preflight (`… bun scripts/release-preflight.ts rust`, checklist item 9) and `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
@@ -183,11 +183,11 @@ The rule gives 13 of the 13 crates, in publication order: `lugos-core`, `lugos-t
    ```
    <!-- /release-set:rust-dry-run -->
 
-   Then check the public API against the last release with `cargo-semver-checks`, which reads the baseline from crates.io: a breaking change needs a new minor version before 1.0 (a new major after), and the crate READMEs and the changelog must list it. The tool is installed into a cache folder of its own with its own lockfile, so it enters neither `rust/Cargo.lock` nor the images; record its version in the release's decisions row. Leave out each crate the last release did not publish, which has no baseline (after 0.1.1: `lugos-mcp` and `lugos-a2a`):
+   Then check the public API against the last release with `cargo-semver-checks`, which reads the baseline from crates.io: a breaking change needs a new minor version before 1.0 (a new major after), and the crate READMEs and the changelog must list it. The tool is installed into a cache folder of its own with its own lockfile, so it enters neither `rust/Cargo.lock` nor the images; record its version in the release's decisions row. Leave out each crate the last release did not publish, which has no baseline (after 0.1.1: `lugos-mcp`, `lugos-a2a` and `lugos-ag-ui`):
 
    ```sh
    podman run --rm -e CARGO_HOME=/app/.cache/semver-checks -e CARGO_TARGET_DIR=/app/.cache/semver-target -v "$PWD:/app:Z" -w /app/rust "$RUST_IMAGE" \
-     sh -c 'cargo install --locked cargo-semver-checks && cargo semver-checks --workspace --exclude lugos-mcp --exclude lugos-a2a --baseline-version 0.1.1'
+     sh -c 'cargo install --locked cargo-semver-checks && cargo semver-checks --workspace --exclude lugos-mcp --exclude lugos-a2a --exclude lugos-ag-ui --baseline-version 0.1.1'
    ```
 
 3. **Publish.** The token is a crates.io API token with the scopes `publish-new`, `publish-update` and `yank` (to withdraw a broken release), restricted to the crates `lugos-*`. It lives in `~/.config/lugos/crates-token` (mode 600), outside the repository, like `~/.config/lugos/pypi-token`. The shell reads it into the environment of one command, which never prints it. Check the account first:

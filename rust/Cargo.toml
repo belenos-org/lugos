@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
 # The Rust implementation's workspace (ADR 0018, sections 2, 7 and 11): the four crates of wave 1
-# those of wave 2 (`evals`, `hitl`, `otel`, `rag`) and of wave 3 as they come (`context`, `models`, `governance`; ADR 0021), edition 2024, MSRV 1.85, working names and 0.y
+# those of wave 2 (`evals`, `hitl`, `otel`, `rag`) and of wave 3 as they come (`context`, `models`, `governance`; ADR 0021), then `mcp` and `a2a` (ADR 0027) and `ag-ui` (ADR 0029), edition 2024, MSRV 1.85, working names and 0.y
 # versions (D6). The only registry crates are those the maintainer approved (D2). Each requirement
 # is a semver bound whose minimum is the version `Cargo.lock` holds and the gates check (ADR 0018,
 # section 11, amended on 2026-12-09); the crates are published on crates.io (`lugos-6g4`).
 [workspace]
 resolver = "3"
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "mcp", "a2a"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "mcp", "a2a", "ag-ui"]
 
 [workspace.package]
 version = "0.2.0-dev"

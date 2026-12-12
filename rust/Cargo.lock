@@ -401,6 +401,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lugos-ag-ui"
+version = "0.2.0-dev"
+dependencies = [
+ "futures",
+ "lugos-core",
+ "lugos-testing",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lugos-context"
 version = "0.2.0-dev"
 dependencies = [

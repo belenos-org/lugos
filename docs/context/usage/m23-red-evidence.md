@@ -47,3 +47,22 @@ to a module of `lugos.ag_ui` (`Items in the first set but not the second: 'fasta
 | Criterion | Language | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|---|
 | FR-PLG8 | python | `python/fastapi/tests/acceptance/test_divergence.py` (`FR-PLG8:`) | the closing of D-60 in `conformance/divergences.md` and the parity map | `cd1bcef2` | `assertTrue` on the row of D-60 starting with `**Closed`: `False is not true` |
+
+## `lugos-ag-ui` (T4, `lugos-6dg.4`)
+
+`cargo test -p lugos-ag-ui --offline --test <file>` in the pinned Rust 1.85.1 image, over a stub
+crate with the final types: `agui_events` returned an empty list, and `agui_handler` answered 501
+with an empty body without calling `spawn`. FR-PLG13's test ran against a README that held its
+title alone.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PLG9 | rust | `rust/ag-ui/tests/conformance_fixtures.rs` (`FR-PLG9:`) | the mapping of `agui_events` | `47a3bc82` | `assert_eq!` on the first recorded run's events: `[]` against its eight frames |
+| FR-PLG10 | rust | `rust/ag-ui/tests/acceptance_detached_runs.rs` (`FR-PLG10:`) | the work of `agui_handler` in `spawn` | `47a3bc82` | `assert!` on the claim of the resumed run: "the hook claimed the run before any answer" |
+| FR-PLG13 | rust | `rust/ag-ui/tests/unit_readme.rs` (`FR-PLG13:`) | the README | `47a3bc82` | `assert!` on the status line saying "not published": `status line: ""` |
+
+Seven planted faults in the handler were then each caught: no abort for a new run, the residual
+not driven, the claim not released, the response body driving the run, the work in the returned
+future instead of `spawn`, a resumed run aborted as a new one, and a pump that stops once nobody
+reads. FR-PLG10's tests failed on each, but for the claim not released, which FR-FU6, FR-FU7 and
+the usage test of a refused resume caught.

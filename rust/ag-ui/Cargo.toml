@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-ag-ui"
+description = "lugos agents served to AG-UI 1.0 clients: the event mapping and a handler over plain HTTP requests, with no web framework and no async runtime."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+repository.workspace = true
+# What the crate ships: its sources, tests, licences, README, and the SBOM rs-pack writes, which
+# git ignores (ADR 0018, amendment of 2026-12-08).
+include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
+
+[dependencies]
+lugos-core = { path = "../core", version = "0.2.0-dev" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+futures = { workspace = true }
+
+[dev-dependencies]
+lugos-testing = { path = "../testing", version = "0.2.0-dev" }
+futures = { workspace = true, features = ["executor"] }
+
+# The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
+# with the pin.
+[package.metadata.lugos]
+reference = "7d504734"
