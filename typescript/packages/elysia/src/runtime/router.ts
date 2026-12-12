@@ -19,10 +19,12 @@ import {
   type Agent,
   type ApprovalAnswer,
   type ApprovalRecord,
+  type AuthorizationRef,
   type ConversationStore,
   LugosConfigError,
+  type PartyRef,
 } from '@lugos/core'
-import type { ApprovalDesk, RecordOptions } from '@lugos/hitl'
+import type { AnswerInput, ApprovalDesk, RecordOptions } from '@lugos/hitl'
 import { isoTime, planResume, requestOf } from '../domain/resume.ts'
 
 /**
@@ -37,6 +39,9 @@ import { isoTime, planResume, requestOf } from '../domain/resume.ts'
  *   may approve, edit or deny this request. It consents only by returning (or resolving to)
  *   exactly `true`; any other value refuses with 403, and a throw gives 500. An elicitation
  *   answered by anyone but its asker gets 403 before `canAnswer` is asked.
+ * - `identify`, optional, is asked after `canAnswer` and before anything is written: it gives the
+ *   references stored with the answer, who approves (`approver`) and the grant behind an approval
+ *   (`authorization`). Both come from the application, never from the request body.
  * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
  *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
  *   that actor alone, whatever `assign` returns.
@@ -55,6 +60,11 @@ export type LugosApprovals = {
     record: ApprovalRecord,
     answer: ApprovalAnswer,
   ) => Awaitable<unknown>
+  readonly identify?: (
+    actor: string,
+    record: ApprovalRecord,
+    answer: ApprovalAnswer,
+  ) => Awaitable<{ readonly approver?: PartyRef; readonly authorization?: AuthorizationRef }>
   readonly assign: (
     interrupts: readonly InterruptEvent[],
     context: { readonly request: Request; readonly actor: string },
@@ -142,7 +152,7 @@ function checkNames<Context>(agents: LugosOptions<Context>['agents']) {
 function resumer<Context>(
   agent: string,
   start: LugosOptions<Context>['start'],
-  { desk, actor: actorOf, canAnswer, onRefusal }: LugosApprovals,
+  { desk, actor: actorOf, canAnswer, identify, onRefusal }: LugosApprovals,
 ) {
   return async ({
     request,
@@ -174,8 +184,13 @@ function resumer<Context>(
     }
     const started = await start({ request, body, resuming: true })
     if (started instanceof Response) return started
+    const inputs = new Map<string, AnswerInput>()
     for (const { record, answer } of plan.answers) {
-      const written = await desk.answer(record.requestId, { ...answer, actor })
+      const by = await identify?.(actor, record, answer)
+      inputs.set(record.requestId, { ...answer, ...by, actor })
+    }
+    for (const [requestId, input] of inputs) {
+      const written = await desk.answer(requestId, input)
       // A desk refusal stops the resume; an expired request resumes as denied (`expired`).
       if (written.kind !== 'ok' && written.kind !== 'expired') return refuse(WRITTEN[written.kind])
     }

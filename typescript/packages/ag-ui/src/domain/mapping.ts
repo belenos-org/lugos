@@ -103,12 +103,13 @@ function responseSchemaOf(requestedSchema: JsonSchema): JsonSchema {
 }
 
 function interruptOf(request: ApprovalRequest, recorded: RecordedInterrupts | undefined) {
-  const { requestId, call, effect, elicitation, outcomeUnknown } = request
+  const { requestId, call, effect, elicitation, outcomeUnknown, held } = request
   const expiresAt = recorded?.[requestId]?.expiresAt
   const lugos = {
     ...(effect === undefined ? {} : { effect }),
     ...(elicitation === undefined ? {} : { requestedSchema: elicitation.requestedSchema }),
     ...(outcomeUnknown === undefined ? {} : { idempotencyKey: outcomeUnknown.key }),
+    ...(held === undefined ? {} : { held }),
   }
   const kind = outcomeUnknown ? 'outcome_unknown' : call ? 'tool_approval' : 'approval'
   const interrupt: Interrupt = {

@@ -60,7 +60,7 @@ import { type LugosOptions } from './router.ts';
 export declare function lugos<Context = unknown>(options: LugosOptions<Context>): Elysia<string>;
 // runtime/router.d.ts
 import { type AguiHandlerOptions, type Awaitable, type InterruptEvent } from '@lugos/ag-ui';
-import { type Agent, type ApprovalAnswer, type ApprovalRecord, type ConversationStore } from '@lugos/core';
+import { type Agent, type ApprovalAnswer, type ApprovalRecord, type AuthorizationRef, type ConversationStore, type PartyRef } from '@lugos/core';
 import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
 /**
  * Who acts, who may answer, and who is assigned, for how long: the application's policy.
@@ -74,6 +74,9 @@ import type { ApprovalDesk, RecordOptions } from '@lugos/hitl';
  *   may approve, edit or deny this request. It consents only by returning (or resolving to)
  *   exactly `true`; any other value refuses with 403, and a throw gives 500. An elicitation
  *   answered by anyone but its asker gets 403 before `canAnswer` is asked.
+ * - `identify`, optional, is asked after `canAnswer` and before anything is written: it gives the
+ *   references stored with the answer, who approves (`approver`) and the grant behind an approval
+ *   (`authorization`). Both come from the application, never from the request body.
  * - `assign` gives the assignees and time to live of an interrupted run's requests, from the
  *   interrupt events, the request that raised them and its actor. An elicitation is assigned to
  *   that actor alone, whatever `assign` returns.
@@ -88,6 +91,10 @@ export type LugosApprovals = {
     readonly desk: ApprovalDesk;
     readonly actor: (request: Request) => Awaitable<string | Response>;
     readonly canAnswer: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => Awaitable<unknown>;
+    readonly identify?: (actor: string, record: ApprovalRecord, answer: ApprovalAnswer) => Awaitable<{
+        readonly approver?: PartyRef;
+        readonly authorization?: AuthorizationRef;
+    }>;
     readonly assign: (interrupts: readonly InterruptEvent[], context: {
         readonly request: Request;
         readonly actor: string;
