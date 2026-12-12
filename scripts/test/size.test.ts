@@ -58,7 +58,7 @@ describe('size report', () => {
       models: 400,
       context: 350,
       governance: 1100,
-      stores: 700,
+      stores: 1300,
     })
   })
 

@@ -39,8 +39,8 @@ export const SIZE_TARGETS: Readonly<Record<string, number>> = {
   models: 400,
   context: 350,
   governance: 1100,
-  // ADR 0030 Q6, set again after M24 T3.
-  stores: 700,
+  // ADR 0030 Q6: raised from 700 (decisions, 12 Dec, "Maintainer: size of @lugos/stores").
+  stores: 1300,
 }
 
 const SOURCE = /\.[cm]?tsx?$/

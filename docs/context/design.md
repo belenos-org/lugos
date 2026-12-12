@@ -75,7 +75,7 @@ The machine-readable source of truth for the allowed edges is [`dependency-graph
 | `models` (M12) | `core` only; `@lugos/testing` in its tests (ADR 0015) | ≤ 400 LOC (ADR 0015) |
 | `context` (M13) | `core` only; `@lugos/testing` in its tests; `runtime/hash.ts` alone uses the ambient `crypto.subtle` (ADR 0016) | ≤ 350 LOC (ADR 0016) |
 | `governance` (M14) | `core`, and `hitl` for types only (`import type`); `@lugos/testing` in its tests; `runtime/cipher.ts` alone uses the ambient `crypto` (WebCrypto); no third-party dependency (ADR 0017) | ≤ 1,100 LOC (ADR 0017 and its amendment; was 900) |
-| `stores` (M24) | `core` only; `@lugos/testing` in its tests; no third-party dependency: the application brings its database client (ADR 0030) | ≤ 700 LOC (ADR 0030 Q6, set again after M24 T3) |
+| `stores` (M24) | `core` only; `@lugos/testing` in its tests; no third-party dependency: the application brings its database client (ADR 0030) | ≤ 1,300 LOC (ADR 0030 Q6, amended 12 Dec; was 700) |
 
 These are targets. Exceeding one requires a note in the ADR of the milestone. The M20 targets of ADR 0025 §11 (core, `provider-http`, `otel`; `testing` ~~keeps 2,350 with an M20 tripwire at 2,348~~ ~~2,500 with an M20 tripwire at 2,500 since 11 Dec, ADR 0028 §4~~ 3,200 for both since 12 Dec, M24) reach `scripts/lib/size.ts` in the task that first lists a file of the package in the pin window, since FR-LANG0 compares the target of every other package with the pin record; until then `scripts/test/m20-evidence.test.ts` holds them and their tripwires (FR-MED21).
 

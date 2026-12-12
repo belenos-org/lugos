@@ -437,6 +437,11 @@
         "task": "M24 T4 (lugos-2gq.8)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 sizes of testing and core"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: size of @lugos/stores"
       }
     ],
     "scripts/test/usage-docs.test.ts": [

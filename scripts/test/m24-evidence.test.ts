@@ -23,8 +23,9 @@ const m24 = parseMilestones(read('docs/context/plan.md'), 24).find(({ name }) =>
 /** The pin M24 starts from. */
 const BASE_PIN = '0cbacf6b'
 const APPROVED = { date: '12 Dec', decision: 'Maintainer: M24 approved' }
-/** The row under which the two tests of the size targets change (T1). */
+/** The rows under which the two tests of the size targets change (T1, T2). */
 const SIZES = 'Maintainer: M24 sizes of testing and core'
+const STORES_SIZE = 'Maintainer: size of @lugos/stores'
 const SIZE_FILES = new Set(['scripts/test/m20-evidence.test.ts', 'scripts/test/size.test.ts'])
 const TASK = /^M24 T\d+[a-z]?\b/
 /** The covered files each task may change or add: each later task adds its own here. */
@@ -96,7 +97,11 @@ function windowProblems(window: PinWindow, rows: string, moved: boolean): string
       if (moved) problems.push(`${id}: still lists ${task} after the pin moved`)
       else if (!PACKAGE.test(id) && !FILES.has(id)) problems.push(`${id}: outside the files of M24`)
       else {
-        const row = SIZE_FILES.has(id) ? SIZES : APPROVED.decision
+        const row = !SIZE_FILES.has(id)
+          ? APPROVED.decision
+          : decision === STORES_SIZE
+            ? STORES_SIZE
+            : SIZES
         if (decision !== row || !hasRow(rows, date, decision)) {
           problems.push(`${id}: ${task} cites "${decision}", not "${row}"`)
         }
