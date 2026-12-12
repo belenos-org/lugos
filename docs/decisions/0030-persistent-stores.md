@@ -1,6 +1,6 @@
 # ADR 0030 — Persistent stores for runs and approvals, and the identities they record
 
-- **Status:** proposed (2026-12-12, by the agent, at the maintainer's request; `lugos-dfo.10`). Nothing here is built. Revised the same day after an independent review (verdict revise: two blocking and eleven important findings, all applied; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
+- **Status:** proposed (2026-12-12, by the agent, at the maintainer's request; `lugos-dfo.10`). Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
 - **Amends, once accepted:** the rows of [ADR 0008](0008-durable-runs.md) §1 ("A durable store (a database adapter) is the application's") and the `@lugos/hitl` README sentence "No storage engine". They keep their text and gain a dated note.
 
 ## Context
@@ -130,16 +130,16 @@ const desk = createApprovals({ store: stores.approvals, runs: { store: stores.ru
 
 ### Schema, purge, encryption, tenants
 
-- **Migration.** The package exports numbered SQL steps and `migrate(…)`. The application calls it once at deployment, never implicitly at start: that also removes the set-up race of section 3. A minor version only adds nullable columns, tables or indexes, so the former version of the code keeps working during a rolling deployment. The database keeps two numbers: its schema version and the oldest one still allowed to write. A store below the second refuses to work; it checks once, at its first operation.
+- **Migration.** The package exports numbered SQL steps and `migrate(…)`. The application calls it once at deployment, never implicitly at start: that also removes the set-up race of section 3. A minor version only adds nullable columns, tables or indexes, so the former version of the code keeps working during a rolling deployment. The database keeps two numbers: its schema version and the oldest one still allowed to write. A store below the second, or newer than the database, refuses to work. It checks at its first operation, so raising the oldest version requires stopping the older processes first: the guide gives that order.
 - **Purge.** `prune` and `forget` exist; the stores implement them. lugos chooses no retention period. Deleting SQLite rows does not shrink the file: the guide gives `VACUUM` and `secure_delete`.
-- **Encryption.** The wrappers of `@lugos/governance` encrypt the state, journal outcomes and approval content before the store sees them. Ids, status, dates, assignees and labels stay readable, because the store searches them: no personal data belongs in a label, except an opaque subject reference when `forget` needs one to find the records. The parties of section 5 are sealed by default, like the rest of the run state and approval content; an application that must search them copies an opaque reference to a label.
+- **Encryption.** The wrappers of `@lugos/governance` encrypt the state, journal outcomes and approval content before the store sees them. Ids, status, dates, assignees and labels stay readable, because the store searches them: no personal data belongs in a label, except an opaque subject reference when `forget` needs one to find the records. The parties, the approver and the authorization of section 5 are sealed by default, like the rest of the run state and approval content, while the existing `answeredBy` stays readable; an application that must search them copies an opaque reference to a label.
 - **Tenants.** The tenant is part of every primary key and every statement; no tenant is stored as the empty string, which the API already refuses as a tenant. PostgreSQL row-level security can be added by the application on that column, as a second barrier.
 
 ### Three languages
 
 | | SQLite | PostgreSQL | Known constraint |
 |---|---|---|---|
-| TypeScript | `node:sqlite` (Node 22.13 or later without a flag; release candidate since 25.7) or `bun:sqlite` | Any client with `$1` parameters | Verified on the contract cases: one SQLite code for both modules, on Bun 1.4.5 and Node 22, 24 and 26; PostgreSQL through `pg` and through Bun's built-in client |
+| TypeScript | `node:sqlite` (Node 22.13 or later without a flag; release candidate since 25.7) or `bun:sqlite` | A client with `$1` parameters; lists travel as one JSON text, because clients do not agree on arrays | Verified on the contract cases: one SQLite code for both modules, on Bun 1.4.5 and Node 22, 24 and 26; PostgreSQL through `pg` and through Bun's built-in client |
 | Python | Standard `sqlite3.Connection`, in a thread | An `async` function given by the application | `sqlite3` blocks the event loop, and a connection used from a thread needs `check_same_thread=False`. The pinned Python images carry SQLite **3.46.1**, which has the [WAL-reset corruption bug](https://www.sqlite.org/wal.html) (fixed in 3.51.3, and in 3.44.6 and 3.50.7) |
 | Rust | A small trait the application implements | The same trait | The standard library has no SQLite: no new crate enters, and the application brings its own |
 
@@ -157,7 +157,7 @@ Because of that bug, the SQLite store must not impose WAL. It works in both jour
 - `expiresAt` limits the time to answer, not the life of the approval once given.
 - The tool does not learn who approved, or under which request.
 
-**Proposed.** Optional fields: additive in TypeScript and Python, **breaking in Rust**, where `ApprovalRecord`, `RunRecord`, `StoredRun` and `AnswerInput` can be built field by field. The Rust change goes in its next 0.x minor version and marks them `#[non_exhaustive]`.
+**Proposed.** Optional fields: additive in TypeScript and Python, **breaking in Rust**, where `ApprovalRecord`, `RunRecord`, `StoredRun`, `AnswerInput`, `ApprovalAnswer` and `SerializedRunState` can be built field by field. The Rust change goes in its next 0.x minor version and marks them `#[non_exhaustive]`.
 
 ```ts
 type PartyRef = { readonly kind: 'user' | 'agent' | 'service'; readonly issuer?: string; readonly subject: string }
@@ -170,20 +170,28 @@ approver?: PartyRef
 authorization?: { readonly type: string; readonly reference: string; readonly validUntil?: number }
 ```
 
+The parties live in the serialized run state. The approver and the authorization are stored in the approval record and also travel in `ApprovalAnswer`, the only thing `agent.run` receives at resume: today it carries neither.
+
 1. **References, never tokens.** `subject` can be a SPIFFE ID, an OAuth `sub` or an employee number; lugos interprets none. `authorization.reference` is the identifier of a grant, a decision or a transaction. The desk refuses a value shaped like a signed token; an opaque token has no shape, so this is a help, not a guarantee. A deferred OAuth code is as sensitive as a refresh token ([draft-ietf-oauth-deferred-token-response-01](https://www.ietf.org/archive/id/draft-ietf-oauth-deferred-token-response-01.txt) §11.8): it stays in the application's vault.
-2. **Agent, user and approver are three fields,** because they are three parties. No common claim carries them together: the IETF draft uses `client_id` and `sub`, RFC 8693 uses `act`, and each cloud has its own. Storing one vendor's claim would tie lugos to it.
-3. **Rights are checked again when the approved call is about to start.** The application sets one function on the agent, `authorize(request)`, with the parties, the approval and the exact input, edited or not. The core calls it after the claim, just before the save that says "this call starts", for an approved call that has **no journal entry**.
+2. **Agent, user and approver are three fields,** because they are three parties. No common claim carries them together: the IETF draft uses `client_id` and `sub`, RFC 8693 uses `act`, and [Microsoft Entra](https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-token-claims) uses claims of its own. Storing one vendor's claim would tie lugos to it.
+3. **Rights are checked again before each start that an approval allows.** The application sets one function on the agent, `authorize(request)`. It receives the parties, the approval and the validated input, edited or not. The core calls it after the claim and the validation of the input, before the save that says "this call starts", or before the execution itself when there is no such save (`read` tools, runs without `durable`).
 
    | Case | Result |
    |---|---|
    | Allowed | The call starts |
-   | Refused | The model gets a denial. The approval keeps its final status: the refusal is a separate `decision` event, also audited |
-   | `validUntil` has passed | A new approval request, as the OpenID profile below expects |
-   | The function fails, for example because the policy engine is down | Nothing runs and nothing is settled: the run stays resumable. An outage must not cancel an approved action for good |
-   | The call has an outcome in the journal | The outcome is used. No check: the effect has happened |
-   | The call started and its outcome is unknown | The question to the human comes first, as today; the check applies to the approval of the retry |
+   | Refused, the call never started | The model gets a denial. The approval keeps its final status: the refusal is a separate `decision` event, also audited |
+   | Refused, the call may have run (approved retry of an unknown outcome) | The model gets `tool_outcome_unknown`, never a denial |
+   | `idempotent` tool that started before a crash | Checked like any other start; refused, it gives `tool_outcome_unknown` |
+   | The journal holds an outcome | The outcome is used. No check: the effect has happened |
+   | Outcome unknown, no approved retry yet | The question to the human, as today |
+   | Approved elicitation | Checked the same way: its answer allows a start |
+   | Interrupt of `beforeModel` | No tool call, so no check here; the hook is the application's |
+   | `validUntil` has passed, read on the desk's clock | A new request, which keeps the possible earlier effect (`outcomeUnknown`), the edited input, and the form and `carry` of an elicitation. The desk refuses an answer whose `validUntil` is already past |
+   | The function fails, for example because the policy engine is down | The call is held, the rest of the batch settles, and the run is saved as interrupted with the **same request**: the stored approval answers the next resume. An outage must not cancel an approved action for good |
 
-   *Why there.* A first version checked in `resumeOptions`, before the claim. The reviewer showed that it could tell the model "denied" about a ticket that had been written, because that point does not see the journal. It was also an argument that each caller could forget, while the shipped web plugins call `resumeOptions` themselves. On the agent, every path meets it, `agent.run` with approvals included. A short window remains between the check and the effect: the service must check too. This design has not been prototyped.
+   *Why there.* A first version checked in `resumeOptions`, before the claim. The reviewer showed that it could tell the model "denied" about a ticket that had been written, because that point does not see the journal. It was also an argument that each caller could forget, while the shipped web plugins call `resumeOptions` themselves. On the agent, every path meets it, `agent.run` with approvals included. A short window remains between the check and the effect: the service must check too.
+
+   *What it costs.* No existing end gives the last row: a hook that throws ends the run for good today. It needs the interrupt save described above, and a desk without `runs` must give up its claim. This design has not been prototyped.
 4. **The tool sees the approval** as `ctx.approval` (request id, approver, authorization reference), so that it can exchange it for a fresh token. `apiKey` and `headers` callbacks already read credentials at each request.
 
 Contract cases check that the new fields survive every write and read: an adapter with one column per field would drop them in silence, and today's Python reader drops fields it does not know. Until every process is updated, an older one resumes without the check; the migration guide says so.
@@ -230,11 +238,11 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | Ship nothing, document the port | Section 3: the shipped contracts accept broken stores, and a careful author got PostgreSQL wrong. The multi-process contract alone (T1) would be the honest minimum if the package is refused |
 | File store as a product | It passed every test. But old revisions must stay for the compare-and-set to hold, so folders grow; hard links fail on some file systems; a scan replaces every query. SQLite gives more with no dependency |
 | A database client, an ORM, a migration tool | Dependencies heavier than the feature, and the application already has its own |
-| Redis or an object store first | Each needs another protocol for compare-and-set, and Redis can lose recent writes with its usual settings ([persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/), read 2026-12-12). The contract lets anyone add one |
-| Building on a workflow engine (Temporal, DBOS, Restate) | Two of the three need a server. An application can still call lugos from one |
+| Redis or an object store first | Each needs another way to compare and set, and Redis can lose recent writes with its usual settings ([persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/), read 2026-12-12). The contract lets anyone add one |
+| Building on a workflow engine (Temporal, DBOS, Restate) | Each brings its own runtime or server, so it is a choice of architecture that belongs to the application, which can still call lugos from one |
 | Storing the event stream and rebuilding the state | Event sourcing would replace the state machine's save points without fixing a measured failure |
 | `jsonb` columns; a stored procedure per decision | Changes the data; or needs rights that applications often lack |
-| Journal kept in the row of the run | Not rejected yet. It needs no fence column and no second read, but rewrites the whole journal at each entry. T3 measures both and keeps the better one |
+| Journal kept in the row of the run | Not rejected yet. It needs no fence column and no second read, but the merge must be computed inside the `UPDATE`, and it rewrites the whole journal at each entry. T3 measures both and keeps the better one |
 | Keeping a token with the approval, encrypted | The draft standards treat it as a secret with its own life; a run can outlive it |
 
 ## 9. Risks, limits and glossary rows
@@ -250,7 +258,7 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | T1 | Multi-process contract in `@lugos/testing`: covers acquire, write, release, state, claims and answers; refuses the three controls of section 3 and the non-atomic stores of the review (`acquire`, `write`, `answer`); compared with Porcupine history by history. Useful alone | |
 | T2 | `@lugos/sql` SQLite, managed, with `migrate`, both journal modes, refusal of an affected WAL | T1 |
 | T3 | `@lugos/sql` PostgreSQL, managed, growth measured, journal in a table or in the row decided; a PostgreSQL container joins the local gate | T1 |
-| T4 | Parties, authorization reference, `authorize` on the agent, `ctx.approval`. First criterion: effect done, process killed, rights withdrawn, run recovered: the human is asked about the unknown outcome and the model is never told "denied". The web plugins pass the approver. At once, without waiting for T4: the READMEs say that the hook is not asked again | |
+| T4 | Parties, authorization reference, `authorize` on the agent, `ctx.approval`. First criterion: effect done, process killed, rights withdrawn, run recovered: the human is asked about the unknown outcome and the model is never told "denied", for an approved retry and an `idempotent` tool too. One criterion per row of the table of section 5. The web plugins pass the approver. At once, without waiting for T4: the READMEs say that the hook is not asked again | |
 | T5 | Python: T1 to T4 | T2 to T4 |
 | T6 | Rust: T1 to T4, through the caller's trait | T2 to T4 |
 | T7 | Guides (one instance, several instances, gateway, backup), offline example, `docs/comparison.md` corrected from section 2 | T2 to T4 |
@@ -266,7 +274,7 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | Q4 | Do runs and approvals record agent, user and approver, with a check of rights at resume? | Yes, with the fields of section 5. It is the part that answers a real gap today |
 | Q5 | Positioning texts of section 7, with the public GitHub description? | Yes, as written |
 | Q6 | Size thresholds, failing tripwires in Python and Rust included? | Keep all of them as an engineering rule. `@lugos/sql` starts with a target of 700 lines in TypeScript, set again after T3; Python and Rust get theirs in the specification |
-| Q7 | Which clients may the tests use? They are development tools, never installed with lugos | TypeScript: none, Bun's built-in client passes the 20 contract cases. Python: `asyncpg` (Apache-2.0); `psycopg` is LGPL and excluded. Rust: `psql` from the PostgreSQL container, whose `\bind` takes parameters, and `rusqlite` (MIT) for SQLite. Each one's dependency tree is checked against the allowed licences before it enters |
+| Q7 | Which clients may the tests use? They are development tools, never installed with lugos | TypeScript: none, Bun's built-in client passes the 20 contract cases; its concurrent use and Node stay to be tested, the latter with `pg` (MIT) if needed. Python: `asyncpg` (Apache-2.0); `psycopg` is LGPL and excluded. Rust: `psql` from the PostgreSQL container, whose `\bind` takes parameters, and `rusqlite` (MIT) for SQLite, without its default features, which bring a crate under Zlib, outside the allowed list. Each one's dependency tree is checked against the allowed licences before it enters |
 
 ## Independent review, 2026-12-12
 
@@ -274,7 +282,9 @@ A reviewer who did not write this ADR reopened the sources and replayed the meas
 
 - **Blocking, corrected:** the check of rights could hide an effect that had happened (section 5, point 3); the size gates were described as warnings only (section 7).
 - **Important, corrected:** final status of an approval; a check that could be forgotten; limits of the five rules; missing coverage; migration numbers; death of the database server; PostgreSQL conditions; SQLite settings; the Rust break; classification of personal data; test clients; fairness of section 2.
-- **Not replayed:** Mastra and CrewAI, a power cut, a failover, a read replica, SQLite's rollback-journal mode, a state of 1 MB. The corrected check of rights has been reviewed by no one yet: T4's specification gets its own review.
+- **Not replayed:** Mastra and CrewAI, a power cut, a failover, a read replica, SQLite's rollback-journal mode, a state of 1 MB.
+
+A second reading of the corrected text by the same reviewer gave *accept with changes*, with no blocking finding. Its nine points are applied above; the largest complete the table of section 5. Those last edits were not read again: T4's specification gets its own review before any code.
 
 [lg-loop]: https://github.com/langchain-ai/langgraph/blob/288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db/libs/langgraph/langgraph/pregel/_loop.py#L807-L808
 [lg-fault]: https://docs.langchain.com/oss/python/langgraph/fault-tolerance
