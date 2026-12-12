@@ -465,6 +465,41 @@
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
+    ],
+    "api/governance.d.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/src/domain/audit.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/src/runtime/audited-agent.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/src/runtime/audited-desk.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/governance/test/acceptance/parties.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
     ]
   }
 }

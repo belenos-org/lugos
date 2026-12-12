@@ -4,7 +4,7 @@
 // included), every claim, refusal and release gives an entry. `get`, `queue` and `runAgent` pass
 // through.
 import type { ApprovalDesk, DurableDesk, ResumeReadiness } from '@lugos/hitl'
-import { reasonOf, recordIds } from '../domain/audit.ts'
+import { answerRefs, reasonOf, recordIds } from '../domain/audit.ts'
 import { type AuditOptions, send } from './audit.ts'
 
 const isDurable = (desk: ApprovalDesk): desk is DurableDesk => 'durableRun' in desk
@@ -66,6 +66,7 @@ export function auditedDesk(desk: ApprovalDesk, options: AuditOptions): Approval
         ...(record ? recordIds(record) : { requestId }),
         actor: input.actor,
         outcome: written?.status ?? answered.kind,
+        ...answerRefs(written ?? {}),
         ...(action !== undefined && { code: action }),
         ...reasonOf(content, input.answer === 'denied' ? input.reason : undefined),
       })
@@ -83,7 +84,7 @@ export function auditedDesk(desk: ApprovalDesk, options: AuditOptions): Approval
   if (!isDurable(desk)) return audited
   const durable: DurableDesk = {
     ...audited,
-    durableRun: () => desk.durableRun(),
+    durableRun: (runOptions) => desk.durableRun(runOptions),
     resumeOptions: async (runId, query) => claimed(runId, await desk.resumeOptions(runId, query)),
   }
   return durable

@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // domain/audit.d.ts
-import type { AgentEvent, ApprovalRecord, Approvals, Effect, HookName, SerializedRunState } from '@lugos/core';
-/** One audit entry: strings, numbers and booleans only, absent fields omitted. */
+import type { AgentEvent, ApprovalRecord, Approvals, AuthorizationRef, Effect, HookName, PartyRef, RunParties, SerializedRunState } from '@lugos/core';
+/**
+ * One audit entry, absent fields omitted: strings, numbers and booleans, and the references of
+ * the parties, which no option hides. They are personal data when a subject names a person.
+ */
 export type AuditEntry = {
     readonly type: 'run.started' | 'approval.applied' | 'hook.decision' | 'approval.raised' | 'run.ended' | 'approval.requested' | 'approval.answered' | 'run.claimed' | 'resume.refused' | 'run.released' | 'store.deleted' | 'store.pruned';
     /** The wrapper's clock, in milliseconds. */
@@ -10,6 +13,11 @@ export type AuditEntry = {
     /** Who: the wrapper's actor, the answering actor or the asker. */
     readonly actor?: string;
     readonly tenant?: string;
+    /** The agent that acts and the user it acts for, when the run's save port has them. */
+    readonly parties?: RunParties;
+    /** Who answered, and the reference of the grant: on `approval.answered` and `approval.applied`. */
+    readonly approver?: PartyRef;
+    readonly authorization?: AuthorizationRef;
     readonly agent?: string;
     readonly runId?: string;
     readonly requestId?: string;
@@ -23,7 +31,10 @@ export type AuditEntry = {
     readonly id?: string;
     /** What happened: an answer status, a refusal, a decision kind, a stop reason, `error`, `ok`. */
     readonly outcome?: string;
-    /** A reason code: an error code, a not-ready reason, `decline` or `cancel`, `outcome_unknown`. */
+    /**
+     * A reason code: an error code, a not-ready reason, `decline` or `cancel`, `outcome_unknown`,
+     * `lapsed`.
+     */
     readonly code?: string;
     readonly resumed?: boolean;
     readonly count?: number;
@@ -39,6 +50,11 @@ export declare const reasonOf: (content: boolean, text: string | undefined) => {
 } | {
     reason?: never;
 };
+/** The references an answer came with. */
+export declare const answerRefs: ({ approver, authorization, }: Pick<ApprovalRecord, 'approver' | 'authorization'>) => {
+    approver?: PartyRef;
+    authorization?: AuthorizationRef;
+};
 /** The ids and the effect of an approval record. */
 export declare const recordIds: ({ runId, requestId, callId, toolName, effect }: ApprovalRecord) => {
     runId: string;
@@ -51,12 +67,11 @@ export declare const recordIds: ({ runId, requestId, callId, toolName, effect }:
  * The entry an event of `run` gives, or none. A resumed run's `run.started` gives none: its
  * entries were written before its first pull (`resumeEntries`).
  */
-export declare function eventEntry(event: AgentEvent, run: {
+export declare function eventEntry(event: AgentEvent, run: Pick<AuditFields, 'agent' | 'parties'> & {
     readonly runId: string;
-    readonly agent: string;
 }, content: boolean, resumed: boolean): AuditFields | undefined;
 /** The entries of a resume: its start, then each request of `state` with the answer applied. */
-export declare function resumeEntries(state: SerializedRunState, approvals: Approvals, content: boolean): AuditFields[];
+export declare function resumeEntries(state: SerializedRunState, approvals: Approvals, content: boolean, parties?: RunParties): AuditFields[];
 // domain/keys.d.ts
 /** A sealed value: the key id in clear, the IV and the ciphertext with its tag in base64url. */
 export type Envelope = {

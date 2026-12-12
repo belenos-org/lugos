@@ -35,7 +35,8 @@ export function auditedAgent<Context, Output>(
       const given = runOptions.signal
       const signal = given ? AbortSignal.any([given, own.signal]) : own.signal
       const inner = agent.run(input, { ...runOptions, signal })
-      const { resume } = runOptions
+      const { resume, durable } = runOptions
+      const parties = durable?.parties
       let failed = false
       const refused = (error: unknown): AgentEvent => {
         failed = true
@@ -45,14 +46,16 @@ export function auditedAgent<Context, Output>(
       }
 
       async function* audit(): AsyncGenerator<AgentEvent> {
-        let run = { runId: resume?.runId ?? '', agent: resume?.agent ?? agent.name }
+        const by = parties && { parties }
+        let run = { runId: resume?.runId ?? '', agent: resume?.agent ?? agent.name, ...by }
         if (resume !== undefined) {
           try {
-            for (const fields of resumeEntries(resume, runOptions.approvals ?? {}, content)) {
+            const { approvals = {} } = runOptions
+            for (const fields of resumeEntries(resume, approvals, content, parties)) {
               await send(options, fields)
             }
           } catch (error) {
-            yield { type: 'run.started', ...run }
+            yield { type: 'run.started', runId: run.runId, agent: run.agent }
             yield refused(error)
             return
           }
@@ -60,7 +63,7 @@ export function auditedAgent<Context, Output>(
         const source = inner[Symbol.asyncIterator]()
         for (let next = await source.next(); next.done !== true; next = await source.next()) {
           const event = next.value
-          if (event.type === 'run.started') run = { runId: event.runId, agent: event.agent }
+          if (event.type === 'run.started') run = { ...run, runId: event.runId, agent: event.agent }
           const fields = eventEntry(event, run, content, resume !== undefined)
           try {
             if (fields !== undefined) await send(options, fields)
