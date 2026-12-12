@@ -5,7 +5,8 @@
 // the dev group) and the installed metadata of both environments. Text only: no TOML parser.
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { exceptionsFor, isLicenceAllowed } from './licences.ts'
+import { type ClosureLicenceViolation, exceptionsFor, isLicenceAllowed } from './licences.ts'
+import type { Closure } from './sbom.ts'
 
 export type LockedPackage = { name: string; version: string }
 export type DistMetadata = {
@@ -149,3 +150,20 @@ export async function readEnvironment(path: string): Promise<PythonEnvironment> 
   }
   return { path, dists }
 }
+
+/** The closure check of ADR 0013, section 6 for one wheel's SBOM: the exception table applies. */
+export const checkPythonClosureLicences = (
+  closures: readonly Closure[],
+): ClosureLicenceViolation[] =>
+  closures.flatMap((closure) =>
+    closure.components
+      .filter(
+        (component) => !isLicenceAllowed(component.licence, exceptionsFor('pypi', component.name)),
+      )
+      .map(({ name, version, licence }) => ({
+        package: closure.root.name,
+        component: name,
+        version,
+        licence,
+      })),
+  )

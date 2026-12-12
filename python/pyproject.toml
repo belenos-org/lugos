@@ -31,13 +31,14 @@ dev = [
   "lugos-ag-ui",
   "lugos-mcp",
   "lugos-a2a",
+  "lugos-fastapi",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui", "ag-ui", "mcp", "a2a"]
+members = ["core", "testing", "provider-http", "tools", "evals", "hitl", "otel", "rag", "context", "models", "governance", "a2ui", "ag-ui", "mcp", "a2a", "fastapi"]
 
 [tool.uv.sources]
 lugos-core = { workspace = true }
@@ -55,6 +56,7 @@ lugos-a2ui = { workspace = true }
 lugos-ag-ui = { workspace = true }
 lugos-mcp = { workspace = true }
 lugos-a2a = { workspace = true }
+lugos-fastapi = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -70,6 +72,10 @@ ignore = ["D203", "D213"]
 # and wrapped over lines (ADR 0018, section 4), so its first line is not a sentence of its own, and
 # it starts in lower case where the reference title does.
 "*/tests/**" = ["D205", "D400", "D403", "D415"]
+
+[tool.ruff.lint.isort]
+# The folder python/fastapi/ would make ruff read FastAPI as one of our own packages.
+known-third-party = ["fastapi"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"

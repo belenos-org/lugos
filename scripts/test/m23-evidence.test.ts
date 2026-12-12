@@ -15,6 +15,7 @@ import { parsePythonGraph, scanPythonGraph } from '../lib/deps-python.ts'
 import { parseRustGraph, scanRust } from '../lib/deps-rust.ts'
 import { REPOSITORY } from '../lib/layout.ts'
 import {
+  checkPythonClosureLicences,
   checkPythonLicences,
   lockedPythonPackages,
   parseDistMetadata,
@@ -204,6 +205,19 @@ describe('M23 evidence', () => {
         version: '4.16.0',
         reason: 'licence "PSF-2.0" is not in the allow-list',
       },
+    ])
+    // The closure each wheel's SBOM lists reads the same table.
+    const part = (name: string, licence: string) => ({
+      name,
+      version: '1',
+      purl: name,
+      licence,
+      dependsOn: [],
+    })
+    const components = [part('typing-extensions', 'PSF-2.0'), part('other', 'PSF-2.0')]
+    const closure = { root: part('lugos-fastapi', 'CECILL-C'), components }
+    expect(checkPythonClosureLicences([closure]).map(({ component }) => component)).toEqual([
+      'other',
     ])
   })
 })

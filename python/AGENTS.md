@@ -4,10 +4,10 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 
 ## Layout
 
-- `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `typescript/packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18), then `a2ui/`, `ag-ui/`, `mcp/` and `a2a/` (wave 4, M19).
+- `python/` is a uv workspace (`pyproject.toml`, `uv.lock`, `pyrightconfig.json`); its root is not a distribution. Each folder mirrors a folder of `typescript/packages/` and holds one distribution: `core/`, `testing/`, `provider-http/`, `tools/` (wave 1), `hitl/`, `rag/`, `evals/` and `otel/` (wave 2), then `context/`, `models/` and `governance/` (wave 3, M18), then `a2ui/`, `ag-ui/`, `mcp/` and `a2a/` (wave 4, M19), then `fastapi/` (M23), the counterpart of the plugin of `typescript/packages/elysia/`.
 - A distribution has `pyproject.toml` (`uv_build`, `requires-python = ">=3.11"`, `license = "CECILL-C"`), `LICENSE` and `LICENSE.fr` (byte-identical copies of the root ones), `src/lugos/<name>/` with `__init__.py` and `py.typed`, and `tests/`. `lugos` is a PEP 420 namespace: there is no `src/lugos/__init__.py`.
 - Layers keep the reference's names with a leading underscore (`_domain`, `_ports`, `_runtime`; `_mapping`, `_transport` in the provider). `__init__.py` re-exports the public API and lists it in `__all__`; nothing else is public.
-- The eleven wave 1 to 3 distributions are published on PyPI as `lugos-<name>` (0.1.0, 8 to 10 Dec; decisions, 8 Dec, "Maintainer: PyPI names and version"); the wave-4 ones are not published yet. A `lugos-*` requirement starts at the distribution's own version and is bounded to its 0.y series (`>=0.2.0.dev0,<0.3` while the tree carries the pre-release `0.2.0.dev0`; `scripts/lib/py-metadata.ts` holds the floor), and `scripts/test/py-metadata.test.ts` checks the metadata and the README each PyPI page shows. Only the maintainer publishes, from his machine ([docs/releasing.md](../docs/releasing.md#python-pypi)).
+- The eleven wave 1 to 3 distributions are published on PyPI as `lugos-<name>` (0.1.0, 8 to 10 Dec; decisions, 8 Dec, "Maintainer: PyPI names and version"); `fastapi` and the wave-4 packages are not published yet. A `lugos-*` requirement starts at the distribution's own version and is bounded to its 0.y series (`>=0.2.0.dev0,<0.3` while the tree carries the pre-release `0.2.0.dev0`; `scripts/lib/py-metadata.ts` holds the floor), and `scripts/test/py-metadata.test.ts` checks the metadata and the README each PyPI page shows. Only the maintainer publishes, from his machine ([docs/releasing.md](../docs/releasing.md#python-pypi)).
 
 ## The shared contract
 
@@ -19,7 +19,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 
 ## Dependencies
 
-- **None at run time** outside lugos's own distributions, along the edges of `dependency-graph.json` (its `python` key would list a third-party one; none does). `check-deps` reads each `pyproject.toml` and every `lugos.*` import.
+- **None at run time** outside lugos's own distributions, along the edges of `dependency-graph.json` but for `lugos-fastapi`, which requires FastAPI (ADR 0029, section 3; the `python` key lists it). `check-deps` reads each `pyproject.toml` and every import of `lugos.*` or of a third party. The protocol packages never depend on a web framework.
 - Development tools are pinned in the root `pyproject.toml` and `uv.lock`: `coverage`, `ruff`, `uv_build`; `pyright` comes from the root `package.json`. Adding any other needs the maintainer's yes.
 - Only `lugos/provider_http/_transport/stdlib.py`, `lugos/testing/_deny_network.py`, `testing/tests/support/network.py` and `provider-http/tests/support/loopback.py` (the loopback server of FR-LANG43) may import a network module such as `socket`, `ssl`, `http.client` or `http.server` (FR-LANG37; decisions, 4 Dec, "T5a merged", "M15 T7" and "M15 T9a").
 
@@ -28,7 +28,7 @@ Rules for the Python implementation under `python/`, on top of the [root contrac
 - Standard-library `unittest`, discovered under each distribution's `tests/` (`tests/__init__.py` in every folder). Every test class derives from `lugos.testing.OfflineTestCase` or `OfflineAsyncTestCase`, never from `unittest`'s directly (`check-deps`). The tests of every distribution, `core` included, may import those bases from `lugos.testing`, and only those; `core`'s tests otherwise keep their own doubles under `tests/support/`, as the reference's do.
 - **Traceability.** A module that ports reference tests starts with `# Ports: <reference file>`, and each test's docstring starts with the reference entry's title, verbatim, wrapped over lines if needed (`check-parity` joins them). A module with no reference counterpart says `# Ports: none`; a title there starts with a criterion ID only when the test carries that criterion's *then* clause (`check-criteria` reads it for M15).
 - Fixtures are read in place from `conformance/`, never copied. Expected values come from the reference's fixtures and tests, never from the code under test.
-- Coverage: `core`, `tools`, `hitl`, `rag`, `evals`, `otel`, `context`, `models`, `governance`, `a2ui`, `ag-ui`, `mcp` and `a2a` at least 90 % of lines and 85 % of branches on 3.11 (`PY_COVERED`).
+- Coverage: `core`, `tools`, `hitl`, `rag`, `evals`, `otel`, `context`, `models`, `governance`, `a2ui`, `ag-ui`, `mcp`, `a2a` and `fastapi` at least 90 % of lines and 85 % of branches on 3.11 (`PY_COVERED`).
 
 ## Commands
 

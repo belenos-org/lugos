@@ -31,6 +31,7 @@ export const PY_COVERED: readonly string[] = [
   'ag-ui',
   'mcp',
   'a2a',
+  'fastapi',
 ]
 
 export type CoverageTotals = { lines: number; branches: number }

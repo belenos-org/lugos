@@ -15,6 +15,7 @@ import {
   namesFromBunLock,
 } from './lib/licences.ts'
 import {
+  checkPythonClosureLicences,
   checkPythonLicences,
   lockedPythonPackages,
   readEnvironment,
@@ -98,7 +99,7 @@ const crateClosures =
     ? []
     : cargoMembers(cargoMetadata).map(({ name }) => rustClosure(cargoMetadata, name))
 const portViolations = [
-  ...checkClosureLicences(pythonClosures),
+  ...checkPythonClosureLicences(pythonClosures),
   ...checkCrateClosureLicences(crateClosures),
 ]
 for (const violation of portViolations) {

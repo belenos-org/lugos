@@ -277,6 +277,54 @@ describe('py-check on planted trees', () => {
   )
 
   it(
+    'given a public function returning a partly unannotated external class, when the graph lists that third-party package for the distribution, then pyright --verifytypes passes it and still fails on the distribution’s own unknown types; without the entry it fails on the function too (ADR 0029, Q6)',
+    () => {
+      plantPackage()
+      const sitePackages = join(root, 'python/.venv/lib/python3.11/site-packages')
+      mkdirSync(join(sitePackages, 'extpkg'))
+      writeFileSync(join(sitePackages, 'extpkg/py.typed'), '')
+      writeFileSync(
+        join(sitePackages, 'extpkg/__init__.py'),
+        'class Base:\n    def get(self, x):\n        return x\n',
+      )
+      const head = '"""Values."""\n\nimport extpkg\n\n\n'
+      const make = 'def make() -> extpkg.Base:\n    """Make a base."""\n    return extpkg.Base()\n'
+      const graph = (python: readonly string[]) =>
+        put(
+          'dependency-graph.json',
+          JSON.stringify({ packages: { '@lugos/core': { lugos: [], test: [], python } } }),
+        )
+      const reasons = () => verifyTypesViolations(root, 'lugos.core').map(({ reason }) => reason)
+
+      plantValues(['make'], `${head}${make}`)
+      graph([])
+      expect(reasons().some((reason) => reason.includes('partially unknown'))).toBe(true)
+      graph(['extpkg'])
+      expect(reasons()).toEqual([])
+
+      const own = [
+        'def parameter(value) -> int:\n    """Lack a type."""\n    return 1\n',
+        'def items() -> list:\n    """Return unknown items."""\n    return []\n',
+        'class Own(extpkg.Base):\n    """A base of ours."""\n\n    def put(self, x) -> None:\n        """Lack a type."""\n',
+      ]
+      plantValues(['Own', 'items', 'make', 'parameter'], [`${head}${make}`, ...own].join('\n\n'))
+      const found = reasons()
+      for (const fault of [
+        'parameter "value"',
+        'Return type is partially unknown',
+        'parameter "x"',
+      ]) {
+        expect(
+          found.some((reason) => reason.includes(fault)),
+          `${fault}: ${JSON.stringify(found)}`,
+        ).toBe(true)
+      }
+      expect(found.some((reason) => reason.includes('extpkg'))).toBe(false)
+    },
+    TIMEOUT,
+  )
+
+  it(
     'given a public function returning a type from an unresolved import, when pyright --verifytypes runs, then it still fails naming the file',
     () => {
       plantPackage()

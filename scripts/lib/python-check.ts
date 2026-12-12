@@ -8,10 +8,11 @@
 // `checkPython` runs pyright with `--threads` and one `--verifytypes` process per package at once,
 // in a bounded pool (lugos-270); the violations keep the order of the sequential run.
 import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { delimiter, join, relative } from 'node:path'
-import { pythonFiles } from './deps-python.ts'
+import { parsePythonGraph, pythonFiles } from './deps-python.ts'
 import { pooled } from './pool.ts'
 import { importsOf, lexPython, type PyStatement } from './python-lexer.ts'
 import { pythonPackageDirectories } from './size-languages.ts'
@@ -224,17 +225,29 @@ export const importName = (directory: string): string => `lugos.${directory.repl
 /**
  * `pyright --verifytypes` for one package, which also checks that pyright resolves it from
  * python/.venv: every public symbol's type is known; every general diagnostic, and every
- * diagnostic of a `lugos.*` symbol, fails.
+ * diagnostic of a `lugos.*` symbol, fails. What a package may depend on outside lugos has types of
+ * its own, complete or not: see `verifyTypesArgs`.
  */
 export function verifyTypesViolations(root: string, module: string): CheckViolation[] {
   return verifyTypesReport(
     root,
     module,
-    run(process.execPath, verifyTypesArgs(module), root, venvEnv(root)),
+    run(process.execPath, verifyTypesArgs(root, module), root, venvEnv(root)),
   )
 }
 
-const verifyTypesArgs = (module: string) => [PYRIGHT, '--verifytypes', module, '--outputjson']
+/**
+ * A distribution whose graph entry lists a third-party package under `python` is judged on its own
+ * symbols only: FastAPI's types are incomplete, and `lugos_router` returns one (maintainer, 12 Dec,
+ * "M23 Q6 approved"; ADR 0029, section 11). Every other distribution is judged whole.
+ */
+function verifyTypesArgs(root: string, module: string): string[] {
+  const path = join(root, 'dependency-graph.json')
+  const graph = existsSync(path) ? parsePythonGraph(JSON.parse(readFileSync(path, 'utf8'))) : {}
+  const name = `@lugos/${module.replace(/^lugos\./, '').replace(/_/g, '-')}`
+  const external = (graph[name]?.python ?? []).length > 0 ? ['--ignoreexternal'] : []
+  return [PYRIGHT, '--verifytypes', module, ...external, '--outputjson']
+}
 
 const venvEnv = (root: string) => ({
   ...process.env,
@@ -286,8 +299,8 @@ export async function checkPython(root: string): Promise<CheckViolation[]> {
     pooled(
       modules.map(
         (module) => () =>
-          runAsync(process.execPath, verifyTypesArgs(module), root, venvEnv(root)).then((result) =>
-            verifyTypesReport(root, module, result),
+          runAsync(process.execPath, verifyTypesArgs(root, module), root, venvEnv(root)).then(
+            (result) => verifyTypesReport(root, module, result),
           ),
       ),
       PYRIGHT_PROCESSES,

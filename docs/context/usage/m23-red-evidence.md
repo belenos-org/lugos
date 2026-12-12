@@ -17,3 +17,23 @@ four scripts they drive were put back to the base.
 | FR-PLG1 | gates | `scripts/test/m23-evidence.test.ts` (`FR-PLG1:`) | the `typing-extensions` row of `LICENCE_EXCEPTIONS`, and its use in `licences-python.ts` | `00c0de17` | `toEqual` on `typing-extensions` under PSF-2.0: `[]` against "is not in the allow-list" |
 | FR-PLG2 | gates | `scripts/test/m23-evidence.test.ts` (`FR-PLG2:`) | `rustLugos` in `deps-rust.ts`, the third-party import rule of `deps-python.ts` | `00c0de17` | `toEqual` on the plugins' own use: `[]` against "`@lugos/ag-ui` may not depend on `@lugos/hitl`"; then, with the key read, on the planted `import fastapi` of `lugos-ag-ui`, which nothing reported |
 | FR-PLG14 | gates | `scripts/test/m23-evidence.test.ts` (`FR-PLG14:`) | this record | `00c0de17` | `toBe` on the record's existence: `true` against `false` |
+
+## `lugos-fastapi` (T2, `lugos-6dg.2`)
+
+`python -m unittest` in the pinned uv 3.11 image. For FR-PLG3 to FR-PLG7 `lugos_router` was a stub
+that returned an empty `APIRouter`. Four planted faults in the real router were then each caught:
+no replay of the body (FR-PLG4), no wait at shutdown (FR-PLG6), the raw path dropped (FR-PLG7), and
+a client gone during its upload left to raise.
+
+The gate also showed that the closure check of `check-licences` did not read the exception table for
+Python, as it does for Rust: FR-PLG1's test was extended and failed on `['typing-extensions',
+'other']` against `['other']` before `checkPythonClosureLicences` read it.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PLG3 | python | `python/fastapi/tests/conformance/test_router_fixtures.py` (`FR-PLG3:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the first exchange: `(404, 'application/json')` against `(200, 'text/event-stream')` |
+| FR-PLG4 | python | `python/fastapi/tests/acceptance/test_dependencies.py` (`FR-PLG4:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on a refused run: `(404, {'detail': 'Not Found'})` against `(401, {'detail': 'Who are you?'})` |
+| FR-PLG5 | python | `python/fastapi/tests/acceptance/test_telemetry.py` (`FR-PLG5:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the status of the run: `404` against `200` |
+| FR-PLG6 | python | `python/fastapi/tests/acceptance/test_shutdown.py` (`FR-PLG6:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the status of the first run: `404` against `200` |
+| FR-PLG7 | python | `python/fastapi/tests/acceptance/test_paths.py` (`FR-PLG7:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the status for `x%3Fy`: `404` against `200` |
+| FR-PLG13 | python | `python/fastapi/tests/test_package.py` (`FR-PLG13:`) | the usage test | `06a88da9` | `assertEqual` on the unused public names: `['lugos_router']` against `[]` |
