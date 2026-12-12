@@ -5,6 +5,7 @@
 export { StoreBusy, StoreDamaged, StoreUnknownOutcome } from './domain/errors.ts'
 export type {
   ChangeOutcome,
+  DamagedRecord,
   FoundRecord,
   RecordIndex,
   RecordKey,

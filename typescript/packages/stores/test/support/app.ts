@@ -5,7 +5,9 @@
 // - drive: takes a run with an approval and an outside effect to its end, or dies on the way;
 // - resume: with seven others, tries once to resume an answered run;
 // - answer: with five others, answers the same requests;
-// - history: with four others, random operations on three records, written to a common log.
+// - history: with four others, random operations on three records, written to a common log;
+// - churn: creates and deletes its own records again and again, under the same ids;
+// - sweep: purges every mark until the others have finished.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -40,6 +42,7 @@ export type Options = {
   readonly worker?: number
   readonly workers?: number
   readonly seeds?: readonly number[]
+  readonly rounds?: number
 }
 
 const [mode = '', name = '', folder = '', given = '{}'] = process.argv.slice(2)
@@ -63,7 +66,8 @@ async function together(file: string, count: number): Promise<void> {
   }
 }
 
-const stores = openStores(storageOf(name, at('store')))
+const storage = storageOf(name, at('store'))
+const stores = openStores(storage)
 
 let changes = 0
 /** Counts a change of the stores, and dies just before or just after the chosen one. */
@@ -354,8 +358,47 @@ async function history(seed: number): Promise<void> {
   }
 }
 
+/** Two of the four processes churn, the two others sweep. */
+async function churn(): Promise<void> {
+  await together('ready', options.workers ?? 0)
+  const index = { status: 'open', labels: {}, createdAt: 1, updatedAt: 1 }
+  for (let turn = 0; turn < (options.rounds ?? 0) * 5; turn++) {
+    const key = { kind: 'note', id: `${options.worker}-${turn % 5}` }
+    const textIn = async () => {
+      const held = await storage.read(key)
+      return { revision: held?.revision ?? 0, text: held && 'body' in held ? held.body : '' }
+    }
+    const { revision, text } = await textIn()
+    const deletes = text !== ''
+    const next = deletes ? '' : JSON.stringify({ record: { status: String(turn) } })
+    const said = await (deletes
+      ? storage.delete(key, revision, 1)
+      : storage.replace(key, revision, next, index))
+    // A sweep purged the mark since it was read: nobody else changes this record.
+    if (said === 'moved' && !deletes && revision > 0) continue
+    const found = (await textIn()).text
+    if (said === 'moved' || found !== next) {
+      say('wrong.log', `${key.id}: ${said} from ${revision}, then read ${found}, not ${next}`)
+    }
+    const what = deletes ? 'deleted' : revision > 0 ? 'over a mark' : 'created'
+    say('done.log', JSON.stringify([key.id, what, deletes ? 'absent' : String(turn)]))
+  }
+}
+
+async function sweep(): Promise<void> {
+  await together('ready', options.workers ?? 0)
+  let count = 0
+  while (linesOf('churned').length < 2) {
+    count += await storage.purgeMarks('note', 2)
+    await pause(0)
+  }
+  say('purged', String(count))
+}
+
 if (mode === 'drive') await drive()
 else if (mode === 'resume') await resumeOnce()
+else if (mode === 'churn') await churn().finally(() => say('churned', String(options.worker)))
+else if (mode === 'sweep') await sweep()
 else if (mode === 'answer') await answerAll()
 else if (mode === 'history') for (const seed of options.seeds ?? []) await history(seed)
 else throw new Error(`no mode named ${mode}`)

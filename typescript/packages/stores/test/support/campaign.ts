@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The campaign of FR-STO3 to FR-STO5 over one storage: kills, races and histories, each with
-// processes of app.ts. The normal gate runs a short version; scripts/stores-campaign/run.sh runs
+// The campaign of FR-STO3 to FR-STO5 and FR-STO10 over one storage: kills, races, histories and
+// sweeps, each with processes of app.ts, and every pause of two processes, played by pauses.ts. The normal gate runs a short version; scripts/stores-campaign/run.sh runs
 // the full counts. Every verdict comes from the log of the outside service, the raw files or the
 // order of a common log, never from the store under test.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { seededRandom } from '@lugos/testing'
 import { openStores } from '../../src/index.ts'
@@ -14,6 +15,7 @@ import { unexplained } from './linearizable.ts'
 import { type Raw, rawRecords, storageOf } from './storages.ts'
 
 const APP = join(import.meta.dirname, 'app.ts')
+const PAUSES = join(import.meta.dirname, 'pauses.ts')
 /** How many scenarios run at once. */
 const AT_ONCE = 6
 
@@ -220,4 +222,62 @@ export async function histories(storage: string, root: string, count: number): P
       problems.push(`history ${seed}: no order explains the ${wrong.join(', ')}`)
   }
   return { count, problems }
+}
+
+/**
+ * FR-STO10: two processes create and delete their records `rounds` times under the same ids, while
+ * two others purge every mark. No record said to be created is lost, no mark is counted twice, and
+ * none stays. A count can be short: a creation finishes a purge before its sweep sees it done.
+ */
+export async function sweeps(storage: string, root: string, rounds: number): Promise<Result> {
+  const modes = ['churn', 'churn', 'sweep', 'sweep']
+  const said = await Promise.all(
+    modes.map((mode, worker) => start(mode, storage, root, { worker, workers: 4, rounds })),
+  )
+  const problems = said.flatMap(({ error }) => (error === '' ? [] : [`sweeps: ${error}`]))
+  problems.push(...linesOf(root, 'wrong.log'))
+  const done = linesOf(root, 'done.log').map((line): string[] => JSON.parse(line))
+  const raw = new Map(rawRecords(join(root, 'store')).map((each) => [each.id, each]))
+  for (const [id, text] of new Map(done.map(([id = '', , text]) => [id, text]))) {
+    const held = statusOf(raw.get(id))
+    if (held !== text) problems.push(`${id}: last ${text}, the disk says ${held}`)
+  }
+  const times = (what: string) => done.filter(([, each]) => each === what).length
+  const last = await storageOf(storage, join(root, 'store')).purgeMarks('note', 2)
+  const purged = linesOf(root, 'purged').reduce((sum, count) => sum + Number(count), last)
+  if (purged + times('over a mark') > times('deleted')) {
+    problems.push(
+      `${times('deleted')} marks: ${times('over a mark')} replaced, ${purged} said to be purged`,
+    )
+  }
+  const left = rawRecords(join(root, 'store')).filter(({ record }) => record === undefined)
+  if (left.length > 0) problems.push(`${left.length} marks stay after the last purge`)
+  return { count: done.length, problems }
+}
+
+/** FR-STO10: every pause of two processes over one JSON record, shared between the processors. */
+export async function pauses(root: string): Promise<Result> {
+  const parts = availableParallelism()
+  const results = await Promise.all(
+    Array.from({ length: parts }, (_, part) => {
+      const args = [PAUSES, fresh(root, `${part}`), `${part}`, `${parts}`]
+      return new Promise<Result>((resolve, reject) => {
+        const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] })
+        let said = ''
+        child.stdout.on('data', (chunk) => {
+          said += String(chunk)
+        })
+        child.on('error', reject)
+        child.on('close', (code) =>
+          resolve(
+            code === 0 ? JSON.parse(said) : { count: 0, problems: [`part ${part} ended: ${code}`] },
+          ),
+        )
+      })
+    }),
+  )
+  return {
+    count: results.reduce((sum, { count }) => sum + count, 0),
+    problems: results.flatMap(({ problems }) => problems),
+  }
 }

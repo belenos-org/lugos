@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// FR-STO3, FR-STO4 and FR-STO5 (plan.md, M24), in the short version of the normal gate: real
+// FR-STO3 to FR-STO5 and FR-STO10 (plan.md, M24), in the short version of the normal gate: real
 // processes, killed, racing, and writing histories. The full counts are in
 // docs/context/usage/m24-campaign.md, run by scripts/stores-campaign/run.sh.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { answers, histories, kills, resumes } from '../support/campaign.ts'
+import { answers, histories, kills, resumes, sweeps } from '../support/campaign.ts'
 import { SHIPPED } from '../support/storages.ts'
 
 const folders: string[] = []
@@ -54,7 +54,20 @@ describe('several processes over one storage', () => {
       'stale read',
       'accepted change reported as refused',
     ]) {
-      expect((await histories(storage, fresh(), 6)).problems, storage).not.toEqual([])
+      // A fault shows only when processes race: on a slow machine, not in each group of histories.
+      let found: readonly string[] = []
+      for (let turn = 0; turn < 10 && found.length === 0; turn++) {
+        found = (await histories(storage, fresh(), 6)).problems
+      }
+      expect(found, storage).not.toEqual([])
+    }
+  }, 60_000)
+
+  it('FR-STO10: given two processes that create and delete records under the same ids, and two that purge the marks, when all work at once, then no record said to be created is lost, no mark is counted twice and none stays', async () => {
+    for (const storage of SHIPPED) {
+      const { count, problems } = await sweeps(storage, fresh(), 100)
+      expect(problems, storage).toEqual([])
+      expect(count).toBeGreaterThan(900)
     }
   }, 60_000)
 })

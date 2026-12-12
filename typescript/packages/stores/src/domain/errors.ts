@@ -22,12 +22,17 @@ export class StoreUnknownOutcome extends LugosError {
   }
 }
 
-/** A record that cannot be read: `file` names it, for a person to look at. */
+/** A record that cannot be read: `file` names it, for a person to look at or to delete it. */
 export class StoreDamaged extends LugosError {
   override readonly name: string = 'StoreDamaged'
   readonly file: string
-  constructor(file: string) {
-    super('store_damaged', `${file} is damaged; its older revisions are beside it`)
+  /** With them, the record can be deleted; the key is absent when nothing readable names it. */
+  readonly revision: number
+  readonly key?: { readonly kind: string; readonly tenant?: string; readonly id: string }
+  constructor({ file, revision, key }: Pick<StoreDamaged, 'file' | 'revision' | 'key'>) {
+    super('store_damaged', `${file} is damaged; its older revisions may be beside it`)
     this.file = file
+    this.revision = revision
+    if (key) this.key = key
   }
 }

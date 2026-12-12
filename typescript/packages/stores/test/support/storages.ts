@@ -77,13 +77,14 @@ function readRaw(path: string) {
 }
 
 /**
- * Every record of a JSON storage in `folder`, read from its files; throws on one that is not
- * whole, old revisions included.
+ * Every record of a JSON storage in `folder`, read from its files, without `record` for a deleted
+ * one; throws on one that is not whole, old revisions included.
  */
 export function rawRecords(folder: string): Raw[] {
   const newest = new Map<string, { revision: number; raw: Raw }>()
   for (const path of fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
-    if (!path.endsWith('.json')) continue
+    // A name that starts with a dot is a draft, or a folder where a creation or a purge works.
+    if (!path.endsWith('.json') || path.split('/').some((name) => name.startsWith('.'))) continue
     const held = readRaw(join(folder, path))
     const { kind, id } = held.key
     const name = JSON.stringify([kind, id])

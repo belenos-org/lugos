@@ -41,7 +41,11 @@ export type RecordPageShape = {
     readonly body?: string
   }[]
   readonly cursor?: string
-  readonly damaged: readonly string[]
+  readonly damaged: readonly {
+    readonly file: string
+    readonly revision: number
+    readonly key?: RecordKeyShape
+  }[]
 }
 
 /** `RecordStorage` of `@lugos/stores`. */

@@ -15,11 +15,18 @@ export declare class StoreUnknownOutcome extends LugosError {
     readonly name: string;
     constructor(what: string);
 }
-/** A record that cannot be read: `file` names it, for a person to look at. */
+/** A record that cannot be read: `file` names it, for a person to look at or to delete it. */
 export declare class StoreDamaged extends LugosError {
     readonly name: string;
     readonly file: string;
-    constructor(file: string);
+    /** With them, the record can be deleted; the key is absent when nothing readable names it. */
+    readonly revision: number;
+    readonly key?: {
+        readonly kind: string;
+        readonly tenant?: string;
+        readonly id: string;
+    };
+    constructor({ file, revision, key }: Pick<StoreDamaged, 'file' | 'revision' | 'key'>);
 }
 // domain/rules.d.ts
 import type { ApprovalRecord, ApprovalUpdate, ApprovalWrite, Lease, RunClaim, RunRecord, RunStore, RunWrite, SerializedRunState, StoredRun } from '@lugos/core';
@@ -43,7 +50,7 @@ export declare const answerRequest: (version: number, update: ApprovalUpdate) =>
 export {};
 // index.d.ts
 export { StoreBusy, StoreDamaged, StoreUnknownOutcome } from './domain/errors.ts';
-export type { ChangeOutcome, FoundRecord, RecordIndex, RecordKey, RecordPage, RecordPageOptions, RecordQuery, RecordStorage, StoredRecord, } from './ports/storage.ts';
+export type { ChangeOutcome, DamagedRecord, FoundRecord, RecordIndex, RecordKey, RecordPage, RecordPageOptions, RecordQuery, RecordStorage, StoredRecord, } from './ports/storage.ts';
 export { jsonStorage } from './runtime/json-storage.ts';
 export { openStores, type Stores, type StoresOptions } from './runtime/stores.ts';
 // ports/storage.d.ts
@@ -112,12 +119,20 @@ export type FoundRecord = {
     readonly index: RecordIndex;
     readonly body?: string;
 };
+/** A record that cannot be read. It can be deleted, with its key and its revision. */
+export type DamagedRecord = {
+    /** What a person can look for: a file, or a row. */
+    readonly file: string;
+    readonly revision: number;
+    /** Absent when nothing readable names it. */
+    readonly key?: RecordKey;
+};
 /** A page of records; `cursor` is absent on the last one. */
 export type RecordPage = {
     readonly found: readonly FoundRecord[];
     readonly cursor?: string;
-    /** The names of the records this page could not read, which a person can look for. */
-    readonly damaged: readonly string[];
+    /** The records this page could not read. */
+    readonly damaged: readonly DamagedRecord[];
 };
 /** Where lugos keeps records. */
 export interface RecordStorage {
@@ -138,7 +153,8 @@ export interface RecordStorage {
     find(kind: string, query: RecordQuery, options: RecordPageOptions): Promise<RecordPage>;
     /**
      * Removes the marks of `kind` dated before `before`, in every partition, and returns their
-     * number. A save older than `before` is no longer refused if its id is used again.
+     * number, which can be short when others change the marks meanwhile. A save older than `before`
+     * is no longer refused if its id is used again and reaches the revision it started from.
      */
     purgeMarks(kind: string, before: number): Promise<number>;
 }
@@ -146,6 +162,8 @@ export interface RecordStorage {
 import { type Clock, type IdGen } from '@lugos/core';
 export declare const systemClock: Clock;
 export declare const randomIds: IdGen;
+/** Whether a mode says who can write a file here; on Windows it does not. */
+export declare const hasModes: () => boolean;
 /** A random wait before one more attempt, longer as attempts go by. */
 export declare const pause: (attempt: number) => Promise<void>;
 /**
@@ -156,16 +174,18 @@ export declare const pause: (attempt: number) => Promise<void>;
 export declare function stateFolder(app: string): string;
 // runtime/json-storage.d.ts
 import * as fs from 'node:fs';
+import { type IdGen } from '@lugos/core';
 import type { RecordStorage } from '../ports/storage.ts';
 /** The calls to the file system: a test makes one fail, or ends the process between two. */
-export type Files = Pick<typeof fs, 'closeSync' | 'fstatSync' | 'fsyncSync' | 'linkSync' | 'mkdirSync' | 'openSync' | 'readdirSync' | 'readFileSync' | 'rmdirSync' | 'rmSync' | 'statSync' | 'writeSync'>;
+export type Files = Pick<typeof fs, 'closeSync' | 'fstatSync' | 'fsyncSync' | 'linkSync' | 'lstatSync' | 'mkdirSync' | 'openSync' | 'readdirSync' | 'readFileSync' | 'readSync' | 'renameSync' | 'rmdirSync' | 'rmSync' | 'statSync' | 'writeSync'>;
 /**
  * Keeps records in JSON files under `folder`, for the processes of one machine. Opening creates the
- * folder, readable by its owner only, and fails where the file system has no hard links. Each call
- * blocks the process while the disk works. Files hold what the records hold, in clear.
+ * folder, readable by its owner only, and fails where the file system has no hard links, or where
+ * others can write. Each call blocks the process while the disk works. Files hold what the records
+ * hold, in clear.
  */
 export declare const jsonStorage: (folder: string) => RecordStorage;
-export declare function jsonStorageOver(files: Files, folder: string): RecordStorage;
+export declare function jsonStorageOver(files: Files, folder: string, ids?: IdGen): RecordStorage;
 // runtime/select.d.ts
 import type { FoundRecord, RecordPageOptions, RecordQuery } from '../ports/storage.ts';
 /** Refuses a text that is empty, or that UTF-8 cannot hold: two such ids could become one. */
@@ -181,7 +201,7 @@ export declare function pageOf(records: readonly Whole[], { tenant: _, status, g
 export {};
 // runtime/stores.d.ts
 import type { ApprovalStore, Clock, IdGen, RunStore } from '@lugos/core';
-import type { RecordStorage } from '../ports/storage.ts';
+import type { DamagedRecord, RecordStorage } from '../ports/storage.ts';
 /** The stores of one storage, to pass to `createApprovals`. */
 export type Stores = {
     readonly runs: RunStore;
@@ -190,13 +210,16 @@ export type Stores = {
 export type StoresOptions = {
     /** Dates the changes; the system's clock by default. */
     readonly clock?: Clock;
-    /** Names the changes, so that a store can recognise its own; random by default. */
+    /**
+     * Names the changes, so that a store can recognise its own; random by default. Two changes of
+     * one `openStores` must never have the same id.
+     */
     readonly ids?: IdGen;
     /**
-     * Called with the names of the records that `pendingFor` or `forRun` could not read and left
+     * Called with the records that `pendingFor` or `forRun` could not read and left
      * out. An approval may wait there: tell a person.
      */
-    readonly onDamaged?: (names: readonly string[]) => void;
+    readonly onDamaged?: (records: readonly DamagedRecord[]) => void;
 };
 /**
  * Opens the stores of runs and approvals. `{ app }` keeps them in JSON files, in the state folder

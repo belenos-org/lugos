@@ -72,12 +72,21 @@ export type FoundRecord = {
   readonly body?: string
 }
 
+/** A record that cannot be read. It can be deleted, with its key and its revision. */
+export type DamagedRecord = {
+  /** What a person can look for: a file, or a row. */
+  readonly file: string
+  readonly revision: number
+  /** Absent when nothing readable names it. */
+  readonly key?: RecordKey
+}
+
 /** A page of records; `cursor` is absent on the last one. */
 export type RecordPage = {
   readonly found: readonly FoundRecord[]
   readonly cursor?: string
-  /** The names of the records this page could not read, which a person can look for. */
-  readonly damaged: readonly string[]
+  /** The records this page could not read. */
+  readonly damaged: readonly DamagedRecord[]
 }
 
 /** Where lugos keeps records. */
@@ -104,7 +113,8 @@ export interface RecordStorage {
   find(kind: string, query: RecordQuery, options: RecordPageOptions): Promise<RecordPage>
   /**
    * Removes the marks of `kind` dated before `before`, in every partition, and returns their
-   * number. A save older than `before` is no longer refused if its id is used again.
+   * number, which can be short when others change the marks meanwhile. A save older than `before`
+   * is no longer refused if its id is used again and reaches the revision it started from.
    */
   purgeMarks(kind: string, before: number): Promise<number>
 }

@@ -1,0 +1,513 @@
+[
+  {
+    "id": "deletion-keeps-the-old-revisions",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    if (deletes) erase(generation, revision)\n",
+    "replace": "    if (deletes) flush(generation)\n",
+    "guarantee": "A deletion leaves no text of the record in any file."
+  },
+  {
+    "id": "repeated-deletion-does-nothing",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        erase(generation, revision)\n        return false",
+    "replace": "        return false",
+    "guarantee": "A deletion repeated over the mark finishes what a killed process left."
+  },
+  {
+    "id": "erases-in-one-pass",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "pass < 2",
+    "replace": "pass < 1",
+    "guarantee": "A writer that takes an old name during a deletion leaves no text."
+  },
+  {
+    "id": "erase-keeps-the-drafts",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (name.endsWith('.draft')) removeAll(join(generation, name))",
+    "replace": "if (name.endsWith('.none')) removeAll(join(generation, name))",
+    "guarantee": "A deletion removes the drafts of the record, whatever their age."
+  },
+  {
+    "id": "erase-keeps-the-drafts-of-creations",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    sweep(asideOf(dirname(generation)), true)\n",
+    "replace": "",
+    "guarantee": "A deletion removes the drafts of creations that died."
+  },
+  {
+    "id": "erase-does-not-flush",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    sweep(asideOf(dirname(generation)), true)\n    unlessMissing(() => flush(generation))",
+    "replace": "    sweep(asideOf(dirname(generation)), true)",
+    "guarantee": "The removals of a deletion are durable when it answers."
+  },
+  {
+    "id": "creation-over-a-mark-keeps-the-old-record",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "else if (start !== 'damaged' && 'deletedAt' in start) erase(generation, revision - 1)",
+    "replace": "else if (start === 'damaged') erase(generation, revision - 1)",
+    "guarantee": "A new record over a mark removes what the killed deletion left of the old one."
+  },
+  {
+    "id": "no-second-look-before-the-name",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (lastIn(generation) !== from) {",
+    "replace": "if (from < 0) {",
+    "guarantee": "A late writer whose draft comes after others' changes gets an ordinary conflict."
+  },
+  {
+    "id": "takes-a-used-name",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (last !== revision && open(generation, revision + 1)?.after !== change) {",
+    "replace": "if (last < revision) {",
+    "guarantee": "A change that takes a name used and removed before is never said to be done."
+  },
+  {
+    "id": "doubtful-change-stays",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "      removeAll(fileOf(generation, revision))\n      return 'unknown'",
+    "replace": "      return 'unknown'",
+    "guarantee": "A change that nobody can vouch for leaves no text beside the record."
+  },
+  {
+    "id": "purge-does-not-take-a-name",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "follow(held.key, held.revision, { purged: true }, isOver) === 'ok'",
+    "replace": "true",
+    "guarantee": "A purge and a new record over the mark cannot both win."
+  },
+  {
+    "id": "purge-forgets-to-look-again",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "{ purged: true }, isOver)",
+    "replace": "{ purged: true }, () => true)",
+    "guarantee": "A purge that slept does not end a newer record with the same number."
+  },
+  {
+    "id": "purge-by-place",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "files.renameSync(generation, join(aside",
+    "replace": "files.renameSync(generationIn(place) ?? generation, join(aside",
+    "guarantee": "A purge that slept moves away its own generation only."
+  },
+  {
+    "id": "purge-removes-before-it-is-durable",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    unlessMissing(() => flush(place))\n    unlessMissing(() => flush(aside))\n",
+    "replace": "",
+    "guarantee": "A purge removes files only once the record is durably out of place."
+  },
+  {
+    "id": "purge-keeps-what-it-moved",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (!everything && !name.endsWith('.gone') && !isOld(path)) continue",
+    "replace": "if (!everything && !isOld(path)) continue",
+    "guarantee": "A purge, or its repetition after a kill, removes what it moved away."
+  },
+  {
+    "id": "purge-ignores-dead-creations",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (aside.startsWith('.id')) sweep(join(folder, aside))",
+    "replace": "",
+    "guarantee": "A purge removes the old drafts of creations and what killed purges moved."
+  },
+  {
+    "id": "purges-recent-marks",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "held.deletedAt < before",
+    "replace": "held.deletedAt < before + 1e9",
+    "guarantee": "A purge removes only the marks older than the date given."
+  },
+  {
+    "id": "folder-removed-meanwhile",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (turn === LOOKS || !['EEXIST', 'ENOENT'].includes(codeOf(error))) throw error",
+    "replace": "if (turn > 0) throw error",
+    "guarantee": "A folder that another process removes while this one makes it is made again."
+  },
+  {
+    "id": "sweep-does-not-move-first",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (gone !== path) unlessMissing(() => files.renameSync(path, gone))\n      removeAll(gone)",
+    "replace": "removeAll(path)\n      removeAll(gone)",
+    "guarantee": "A creation never puts in place a folder that another process is emptying."
+  },
+  {
+    "id": "creation-over-a-live-record",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (start === 'damaged' || !('purged' in start)) return 'moved'",
+    "replace": "if (start === 'damaged') return 'moved'",
+    "guarantee": "A creation never replaces a record that exists."
+  },
+  {
+    "id": "creation-in-a-foreign-folder-fails",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        if (!name.startsWith('gen-')) removeAll(join(place, name))",
+    "replace": "",
+    "guarantee": "A stray file in the folder of a purged record does not refuse a new one."
+  },
+  {
+    "id": "creation-error-after-its-name",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        sweep(aside)\n        return 'ok'\n      } catch {\n        return 'unknown'",
+    "replace": "        sweep(aside)\n        return 'ok'\n      } catch (error) {\n        throw error",
+    "guarantee": "An error after a creation took its place is an unknown outcome, never an error."
+  },
+  {
+    "id": "change-error-after-its-name",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "'deletedAt' in content)\n      } catch {\n        return 'unknown'",
+    "replace": "'deletedAt' in content)\n      } catch (error) {\n        throw error",
+    "guarantee": "An error after a change took its name is an unknown outcome, never an error."
+  },
+  {
+    "id": "a-lost-draft-is-a-conflict",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (codeOf(error) !== 'ENOENT') throw error\n        continue",
+    "replace": "if (codeOf(error) !== 'ENOENT') throw error\n        return 'moved'",
+    "guarantee": "A writer whose draft was removed looks again; it is refused only if the record moved."
+  },
+  {
+    "id": "file-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "      files.fsyncSync(file)\n    })\n",
+    "replace": "    })\n",
+    "guarantee": "A file is flushed before it takes its name."
+  },
+  {
+    "id": "new-generation-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        flush(first)\n        flush(made)\n",
+    "replace": "",
+    "guarantee": "The folders of a new record are flushed before they are put in place."
+  },
+  {
+    "id": "creation-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        flushUp(place, root)\n",
+    "replace": "",
+    "guarantee": "The folders above a new record are flushed before it is acknowledged."
+  },
+  {
+    "id": "change-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    flushUp(generation, root)\n",
+    "replace": "",
+    "guarantee": "The folders above a change are flushed before it is acknowledged."
+  },
+  {
+    "id": "start-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "      // What this change rests on must survive a power cut too.\n      unlessMissing(() => flush(generation))\n",
+    "replace": "",
+    "guarantee": "What a change starts from is flushed before the change takes its name."
+  },
+  {
+    "id": "new-root-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "      if (made !== undefined) flushUp(root, dirname(made))\n",
+    "replace": "",
+    "guarantee": "The folders that the storage creates are flushed."
+  },
+  {
+    "id": "half-written-file",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "for (let at = 0; at < bytes.length; ) {",
+    "replace": "for (let at = 0; at < Math.min(1, bytes.length); ) {",
+    "guarantee": "A short write is completed."
+  },
+  {
+    "id": "young-drafts-removed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "const HOUR = 3_600_000",
+    "replace": "const HOUR = 60_000",
+    "guarantee": "A draft of half an hour may be of a live process: it stays."
+  },
+  {
+    "id": "old-drafts-stay",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (name.endsWith('.draft') && isOld(path)) removeAll(path)",
+    "replace": "",
+    "guarantee": "A save removes the drafts older than an hour."
+  },
+  {
+    "id": "keeps-every-revision",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "old <= last - KEPT",
+    "replace": "old <= last - 4 * KEPT",
+    "guarantee": "At most eight copies of a record stay on the disk."
+  },
+  {
+    "id": "looks-once",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "const LOOKS = 50",
+    "replace": "const LOOKS = 1",
+    "guarantee": "A listing that misses the revisions once is tried again."
+  },
+  {
+    "id": "damaged-record-is-absent",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "          damaged.push({ file,",
+    "replace": "          if (file === '') damaged.push({ file,",
+    "guarantee": "A search names the damaged records."
+  },
+  {
+    "id": "damaged-body-accepted",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (text.endsWith('\\n}\\n') && text.slice(0, start).endsWith('\"body\":\\n')) {",
+    "replace": "{",
+    "guarantee": "A file cut short, or written again by another program, is damaged, never half read."
+  },
+  {
+    "id": "record-of-another-key",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "held.revision === revision && placeOf(held.key) === dirname(generation)",
+    "replace": "held.revision === revision",
+    "guarantee": "A file that holds another record is damaged."
+  },
+  {
+    "id": "record-of-another-revision",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "held.revision === revision && placeOf",
+    "replace": "placeOf",
+    "guarantee": "A file that holds another revision is damaged."
+  },
+  {
+    "id": "damaged-record-cannot-be-deleted",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (error instanceof StoreDamaged) return 'damaged'\n",
+    "replace": "if (error instanceof StoreDamaged && error.file === '') return 'damaged'\n",
+    "guarantee": "A damaged record can be deleted."
+  },
+  {
+    "id": "damaged-long-id-has-no-key",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "for (const each of older.reverse()) {",
+    "replace": "for (const each of older.slice(older.length)) {",
+    "guarantee": "The key of a damaged record with a long id comes from an older revision."
+  },
+  {
+    "id": "damaged-record-has-no-key",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "id !== '' && placeOf(key) === dirname(generation) ? { key } : {}",
+    "replace": "{}",
+    "guarantee": "The key of a damaged record comes from the names of its folders."
+  },
+  {
+    "id": "reads-every-body",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "(whole ? files.readFileSync(file, 'utf8') : headOf(file))",
+    "replace": "(headOf(file) && files.readFileSync(file, 'utf8'))",
+    "guarantee": "A search that asks for no body reads none."
+  },
+  {
+    "id": "unreadable-body-accepted",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    JSON.parse(body)\n",
+    "replace": "",
+    "guarantee": "A body that is not JSON is refused before anything is written."
+  },
+  {
+    "id": "infinite-date-accepted",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (dates.every(Number.isFinite)) return",
+    "replace": "return",
+    "guarantee": "A date that is not a finite number is refused."
+  },
+  {
+    "id": "lists-foreign-files",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": ".filter((name) => RECORD.test(name))",
+    "replace": ".filter((name) => name !== '')",
+    "guarantee": "Files that lugos did not write do not break a list."
+  },
+  {
+    "id": "opens-without-hard-links",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        files.linkSync(path, `${path}.link`)\n",
+    "replace": "",
+    "guarantee": "A file system without hard links is refused at opening."
+  },
+  {
+    "id": "opens-where-others-write",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "(files.statSync(root).mode & 0o022) !== 0",
+    "replace": "false",
+    "guarantee": "A folder where others can write is refused."
+  },
+  {
+    "id": "follows-a-planted-link",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "files.lstatSync(join(root, name)).isSymbolicLink()",
+    "replace": "files.lstatSync(join(root, name)).isFIFO()",
+    "guarantee": "A link in the place of a folder of lugos is refused."
+  },
+  {
+    "id": "files-others-can-read",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "files.openSync(path, flags, 0o600)",
+    "replace": "files.openSync(path, flags, 0o644)",
+    "guarantee": "Files are readable by their owner only."
+  },
+  {
+    "id": "folders-others-can-read",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "recursive: true, mode: 0o700",
+    "replace": "recursive: true, mode: 0o755",
+    "guarantee": "Folders are readable by their owner only."
+  },
+  {
+    "id": "names-ignore-case",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "/[a-z0-9_-]/.test(char)",
+    "replace": "/[A-Za-z0-9_-]/.test(char)",
+    "guarantee": "Ids that differ only by case stay apart on every file system."
+  },
+  {
+    "id": "long-ids-are-cut",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "return `${label}-sha256=${createHash('sha256').update(text).digest('hex')}`",
+    "replace": "return `${label}=${name.slice(0, LONGEST)}`",
+    "guarantee": "Long ids stay distinct."
+  },
+  {
+    "id": "empty-id-accepted",
+    "file": "packages/stores/src/runtime/select.ts",
+    "find": "if (text !== '' && !/\\p{Surrogate}/u.test(text)) return",
+    "replace": "if (!/\\p{Surrogate}/u.test(text)) return",
+    "guarantee": "An empty id is refused."
+  },
+  {
+    "id": "malformed-id-accepted",
+    "file": "packages/stores/src/runtime/select.ts",
+    "find": "if (text !== '' && !/\\p{Surrogate}/u.test(text)) return",
+    "replace": "if (text !== '') return",
+    "guarantee": "An id that UTF-8 cannot hold is refused."
+  },
+  {
+    "id": "relative-state-folder",
+    "file": "packages/stores/src/runtime/ambient.ts",
+    "find": "isAbsolute(state) ? state",
+    "replace": "state !== '' ? state",
+    "guarantee": "A relative XDG_STATE_HOME is ignored."
+  },
+  {
+    "id": "app-leaves-its-folder",
+    "file": "packages/stores/src/runtime/ambient.ts",
+    "find": "app === '.' || app === '..' || ",
+    "replace": "app === '.' || ",
+    "guarantee": "The name of an application is a folder name."
+  },
+  {
+    "id": "tries-one-time-less",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "const ATTEMPTS = 50",
+    "replace": "const ATTEMPTS = 49",
+    "guarantee": "A change is tried 50 times on a record that moves."
+  },
+  {
+    "id": "no-wait-between-attempts",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "        await pause(attempt)\n",
+    "replace": "",
+    "guarantee": "A store waits between two attempts."
+  },
+  {
+    "id": "remembers-too-few-changes",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "const REMEMBERED = 16",
+    "replace": "const REMEMBERED = 8",
+    "guarantee": "A change is recognised after 12 others."
+  },
+  {
+    "id": "unknown-is-done",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "if ((await read(id)).body?.changes.includes(mine)) return answer",
+    "replace": "if (mine) return answer",
+    "guarantee": "A change that may be lost is never said to be done."
+  },
+  {
+    "id": "unknown-is-never-recognised",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "if ((await read(id)).body?.changes.includes(mine)) return answer\n",
+    "replace": "",
+    "guarantee": "A change that is done is recognised by its id."
+  },
+  {
+    "id": "ids-of-two-processes-collide",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "`${opening}.${ids.next()}`",
+    "replace": "ids.next()",
+    "guarantee": "Ids in sequence of two processes never name two changes alike."
+  },
+  {
+    "id": "labels-dropped",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "labels: index?.labels ?? {}",
+    "replace": "labels: {}",
+    "guarantee": "A change keeps the labels of the record."
+  },
+  {
+    "id": "creation-date-moves",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "createdAt = index?.createdAt ?? now",
+    "replace": "createdAt = now",
+    "guarantee": "A change keeps the date of creation."
+  },
+  {
+    "id": "change-date-forgotten",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "updatedAt: now",
+    "replace": "updatedAt: createdAt",
+    "guarantee": "A change is dated by the clock."
+  },
+  {
+    "id": "damaged-approval-in-silence",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "if (page.damaged.length > 0) onDamaged(page.damaged)\n",
+    "replace": "",
+    "guarantee": "The application hears of the approvals that a list left out."
+  },
+  {
+    "id": "unknown-fields-dropped",
+    "file": "packages/stores/src/runtime/stores.ts",
+    "find": "JSON.stringify({ ...body, record: next, changes })",
+    "replace": "JSON.stringify({ record: next, changes })",
+    "guarantee": "A rewrite keeps the fields that this version does not know."
+  },
+  {
+    "id": "lease-lasts-too-long",
+    "file": "packages/stores/src/domain/rules.ts",
+    "find": "now < held.lease.expiresAt",
+    "replace": "now <= held.lease.expiresAt",
+    "guarantee": "A lease ends at its date, not after."
+  },
+  {
+    "id": "ended-run-taken",
+    "file": "packages/stores/src/domain/rules.ts",
+    "find": "held.version !== version || held.status === 'ended' || leased",
+    "replace": "held.version !== version || leased",
+    "guarantee": "A run that ended is never taken again."
+  },
+  {
+    "id": "ended-run-written",
+    "file": "packages/stores/src/domain/rules.ts",
+    "find": "held.version !== version || held.status === 'ended') {\n      return { answer: { kind: 'lost' } }",
+    "replace": "held.version !== version) {\n      return { answer: { kind: 'lost' } }",
+    "guarantee": "A run that ended is never written again."
+  },
+  {
+    "id": "answer-of-an-old-version",
+    "file": "packages/stores/src/domain/rules.ts",
+    "find": "if (held.version !== version) return { answer: { kind: 'conflict', record: held } }\n",
+    "replace": "",
+    "guarantee": "The first answer is final."
+  },
+  {
+    "id": "state-claimed-twice",
+    "file": "packages/stores/src/domain/rules.ts",
+    "find": "if (held.claimed || held.version !== version)",
+    "replace": "if (held.version !== version)",
+    "guarantee": "A state is claimed once."
+  }
+]

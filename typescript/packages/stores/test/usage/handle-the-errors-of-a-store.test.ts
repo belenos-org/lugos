@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ApprovalRecord, LugosError } from '@lugos/core'
 import {
+  type DamagedRecord,
   jsonStorage,
   openStores,
   type RecordStorage,
@@ -16,7 +17,7 @@ import {
   type StoresOptions,
   StoreUnknownOutcome,
 } from '@lugos/stores'
-import { fixedClock, sequentialIds } from '@lugos/testing'
+import { fixedClock } from '@lugos/testing'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 let folder = ''
@@ -43,24 +44,31 @@ function advice(error: unknown): string {
 }
 
 describe('handle the errors of a store', () => {
-  it('given a damaged request among two, when the queue is read, then the other one is there and the application is told which file to look at; loading the damaged one throws', async () => {
-    const reports: string[] = []
+  it('given a damaged request among two, when the queue is read, then the other one is there and the application is told which file to look at; loading the damaged one throws, until a person deletes it', async () => {
+    const reports: DamagedRecord[] = []
+    const storage = jsonStorage(folder)
     const options: StoresOptions = {
       clock: fixedClock(1_000),
-      ids: sequentialIds('change-'),
-      onDamaged: (names) => reports.push(...names),
+      ids: { next: () => crypto.randomUUID() },
+      onDamaged: (records) => reports.push(...records),
     }
-    const { approvals } = openStores(jsonStorage(folder), options)
+    const { approvals } = openStores(storage, options)
     await approvals.put(request('request-1'))
     await approvals.put(request('request-2'))
     const files = readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    const file = files.find((name) => name.endsWith('id=request-1/1.json')) ?? ''
+    const file = files.find((name) => /id=request-1\/.*1\.json$/.test(name)) ?? ''
     writeFileSync(join(folder, file), 'half a rec')
 
     expect(await approvals.pendingFor({ assignee: 'ana' })).toEqual([request('request-2')])
-    expect(reports).toEqual([file])
+    const key = { kind: 'approval', id: 'request-1' }
+    expect(reports).toEqual([{ file, key, revision: 1 }])
     const error = await approvals.get('request-1').catch((thrown: unknown) => thrown)
     expect(advice(error)).toBe(`look at ${file}`)
+
+    for (const { key, revision } of reports) {
+      if (key) expect(await storage.delete(key, revision, 2_000)).toBe('ok')
+    }
+    expect(await approvals.get('request-1')).toBeUndefined()
   })
 
   it('given a database whose answers get lost, then one where others change the record without end, when a request is recorded, then the two errors say what is known', async () => {

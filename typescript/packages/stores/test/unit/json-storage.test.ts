@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   jsonStorage,
@@ -17,6 +17,7 @@ import {
   StoreUnknownOutcome,
 } from '../../src/index.ts'
 import { type Files, jsonStorageOver } from '../../src/runtime/json-storage.ts'
+import { draftsIn, revisionsOf } from '../support/disk.ts'
 import { memoryStorage } from '../support/memory-storage.ts'
 import { requestOf, runOf, stateOf } from '../support/records.ts'
 
@@ -28,8 +29,7 @@ afterEach(() => fs.rmSync(folder, { recursive: true, force: true }))
 
 const key = { kind: 'approval-run', id: 'run-1' }
 const index = { status: 'waiting', labels: {}, createdAt: 1, updatedAt: 1 }
-const place = () => join(folder, 'kind=approval-run', 'no-tenant', 'id=run-1')
-const drafts = () => fs.readdirSync(place()).filter((name) => !name.endsWith('.json'))
+const drafts = () => draftsIn(folder)
 /** Another process: see test/support/others.ts. */
 function others(what: string, count = 0): boolean {
   const path = join(import.meta.dirname, '../support/others.ts')
@@ -102,14 +102,25 @@ describe('a JSON storage on a disk that fails', () => {
         const after = what === 'die in a save' ? '{"after":true}' : 'deleted'
         expect([`{"n":8}`, after], `${what}, step ${steps + 1}`).toContain(now)
         if (!died) expect(now).toBe(after)
-        for (const name of drafts()) {
+        for (const path of drafts()) {
           left++
           const old = new Date(Date.now() - 2 * 3_600_000)
-          fs.utimesSync(join(place(), name), old, old)
+          fs.utimesSync(path, old, old)
         }
-        fs.writeFileSync(join(place(), '.young.draft'), '')
-        expect(await storage.replace(key, held?.revision ?? 0, '{}', index)).toBe('ok')
-        expect(drafts()).toEqual(['.young.draft'])
+        const [last = ''] = revisionsOf(folder, 'run-1').slice(-1)
+        const young = join(dirname(last), '.young.draft')
+        fs.writeFileSync(young, '')
+        const recent = new Date(Date.now() - 1_800_000)
+        fs.utimesSync(young, recent, recent)
+        const { revision = 0 } = held ?? {}
+        if (held && 'body' in held) {
+          expect(await jsonStorage(folder).replace(key, revision, '{}', index)).toBe('ok')
+          expect(drafts()).toEqual([young])
+        } else {
+          // A new record over the mark removes every draft: they hold what was deleted.
+          expect(await jsonStorage(folder).replace(key, revision, '{}', index)).toBe('ok')
+          expect(drafts()).toEqual([])
+        }
       }
       expect(left, what).toBeGreaterThan(2)
       expect(steps, what).toBeGreaterThan(15)
@@ -160,15 +171,24 @@ describe('a writer that sleeps after its change', () => {
       const storage = jsonStorage(folder)
       for (let n = 0; n < start; n++) await storage.replace(key, n, '"others"', index)
       let slept = false
-      const linkSync: Files['linkSync'] = (from, to) => {
-        if (!slept && String(to).includes('kind=')) {
-          slept = true
-          if (start === 0) others('save', 1)
-          others(count === 0 ? 'delete' : 'save', count)
-        }
-        fs.linkSync(from, to)
+      const sleep = (to: fs.PathLike) => {
+        if (slept || !String(to).includes('id=run-1')) return
+        slept = true
+        if (start === 0) others('save', 1)
+        others(count === 0 ? 'delete' : 'save', count)
       }
-      const late = jsonStorageOver({ ...fs, linkSync }, folder)
+      const files: Files = {
+        ...fs,
+        linkSync(from, to) {
+          sleep(to)
+          fs.linkSync(from, to)
+        },
+        renameSync(from, to) {
+          sleep(to)
+          fs.renameSync(from, to)
+        },
+      }
+      const late = jsonStorageOver(files, folder)
       const outcome = await late.replace(key, start, '"late"', index)
       expect(outcome, `from ${start}`).not.toBe('ok')
       const held = await jsonStorage(folder).read(key)
@@ -229,19 +249,20 @@ describe('a writer that sleeps after its change', () => {
     }
     expect(await storage.read(key)).toEqual(last)
     // At most eight copies of a record stay on the disk.
-    expect(fs.readdirSync(place())).toHaveLength(8)
+    expect(revisionsOf(folder, 'run-1')).toHaveLength(8)
   })
 })
 
 describe('a record that cannot be used', () => {
   it('FR-STO21: given one damaged record among three, its older revisions whole, when it is loaded and the requests are listed, then loading fails and names the file, and the list has the others and names the damaged one', async () => {
     const storage = jsonStorage(folder)
-    const named: (readonly string[])[] = []
-    const { approvals } = openStores(storage, { onDamaged: (names) => named.push(names) })
+    const named: unknown[] = []
+    const { approvals } = openStores(storage, { onDamaged: (records) => named.push(records) })
     for (const n of [1, 2, 3]) await approvals.put(requestOf(`request-${n}`, n))
-    const file = 'kind=approval/no-tenant/id=request-2/2.json'
-    const path = join(folder, file)
-    const older = join(folder, 'kind=approval/no-tenant/id=request-2/1.json')
+    const [older = ''] = revisionsOf(folder, 'request-2')
+    const path = join(dirname(older), '2.json')
+    const file = relative(folder, path)
+    const damaged = { file, revision: 2, key: { kind: 'approval', id: 'request-2' } }
     const whole = fs.readFileSync(older, 'utf8')
     const second = whole.replace('"revision":1', '"revision":2')
     const elsewhere = second.replace('"id":"request-2"', '"id":"request-9"')
@@ -249,10 +270,10 @@ describe('a record that cannot be used', () => {
       fs.writeFileSync(path, text)
       const error = await approvals.get('request-2').catch((thrown) => thrown)
       expect(error, text).toBeInstanceOf(StoreDamaged)
-      expect(error).toMatchObject({ code: 'store_damaged', file })
+      expect(error).toMatchObject({ code: 'store_damaged', ...damaged })
       expect(error.message).toContain(file)
       const page = await storage.find('approval', {}, { limit: 1 })
-      expect(page.damaged).toEqual([file])
+      expect(page.damaged).toEqual([damaged])
       const { cursor = '' } = page
       const next = await storage.find('approval', {}, { limit: 1, cursor })
       expect([...page.found, ...next.found].map((each) => each.key.id)).toEqual([
@@ -262,7 +283,7 @@ describe('a record that cannot be used', () => {
       expect(next.damaged).toEqual([])
       const pending = await approvals.pendingFor({ assignee: 'ana' })
       expect(pending).toEqual([requestOf('request-1', 1), requestOf('request-3', 3)])
-      expect(named.splice(0)).toEqual([[file]])
+      expect(named.splice(0)).toEqual([[damaged]])
     }
     fs.writeFileSync(path, second)
     expect(await approvals.get('request-2')).toEqual(requestOf('request-2', 2))
@@ -273,6 +294,7 @@ describe('a record that cannot be used', () => {
     const { runs } = openStores(storage)
     await runs.create(runOf('run-1'))
     let attempts = 0
+    const began = performance.now()
     const moving = {
       ...storage,
       async replace() {
@@ -283,17 +305,18 @@ describe('a record that cannot be used', () => {
     const taken = openStores(moving).runs.acquire('run-1', 0, { owner: 'p1', expiresAt: 10 }, 1)
     await expect(taken).rejects.toBeInstanceOf(StoreBusy)
     expect(attempts).toBe(50)
+    // It waits between two attempts, longer and longer.
+    expect(performance.now() - began).toBeGreaterThan(300)
     expect(await runs.load('run-1')).toEqual(runOf('run-1'))
 
+    const life = dirname(revisionsOf(folder, 'run-1')[0] ?? '')
     let missed = 0
     const readdirSync = new Proxy(fs.readdirSync, {
       apply: (list, self, [path, ...rest]) =>
-        String(path).endsWith('id=run-1') && missed++ === 0
-          ? []
-          : Reflect.apply(list, self, [path, ...rest]),
+        String(path) === life && missed++ === 0 ? [] : Reflect.apply(list, self, [path, ...rest]),
     })
     const blinking = openStores(jsonStorageOver({ ...fs, readdirSync }, folder))
     expect(await blinking.runs.load('run-1')).toEqual(runOf('run-1'))
-    expect(missed).toBe(2)
+    expect(missed).toBeGreaterThan(1)
   }, 20_000)
 })

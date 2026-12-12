@@ -11,6 +11,9 @@ import { checkName } from './select.ts'
 export const systemClock: Clock = { now: () => Date.now() }
 export const randomIds: IdGen = { next: () => randomUUID() }
 
+/** Whether a mode says who can write a file here; on Windows it does not. */
+export const hasModes = () => process.platform !== 'win32'
+
 /** A random wait before one more attempt, longer as attempts go by. */
 export const pause = (attempt: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, Math.random() * 2 * (attempt + 1)))

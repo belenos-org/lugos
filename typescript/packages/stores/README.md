@@ -61,8 +61,8 @@ Gives `Stores`: `{ runs, approvals }`, a `RunStore` and an `ApprovalStore` of `@
 | Option | Default | What it does |
 |---|---|---|
 | `clock` | the system's | Dates the changes |
-| `ids` | random | Names the changes, so that a store recognises its own when the storage cannot tell |
-| `onDamaged(names)` | nothing | Receives the names of the records that `pendingFor` or `forRun` could not read and left out. An approval may wait there: tell a person |
+| `ids` | random | Names the changes, so that a store recognises its own when the storage cannot tell. Never the same id twice in one `openStores`; each one adds a random part, so ids in sequence may start again with the process |
+| `onDamaged(records)` | nothing | Receives each `DamagedRecord` that `pendingFor` or `forRun` left out. An approval may wait there: tell a person |
 
 A conflict, a lost lease or a missing record is an ordinary answer of the stores. These are errors:
 
@@ -70,16 +70,18 @@ A conflict, a lost lease or a missing record is an ordinary answer of the stores
 |---|---|---|
 | `StoreBusy` | `store_busy` | Others changed the record at each of the 50 attempts. Nothing was changed: try later |
 | `StoreUnknownOutcome` | `store_unknown_outcome` | Nobody can tell whether the change is done. Treat the run as after a crash: load it again, and recover it once its lease has expired |
-| `StoreDamaged` | `store_damaged` | A record cannot be read; `file` names it. A store never gives an older state in its place |
+| `StoreDamaged` | `store_damaged` | A record cannot be read. `file` names it, and with `key` and `revision` the storage can delete it. A store never gives an older state in its place |
 
 ### `jsonStorage(folder)`
 
-A `RecordStorage` in JSON files. It creates the folder, readable by its owner only, and refuses at once a file system without hard links.
+A `RecordStorage` in JSON files. It creates the folder, readable by its owner only. It refuses at once a file system without hard links, a folder where others can write, since they could forge an answer (`chmod go-w`), and one where a link stands in the place of one of its folders.
 
-- **One record is one folder**, and each change a new file, `12.json`. The last 8 stay: count 8 times the size of a record on the disk.
+- **One record is one folder**, and each change a new file, `12.json`. The last 8 stay: count 8 times the size of a record on the disk. A person can read the files; only lugos should write there, and it ignores the files it did not write.
+- **A deletion leaves no text.** When `delete` answers `ok`, no file holds the record, drafts included. If the process dies on the way, delete again: the mark's revision finishes the work and answers `moved`. A process killed while it saved a record that was being deleted can leave a draft; the next deletion or purge of the record removes it, and so does a save after one hour.
 - **`ok` means that the file and its folder were flushed to the disk.** The tests kill processes at each step of a save. They do not cut the power, so what the disk itself promises is not tested.
 - **Each call blocks the process** while the disk works: a few milliseconds for a record of 20 KB.
 - **The files hold your records in clear**, messages and tool inputs included. Keep the folder out of your repository and of shared folders.
+- **Several processes can purge at once.** None counts a mark twice, and none removes a record made since under the same id. A count can be one short when a new record replaces the mark at that moment.
 - **One machine only.** A network folder is not supported. Linux is tested; macOS and Windows are not.
 
 ### `RecordStorage`
@@ -104,7 +106,7 @@ What a storage must keep:
 
 - **`replace` is one atomic step.** Looking, then writing, lets another process write in between. In SQL it is one `update … where revision = …`.
 - **A read is never old.** Read from the primary, not from a replica.
-- **A mark refuses late saves.** Without it, a process that was asleep brings purged content back. `purgeMarks` ends that protection, so its date must be older than any save still under way.
+- **A mark refuses late saves.** Without it, a process that was asleep brings purged content back. `purgeMarks` ends that protection, so its date must be older than any save still under way: revisions start again from 1, and a save older than the purge is accepted if the new record is at the revision it names.
 - **The body is JSON text, kept as given.** Use a text column: a JSON column can refuse `\u0000` or change numbers.
 
 A change names the revision it starts from. The second one below started from a revision that is no longer the last, so it is refused.
@@ -136,13 +138,13 @@ if (held?.revision !== 1) throw new Error('the record is at its first revision')
 
 A `RecordKey` is `{ kind, tenant?, id }`, compared byte for byte. An absent `tenant` is a partition of its own, never "every tenant". A `RecordIndex` is what can be searched: `status`, an optional `group` (such as the run of an approval), `labels`, `createdAt` and `updatedAt`, both any finite number.
 
-### `RecordQuery`, `RecordPageOptions`, `RecordPage` and `FoundRecord`
+### `RecordQuery`, `RecordPageOptions`, `RecordPage`, `FoundRecord` and `DamagedRecord`
 
 - **Filters.** `status` (one of a list), `group`, `labels` (all equal), `updatedBefore` (exclusive) and `updatedAfter` (inclusive). A record must pass all that are given.
 - **Order.** By `createdAt`, or by `updatedAt` with `order: 'updated'`; then by id, in the order of its UTF-8 bytes (`collate "C"` in PostgreSQL).
 - **Pages.** At most `limit` records. `cursor` gives the next page of the same query and is absent on the last one; a cursor of another query is refused.
 - **Content.** Each `FoundRecord` has its key, its revision and its index, and its body only with `bodies: true`.
-- **Damage.** `damaged` names the records that could not be read; the others are still returned.
+- **Damage.** `damaged` lists the records that could not be read, each a `DamagedRecord`: `file` (a file or a row that a person can look for), `revision`, and `key` unless nothing readable names it. The others are still returned. `delete(key, revision, at)` removes a damaged one.
 
 `StoredRecord` is what `read` gives.
 

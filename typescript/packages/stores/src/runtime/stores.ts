@@ -13,7 +13,7 @@ import type {
 } from '@lugos/core'
 import { StoreBusy, StoreUnknownOutcome } from '../domain/errors.ts'
 import * as rules from '../domain/rules.ts'
-import type { RecordIndex, RecordQuery, RecordStorage } from '../ports/storage.ts'
+import type { DamagedRecord, RecordIndex, RecordQuery, RecordStorage } from '../ports/storage.ts'
 import { pause, randomIds, stateFolder, systemClock } from './ambient.ts'
 import { jsonStorage } from './json-storage.ts'
 import { checkName } from './select.ts'
@@ -24,13 +24,16 @@ export type Stores = { readonly runs: RunStore; readonly approvals: ApprovalStor
 export type StoresOptions = {
   /** Dates the changes; the system's clock by default. */
   readonly clock?: Clock
-  /** Names the changes, so that a store can recognise its own; random by default. */
+  /**
+   * Names the changes, so that a store can recognise its own; random by default. Two changes of
+   * one `openStores` must never have the same id.
+   */
   readonly ids?: IdGen
   /**
-   * Called with the names of the records that `pendingFor` or `forRun` could not read and left
+   * Called with the records that `pendingFor` or `forRun` could not read and left
    * out. An approval may wait there: tell a person.
    */
-  readonly onDamaged?: (names: readonly string[]) => void
+  readonly onDamaged?: (records: readonly DamagedRecord[]) => void
 }
 
 /** How many times a change is tried on a record that moves. */
@@ -53,6 +56,8 @@ export function openStores(
 ): Stores {
   const storage = 'app' in place ? jsonStorage(stateFolder(place.app)) : place
 
+  // So that ids in sequence, which start again with each process, never name two changes alike.
+  const opening = randomIds.next()
   function table<Value>(kind: string, indexed: (value: Value) => Indexed) {
     const read = async (id: string) => {
       checkName(`the id of the ${kind}`, id)
@@ -62,7 +67,7 @@ export function openStores(
       return { revision: held.revision, index: held.index, body }
     }
     const change = async <Answer>(id: string, rule: rules.Rule<Value, Answer>): Promise<Answer> => {
-      const mine = ids.next()
+      const mine = `${opening}.${ids.next()}`
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const { revision, index, body } = await read(id)
         const { next, answer } = rule(body?.record)

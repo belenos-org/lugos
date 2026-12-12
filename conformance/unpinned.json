@@ -18,6 +18,11 @@
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ],
     "examples/guides.test.ts": [
@@ -63,6 +68,11 @@
     "packages/stores/src/ports/storage.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
@@ -142,6 +152,13 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/test/support/disk.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/support/file-storage.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
@@ -184,6 +201,13 @@
         "decision": "Maintainer: M24 approved"
       }
     ],
+    "packages/stores/test/support/pauses.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
     "packages/stores/test/support/races.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
@@ -211,6 +235,13 @@
       }
     ],
     "packages/stores/test/support/storages.ts": [
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/stores/test/unit/json-disk.test.ts": [
       {
         "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
@@ -276,6 +307,11 @@
     "packages/testing/src/record-storage.ts": [
       {
         "task": "M24 T1 (lugos-2gq.3)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      },
+      {
+        "task": "M24 T2 (lugos-2gq.4)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }

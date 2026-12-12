@@ -2669,7 +2669,7 @@ interface RecordStorage {
   replace(key, revision, body, index): Promise<'ok' | 'moved' | 'unknown'>   // revision 0: never existed
   delete(key, revision, at): Promise<'ok' | 'moved' | 'unknown'>             // leaves a mark without content
   find(kind, { tenant?, status?: string[], group?, labels?, updatedBefore?, updatedAfter? },
-       { limit, order?: 'created' | 'updated', cursor?, bodies? }): Promise<{ found: Found[]; cursor?: string; damaged: string[] }>
+       { limit, order?: 'created' | 'updated', cursor?, bodies? }): Promise<{ found: Found[]; cursor?: string; damaged: { file; revision; key? }[] }>
   purgeMarks(kind, before): Promise<number>
 }
 ```
@@ -2685,6 +2685,8 @@ A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the c
 | `read` also gives the index | Labels and the creation date are set once, and each later change must repeat them. Without it, the body would hold a second copy that could disagree |
 | `deleted` is removed from `find` | Nothing used it: `list`, `prune`, `delete` and `purgeMarks` work without it, and a mark has no index to return |
 | Ids are ordered by their UTF-8 bytes | PostgreSQL sorts by language unless told otherwise, and JavaScript compares UTF-16 units: the same pages must come from every storage |
+
+*Changed again on 2026-12-12 (T2, after review):* `damaged` gives the revision and the key of each record beside its file. With the file name alone, nothing could delete a damaged record.
 
 `purgeMarks` did not change. It acts on every partition at once. It also ends the protection against late saves: if the id is used again afterwards, a save older than the date is not refused.
 
@@ -2706,7 +2708,7 @@ A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the c
 | FR-STO11 | S1 | SQLite inside an open transaction, the implicit one of Python included; a long read during a save; WAL on an affected version; a `synchronous` level below the one required | The store opens or writes | Refused before any change; waits up to the busy timeout, then throws; the last two are refused at opening, and the message says what to change | T3 |
 | FR-STO12 | S2 | PostgreSQL through a pooler in transaction mode; a stricter isolation level; a surrounding transaction; `synchronous_commit=off`; the server killed under load; two `migrate()` at once | The store opens or writes | Works with the pooler; the next three are refused when the session shows them; no acknowledged write is lost; the schema is created once. The guide lists what cannot be seen from a session, such as a read sent to a replica | T3 |
 | FR-STO13 | S5 | Two tenants, and no tenant, using the same ids | Every operation of the managed stores | No record crosses a partition; the managed contracts pass, an id used again after `delete` included | T2b, T3 |
-| FR-STO14 | S5 | The encryption wrappers over each storage, a planted text in the state, the input and the answer | The files and rows are read raw | The text is absent; ids, status and dates are readable, as documented | T2, T3 |
+| FR-STO14 | S5 | The encryption wrappers over each storage, a planted text in the state, the input and the answer | The files and rows are read raw | The text is absent; ids, status and dates are readable, as documented | T2b, T3 *(Amended 2026-12-12: encryption comes with the managed stores, as T2b says.)* |
 | FR-STO15 | S5 | An invented next format, beside the present one, in the same folder or database | Processes of both work, then the oldest version allowed to write is raised | Pending approvals resume in both; unknown fields of a record survive a rewrite; the version now too old refuses to write | T2b, T3 |
 | FR-STO16 | S4 | A run with `parties`, an answer with `approver` and `authorization` | It is stored, reloaded, resumed and audited | All three arrive in the tool as `ctx.approval` and in the audit. `parties` sits on the run record, beside the state, because the present core drops a field it does not know inside the state. A value shaped like a signed token is refused | T4 |
 | FR-STO17 | S4 | Each row of the table of ADR 0030 §5 | The approved run resumes with `authorize` | The result of the row. First: effect done, process killed, right withdrawn: the human is asked and the model never reads "denied" | T4 |
@@ -2726,10 +2728,11 @@ The counts of FR-STO3 to FR-STO5 are the exit campaign, run in full for each lan
 | Point left open by ADR 0030 | Decision |
 |---|---|
 | Change reported as refused | A storage that doubts its own change answers `unknown`. Only then do the rules look for the change among the ids of the last 16, kept in the record. If it is not there, they throw `StoreUnknownOutcome`, and the run is recovered as after a crash. `moved` stays an ordinary conflict |
-| Doubt in JSON | After taking its name, a writer checks that the revision it started from is still visible. If not, the answer is `unknown` and its file is removed |
+| Doubt in JSON | After taking its name, a writer checks that the revision it started from is still visible. If not, the answer is `unknown` and its file is removed. *(Amended 2026-12-12, T2 after review: it checks that its own change is the last, or that the next one names it; a revision that is only visible may be another change.)* |
+| Names in JSON | *(Added 2026-12-12, T2 after review.)* A file name is never used twice. A record lives in a generation, a folder under a random name, put in place by one rename that fails when another is there. A purge takes the next revision, as a change does, then moves the generation away before it removes it. Two sweeps and a creation can work at once |
 | Revisions kept in JSON | 8, a constant. At most eight copies of a record on disk, so the guide gives the space needed |
 | Attempts on a busy record | 50, with a growing random wait, then `StoreBusy` |
-| Temporary files | In the record's folder, under a name that no read accepts. A save removes those older than one hour; `delete` removes them all |
+| Temporary files | In the record's folder, under a name that no read accepts. A save removes those older than one hour; `delete` removes them all. *(Amended 2026-12-12, T2 after review: a creation and a purge work in a folder beside the record, under the same rules; a purge removes the old ones too.)* |
 | Flush in JSON | The file is flushed, then named, then its folder is flushed, and the parents of a new folder. A reader that is about to change a record flushes the folder first, so no decision rests on a name that a power cut could erase |
 | Purge | The mark holds the id, the date and no content. Only `purgeMarks` removes marks, before a date the application gives |
 | Transactions in SQLite | Each change runs in `BEGIN IMMEDIATE … COMMIT` on the store's connection, which fails before any change when a transaction is already open, in every supported version of Node, Bun and Python |
