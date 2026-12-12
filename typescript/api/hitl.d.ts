@@ -23,7 +23,8 @@ export type InterruptEvent = Extract<AgentEvent, {
 }>;
 /**
  * Who may answer the requests of an interrupt, and how long they stay answerable. An elicitation
- * request is assigned to its `asker` alone, the user it asks; recording one needs `asker`.
+ * request is assigned to its `asker` alone, the user it asks; recording one needs `asker`, unless
+ * the request is `held`, so already answered.
  */
 export type RecordOptions = {
     readonly assignees: readonly string[];
@@ -47,8 +48,9 @@ export declare function readAt(record: ApprovalRecord, now: number): ApprovalRec
 /**
  * What an answer does to a record read at `now`: write an update, or return an outcome. An
  * elicitation answered by anyone but its assignees is `forbidden`; an answer that does not fit
- * its request (see `fits`), whose authorization is already past or that holds a signed token is
- * `invalid`. A repeated answer keeps the references of the first one.
+ * its request (see `fits`), that gives a pending one an authorization already past, or that holds a
+ * signed token is `invalid`. A repeated answer keeps the references of the first one, and may come
+ * after their end: a held run resumes with it.
  */
 export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput, now: number): {
     readonly kind: 'write';
@@ -61,7 +63,9 @@ export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput,
 };
 /**
  * Whether a reference holds a signed token (a compact JWS or JWE): three parts or more, the first
- * one a JSON object in base64url. An opaque token has no shape, so this helps and proves nothing.
+ * one a JSON object with an `alg`, in base64url, padded or not, whatever text comes before it. An
+ * opaque token has no shape and a header may be longer than the 2,048 characters read, the bound
+ * that keeps the check linear, so this helps and proves nothing.
  */
 export declare function holdsToken(refs: readonly (PartyRef | AuthorizationRef | undefined)[]): boolean;
 /**

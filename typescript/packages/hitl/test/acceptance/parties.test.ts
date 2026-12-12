@@ -16,6 +16,8 @@ const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 const token = `${base64url({ alg: 'ES256', typ: 'JWT' })}.${base64url({ sub: '00u2' })}.c2lnbmF0dXJl`
 
+const spaced = btoa('{ "alg": "none" }').replaceAll('=', '')
+
 describe('the parties of a run and of an approval', () => {
   it('FR-STO16: given a run with parties, when it is stored, reloaded and answered with an approver and an authorization, then the parties sit beside the state, the approval record holds the two others, and all three arrive in the tool and in authorize, after a crash too', async () => {
     const lab = rightsLab({ calls: [['c1', 'ticket']], parties })
@@ -49,6 +51,15 @@ describe('the parties of a run and of an approval', () => {
     })
   })
 
+  it('given a denial with an approver, when the run resumes, then the answers it resumes with name who denied', async () => {
+    const lab = rightsLab({ calls: [['c1', 'ticket']] })
+    const [request] = lab.asked(await lab.start())
+    await lab.answer({ answer: 'denied', reason: 'no', approver })
+    expect(await lab.desk.resumeOptions('id-1')).toMatchObject({
+      approvals: { [request?.requestId ?? '']: { answer: 'denied', reason: 'no', approver } },
+    })
+  })
+
   it('given no agent rights function, no parties and no approver, when an approved call runs, then ctx.approval still names the request', async () => {
     const lab = rightsLab({ calls: [['c1', 'ticket']], authorizes: false })
     const [request] = lab.asked(await lab.start())
@@ -60,7 +71,14 @@ describe('the parties of a run and of an approval', () => {
   })
 
   it('given a value shaped like a signed token, when it is given as a party, an approver or an authorization, then it is refused before anything is written; a host name or an opaque reference is not', async () => {
-    const bad = [token, `Bearer ${token}`, `urn:x:${token}`]
+    const padded = [btoa('{"typ":"JWT","alg":"none"}'), btoa('{"sub":"00u2"}'), ''].join('.')
+    expect(padded).toContain('=.')
+    const bad = [
+      ...[token, `Bearer ${token}`, `urn:x:${token}`],
+      ...[`ghs_${token}`, `Bearer%20${token}`, padded],
+      // Five parts (JWE), with no encrypted key, and a header with spaces.
+      ...[`${base64url({ alg: 'dir', enc: 'A256GCM' })}..aXY.Y3Q.dGFn`, `${spaced}.e30.c2ln`],
+    ]
     for (const subject of bad) {
       const agent: PartyRef = { kind: 'agent', subject }
       await expect(
@@ -83,7 +101,16 @@ describe('the parties of a run and of an approval', () => {
       ).toEqual(['invalid'])
       expect(await lab.desk.queue({ assignee: 'u' })).toHaveLength(1)
     }
-    for (const reference of ['eyewitness-news.example.org.', 'eyJhbGciOi.cut.short', 'a.b.c']) {
+    const harmless = [
+      ...['eyewitness-news.example.org.', 'eyJhbGciOi.cut.short', 'a.b.c'],
+      ...[
+        'urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8',
+        'spiffe://eu.prod.example.org/ns/eyes/sa/pay',
+      ],
+      // Base64 of JSON that is not the header of a token: an object without `alg`, and no object.
+      ...[`${base64url({ id: 7 })}.1.2`, `${btoa('null')}.1.2`, `${btoa('"alg"')}.1.2`],
+    ]
+    for (const reference of harmless) {
       const lab = rightsLab({ calls: [['c1', 'ticket']] })
       await lab.start()
       expect(
@@ -101,4 +128,35 @@ describe('the parties of a run and of an approval', () => {
     const valid = { ...authorization, validUntil: lab.clock.now() + 1 }
     expect(await lab.answer({ answer: 'approved', authorization: valid })).toEqual(['ok'])
   })
+
+  it('given an answer whose authorization has lapsed since, when the same answer is given again, then the desk returns its record: only a pending request refuses a past authorization', async () => {
+    const lab = rightsLab({ calls: [['c1', 'ticket']] })
+    const [request] = lab.asked(await lab.start())
+    const given = {
+      answer: 'approved',
+      actor: 'u',
+      authorization: { ...authorization, validUntil: lab.clock.now() + 1 },
+    } as const
+    const first = await lab.desk.answer(request?.requestId ?? '', given)
+    lab.clock.set(lab.clock.now() + 1)
+    expect(await lab.desk.answer(request?.requestId ?? '', given)).toEqual(first)
+    expect(first).toMatchObject({ kind: 'ok' })
+    const other = { ...given, input: { n: 2 } }
+    expect((await lab.desk.answer(request?.requestId ?? '', other)).kind).toBe('conflict')
+  })
+
+  it('given long references, whatever they repeat, when they are checked for a signed token, then the answer comes at once', async () => {
+    let spent = 0
+    for (const part of ['e-', 'ey', 'ew=', 'ey.', 'eyJ', 'e', `${base64url({ id: 7 })}.`]) {
+      const lab = rightsLab({ calls: [['c1', 'ticket']] })
+      await lab.start()
+      const subject = part.repeat(Math.ceil(200_000 / part.length))
+      const started = performance.now()
+      const kinds = await lab.answer({ answer: 'denied', approver: { kind: 'user', subject } })
+      spent += performance.now() - started
+      expect(kinds, part).toEqual(['ok'])
+    }
+    // Under a second here; the pattern this one replaced takes ten.
+    expect(spent).toBeLessThan(4_000)
+  }, 30_000)
 })

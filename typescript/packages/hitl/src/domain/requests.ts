@@ -22,7 +22,8 @@ export type InterruptEvent = Extract<AgentEvent, { readonly type: 'interrupt' }>
 
 /**
  * Who may answer the requests of an interrupt, and how long they stay answerable. An elicitation
- * request is assigned to its `asker` alone, the user it asks; recording one needs `asker`.
+ * request is assigned to its `asker` alone, the user it asks; recording one needs `asker`, unless
+ * the request is `held`, so already answered.
  */
 export type RecordOptions = {
   readonly assignees: readonly string[]
@@ -60,8 +61,10 @@ export function newRecords(
     const { requestId, reason, call, effect, elicitation, outcomeUnknown } = request
     let owners = [...assignees]
     if (elicitation) {
-      if (asker === undefined) throw new LugosConfigError('an elicitation is recorded with asker')
-      owners = [asker]
+      // A held form is already answered: it waits for nobody, and its stored record stays.
+      if (asker === undefined && !request.held)
+        throw new LugosConfigError('an elicitation is recorded with asker')
+      owners = asker === undefined ? [] : [asker]
     }
     return {
       requestId,
@@ -99,8 +102,9 @@ export function readAt(record: ApprovalRecord, now: number): ApprovalRecord {
 /**
  * What an answer does to a record read at `now`: write an update, or return an outcome. An
  * elicitation answered by anyone but its assignees is `forbidden`; an answer that does not fit
- * its request (see `fits`), whose authorization is already past or that holds a signed token is
- * `invalid`. A repeated answer keeps the references of the first one.
+ * its request (see `fits`), that gives a pending one an authorization already past, or that holds a
+ * signed token is `invalid`. A repeated answer keeps the references of the first one, and may come
+ * after their end: a held run resumes with it.
  */
 export function decideAnswer(
   record: ApprovalRecord,
@@ -112,11 +116,10 @@ export function decideAnswer(
   | { readonly kind: 'invalid' | 'forbidden' } {
   if (record.elicitation && !record.assignees.includes(input.actor)) return { kind: 'forbidden' }
   const grant = input.answer === 'approved' ? input.authorization : undefined
-  if (!fits(record, input) || lapsed(grant, now) || holdsToken([input.approver, grant])) {
-    return { kind: 'invalid' }
-  }
+  if (!fits(record, input) || holdsToken([input.approver, grant])) return { kind: 'invalid' }
   const update = updateFor(input, now)
-  if (record.status === 'pending') return { kind: 'write', update }
+  if (record.status === 'pending')
+    return lapsed(grant, now) ? { kind: 'invalid' } : { kind: 'write', update }
   if (record.status === 'expired') return { kind: 'expired', record }
   const same =
     record.status === update.status &&
@@ -134,18 +137,22 @@ function lapsed(authorization: AuthorizationRef | undefined, now: number): boole
 
 /**
  * Whether a reference holds a signed token (a compact JWS or JWE): three parts or more, the first
- * one a JSON object in base64url. An opaque token has no shape, so this helps and proves nothing.
+ * one a JSON object with an `alg`, in base64url, padded or not, whatever text comes before it. An
+ * opaque token has no shape and a header may be longer than the 2,048 characters read, the bound
+ * that keeps the check linear, so this helps and proves nothing.
  */
 export function holdsToken(refs: readonly (PartyRef | AuthorizationRef | undefined)[]): boolean {
   const texts = refs.flatMap((ref) => Object.values(ref ?? {})).join(' ')
-  return [...texts.matchAll(/(?=\b(e[\w-]+)\.[\w-]*\.)/g)].some(([, header = '']) => {
-    try {
-      const json: unknown = JSON.parse(atob(header.replaceAll('-', '+').replaceAll('_', '/')))
-      return typeof json === 'object'
-    } catch {
-      return false
-    }
-  })
+  return [...texts.matchAll(/(?=(e[wy][\w-]{1,2046})={0,2}\.[\w-]*={0,2}\.)/g)].some(
+    ([, header = '']) => {
+      try {
+        const json: unknown = JSON.parse(atob(header.replaceAll('-', '+').replaceAll('_', '/')))
+        return typeof json === 'object' && json !== null && 'alg' in json
+      } catch {
+        return false
+      }
+    },
+  )
 }
 
 /**

@@ -19,11 +19,17 @@ import type {
   PartyRef,
   RunParties,
   SavePort,
+  SerializedRunState,
   Tool,
 } from '@lugos/core'
 import { defineAgent, toolElicitation } from '@lugos/core'
-import { fixedClock, sequentialIds } from '@lugos/testing'
-import { createApprovals, memoryApprovalStore, memoryRunStore } from '../../src/index.ts'
+import { sequentialIds } from '@lugos/testing'
+import {
+  createApprovals,
+  type InterruptEvent,
+  memoryApprovalStore,
+  memoryRunStore,
+} from '../../src/index.ts'
 import { movableClock } from './runs.ts'
 
 /** What the rights service answers; `odd` is no decision, and `hang` never answers. */
@@ -38,6 +44,8 @@ export type Effect = {
   readonly answer: JsonValue | undefined
   readonly carry: JsonValue | undefined
   readonly approval: CallApproval | undefined
+  /** The time of the effect. */
+  readonly at: number
 }
 /** An answer, and the references that come with it. */
 export type Given = ApprovalAnswer & {
@@ -46,7 +54,7 @@ export type Given = ApprovalAnswer & {
 }
 
 export const LEASE = 1_000
-const FORM = {
+export const FORM = {
   message: 'Which one?',
   requestedSchema: { type: 'object', properties: { n: { type: 'integer' } }, required: ['n'] },
 }
@@ -75,6 +83,8 @@ export type LabOptions = {
   readonly timeoutMs?: number
   readonly parties?: RunParties
   readonly signal?: AbortSignal
+  /** The application rewrites the reason of every request before it saves the run. */
+  readonly reworded?: boolean
 }
 
 /** What one process did: how its run ended, or why none ran. */
@@ -86,6 +96,10 @@ const outputsOf = (message: Message | undefined) =>
         output !== null && typeof output === 'object' && 'code' in output ? output.code : output,
       )
     : undefined
+const reword = (state: SerializedRunState): SerializedRunState => ({
+  ...state,
+  approvals: state.approvals.map((request) => ({ ...request, reason: 'your turn' })),
+})
 
 export function rightsLab(options: LabOptions) {
   const { calls, durable = true, parallel = 4, timeoutMs = 5_000 } = options
@@ -100,8 +114,11 @@ export function rightsLab(options: LabOptions) {
   const forms: string[] = []
   const checks: { readonly right: Right; readonly request: AuthorizeRequest }[] = []
   const rights: { [callId: string]: Right | (() => Promise<Right>) } = { all: 'allow' }
+  /** What a later deployment changes in a tool, from the next process on. */
+  const deployed: { [Name in ToolName]?: Partial<Tool> } = {}
   const passed: string[] = []
   const read: (readonly unknown[])[] = []
+  let modelCalls = 0
   let runId = ''
 
   /** One process: it starts the run, or resumes it, and dies at the boundary `dies`, if any. */
@@ -127,7 +144,11 @@ export function rightsLab(options: LabOptions) {
       ...port,
       async save(save) {
         await pass(`before ${save.point}`)
-        const saved = await port.save(save)
+        const saved = await port.save(
+          options.reworded && save.point === 'interrupt'
+            ? { ...save, state: reword(save.state) }
+            : save,
+        )
         await pass(`after ${save.point}`)
         return saved
       },
@@ -135,6 +156,7 @@ export function rightsLab(options: LabOptions) {
     const model: ModelPort = {
       id: 'fake:rights',
       async *stream({ messages }) {
+        modelCalls++
         const results = outputsOf(messages.at(-1))
         if (results) read.push(results)
         const usage = { inputTokens: 1, outputTokens: 1 }
@@ -155,6 +177,7 @@ export function rightsLab(options: LabOptions) {
         inputSchema: { type: 'object' },
         effect: 'external',
         ...TOOLS[name],
+        ...deployed[name],
         name,
         async execute(input, ctx) {
           const { callId, answer, carry, approval } = ctx
@@ -167,7 +190,7 @@ export function rightsLab(options: LabOptions) {
             return toolElicitation(FORM)
           }
           await pass(`before effect ${callId}`)
-          effects.push({ callId, input, answer, carry, approval })
+          effects.push({ callId, input, answer, carry, approval, at: clock.now() })
           await pass(`after effect ${callId}`)
           return `${name} done`
         },
@@ -202,9 +225,18 @@ export function rightsLab(options: LabOptions) {
         },
       }),
       budget: { maxSteps: 4 },
-      clock: fixedClock(0),
+      clock,
       ids,
     })
+    /** Records the requests, with an asker only when a form still waits for one. */
+    const record = (interrupts: readonly InterruptEvent[]) => {
+      const form = interrupts.some(({ request }) => request.elicitation && !request.held)
+      return desk.record(interrupts, {
+        assignees: ['u'],
+        ttlMs: 1e9,
+        ...(form && { asker: 'u' }),
+      })
+    }
     const { parties, signal } = options
     const live = async (): Promise<string> => {
       let run: AsyncIterable<AgentEvent>
@@ -212,7 +244,7 @@ export function rightsLab(options: LabOptions) {
         const ready = await desk.resumeOptions(runId)
         if (!ready.ready) {
           if (!('requests' in ready)) return 'reason' in ready ? ready.reason : 'pending'
-          await desk.record(ready.requests, { assignees: ['u'], ttlMs: 1e9, asker: 'u' })
+          await record(ready.requests)
           return 'recorded'
         }
         await pass('after claim')
@@ -235,7 +267,9 @@ export function rightsLab(options: LabOptions) {
       }
       if (end === 'interrupted') {
         await pass('before record')
-        await desk.record(events, { assignees: ['u'], ttlMs: 1e9, asker: 'u' })
+        const raised = events.flatMap((event) => (event.type === 'interrupt' ? [event] : []))
+        const state = (kept: SerializedRunState) => (options.reworded ? reword(kept) : kept)
+        await record(raised.map((event) => ({ ...event, state: state(event.state) })))
         await pass('after record')
       }
       return end
@@ -256,12 +290,14 @@ export function rightsLab(options: LabOptions) {
     forms,
     checks,
     rights,
+    deployed,
     /** The boundaries the processes passed, in order. */
     passed,
     /** What the model read of the batch, once per model call that read it: values or codes. */
     read,
     asked,
     runId: () => runId,
+    modelCalls: () => modelCalls,
     start: (dies?: string | number) => process(false, dies),
     /** Resumes in a new process, once the last one's lease has expired. */
     resume(dies?: string | number) {

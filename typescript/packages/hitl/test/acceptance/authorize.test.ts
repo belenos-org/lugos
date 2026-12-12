@@ -366,9 +366,34 @@ describe('authorize', () => {
     })
     const [before] = hook.asked(await hook.start())
     await hook.answer({ answer: 'approved', authorization: grant(hook.clock.now()) })
-    const [after] = hook.asked(await hook.resume())
+    const refused = await hook.resume()
+    expect({ end: refused.end, modelCalls: hook.modelCalls(), effects: hook.effects }).toEqual({
+      end: 'interrupted',
+      modelCalls: 0,
+      effects: [],
+    })
+    const [after] = hook.asked(refused)
     expect(after).toMatchObject({ reason: 'look first' })
     expect(after?.requestId).not.toBe(before?.requestId)
+  })
+
+  it('given a desk without runs and a held form, when the run is recorded without an asker, then its claim is given up and the next resume runs the call with the stored answer; a form that still waits for its asker is refused as before', async () => {
+    const lab = rightsLab({ calls: [['c1', 'form']], durable: false })
+    const first = await lab.start()
+    const alone = { assignees: ['other'], ttlMs: 1e9 }
+    await expect(lab.desk.record(first.events, alone)).rejects.toThrow('recorded with asker')
+    await lab.answer()
+    lab.rights.all = 'down'
+    const held = lab.resume()
+    await expect(held).resolves.toMatchObject({ end: 'interrupted' })
+    expect((await lab.approvals.loadRun('id-1'))?.claimed).toBe(false)
+    lab.rights.all = 'allow'
+    expect((await lab.resume()).end).toBe('end')
+    expect(lab.effects).toMatchObject([{ answer: { n: 7 } }])
+    // A held request whose record is lost is nobody's to answer: it does not go to the assignees.
+    const other = rightsLab({ calls: [['c1', 'form']], durable: false })
+    const [written] = await other.desk.record((await held).events, alone)
+    expect(written?.record.assignees).toEqual([])
   })
 
   it('given a rights service that is down for one call of two, when the run resumes, then the other call settles and the run is saved as interrupted with the same request, which needs no new answer; the next resume runs the held call once', async () => {

@@ -76,6 +76,7 @@ function served(identify?: LugosApprovals['identify']) {
   const post = (body: unknown) =>
     handle(rawRequest('/agents/writer/runs', body, { actor: 'editor' }))
   return {
+    clock,
     desk,
     checks,
     log,
@@ -89,7 +90,8 @@ function served(identify?: LugosApprovals['identify']) {
 describe('the approver over the plugin', () => {
   it('given an identify hook, when an actor answers, then the approver and the authorization it gives are stored and reach authorize with the parties of the run; a client that sends them gets 400', async () => {
     const seen: unknown[] = []
-    const w = served((actor, record, answer) => {
+    const w = served(async (actor, record, answer) => {
+      await new Promise((resolve) => setTimeout(resolve, 1))
       seen.push([actor, record.toolName, answer])
       return {
         approver: { kind: 'user', issuer: 'https://id.example.org', subject: actor },
@@ -132,6 +134,43 @@ describe('the approver over the plugin', () => {
       expect(await w.desk.get(id)).toMatchObject({ status: 'pending' })
       expect(w.log.ran).toEqual([])
     }
+  })
+
+  it('given an identify hook that gives more than references, when an actor answers, then the answer is stored under the actor of the request, and its decision is unchanged', async () => {
+    const w = served(() =>
+      JSON.parse('{ "approver": { "kind": "user", "subject": "x" }, "actor": "boss" }'),
+    )
+    w.next(toolTurn(['publish']))
+    const id = (await w.newRun()).interrupts[0]?.id ?? ''
+    w.next(textTurn('Published.'))
+    expect((await w.resume([resolved(id)], 'r2')).status).toBe(200)
+    expect(await w.desk.get(id)).toMatchObject({ status: 'approved', answeredBy: 'editor' })
+  })
+
+  it('given a held call whose authorization has lapsed, when the same answer is sent again, then the run resumes and the stream ends with a new request, whose approval runs the call once', async () => {
+    const validUntil = FUTURE + 100_000
+    const grants = [{ type: 'grant', reference: 'g-1', validUntil }]
+    const w = served(() => {
+      const [authorization = { type: 'grant', reference: 'g-2' }] = grants
+      return { authorization }
+    })
+    w.next(toolTurn(['publish']))
+    const id = (await w.newRun()).interrupts[0]?.id ?? ''
+    w.right.down = true
+    await framesOf(await w.resume([resolved(id)], 'r2'))
+    w.right.down = false
+    w.clock.set(validUntil)
+    const again = await w.resume([resolved(id)], 'r3')
+    expect(again.status).toBe(200)
+    const { interrupts } = await framesOf(again)
+    expect(interrupts).toHaveLength(1)
+    expect(interrupts[0]?.id).not.toBe(id)
+    expect(w.log.ran).toEqual([])
+    grants.pop()
+    w.next(textTurn('Published.'))
+    const resumed = await framesOf(await w.resume([resolved(interrupts[0]?.id ?? '')], 'r4'))
+    expect(resumed.finished).toMatchObject({ outcome: { type: 'success' } })
+    expect(w.log.ran).toHaveLength(1)
   })
 
   it('given a rights service that is down, when the approved call is held, then the stream ends with the same interrupt, marked as held, and the same answer sent again runs the call once the service is back', async () => {
