@@ -1,7 +1,7 @@
 # ADR 0031 — Plans: an agent that plans its tasks, and an engine that follows the graph
 
-- **Status:** proposed (2026-12-12, by the agent, at the maintainer's request: "an agent must plan these tasks and follow them, so the execution engine must follow the graph of execution nodes", translated from French). Nothing here is built. Section 8 holds his questions.
-- **Amends, once accepted:** the decision of 30 November, 11:05, which dropped `workflow` (replaced by the run store) and `multi-agent` (no need of the first consumer). The need now exists, and the run store is what plans stand on. Line 30 of `docs/context/plan.md` is amended at the same time.
+- **Status:** accepted (2026-12-12, by the maintainer: P-Q1 to P-Q4 as recommended in section 8). Proposed the same day by the agent, at his request: "an agent must plan these tasks and follow them, so the execution engine must follow the graph of execution nodes" (translated from French). Nothing here is built, and rules 4 to 7 are not measured yet. Code starts after the stores and an approved specification.
+- **Amends:** the decision of 30 November, 11:05, which dropped `workflow` (replaced by the run store) and `multi-agent` (no need of the first consumer). The need now exists, and the run store is what plans stand on. Line 30 of `docs/context/plan.md` is amended with it.
 - **Depends on:** [ADR 0030](0030-persistent-stores.md). A plan that cannot survive a restart is of little use.
 
 ## Context
@@ -108,6 +108,8 @@ A new package, `@lugos/plan`, over the core, `@lugos/hitl` and the store port of
 | P6 | Guide, offline example, then an independent judgment that replays crashes and races |
 
 ## 8. Questions for the maintainer
+
+He answered yes to the four recommendations on 2026-12-12.
 
 | # | Question | Recommendation |
 |---|---|---|

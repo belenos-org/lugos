@@ -93,7 +93,7 @@ The roadmap asks M5 for a run store port with leases, idempotency keys for `writ
   - `write` applies `update` only when the record exists, is not `ended`, and holds a lease whose `owner` and the record's `version` equal the given ones. It never changes `version`. Otherwise it returns `lost` and writes nothing. This is **fencing**: `version` is the fencing token, since only `acquire` increments it.
   - **Concurrent writes** of distinct journal entries under the same lease both persist: an adapter that reads, modifies and writes the whole record must not lose one (a contract case runs them with `Promise.all`).
   - An `ended` record never changes again.
-- **The memory implementation**, `memoryRunStore()`, lives in `@lugos/hitl`, next to `memoryApprovalStore` (section 10). A durable store (a database adapter) is the application's.
+- **The memory implementation**, `memoryRunStore()`, lives in `@lugos/hitl`, next to `memoryApprovalStore` (section 10). A durable store (a database adapter) is the application's. *(2026-12-12: [ADR 0030](0030-persistent-stores.md) changes this last sentence. lugos will ship persistent stores in `@lugos/stores`; an application can still bring its own.)*
 
 ### 2. The save port and save points
 

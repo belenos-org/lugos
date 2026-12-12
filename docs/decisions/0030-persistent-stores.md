@@ -1,6 +1,6 @@
 # ADR 0030 — Persistent stores for runs and approvals, and the identities they record
 
-- **Status:** accepted (2026-12-12, by the maintainer: "Oui pour q1 a q7", the recommended answers of section 11), then **amended the same day** on his proposal: JSON files become a product store, and one set of rules serves every storage (section 12, which prevails over sections 4, 8 and 10 where they differ; Q8 is answered, Q9 waits for him). Before that: proposed the same day, by the agent, at his request; `lugos-dfo.10`. Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
+- **Status:** accepted (2026-12-12, by the maintainer: "Oui pour q1 a q7", the recommended answers of section 11), then **amended the same day** on his proposal: JSON files become a product store, and one set of rules serves every storage (section 12, which prevails over sections 4, 8 and 10 where they differ; he answered its questions Q8 and Q9 the same day; the package is `@lugos/stores`, so read that name wherever sections 4, 10 and 11 say `@lugos/sql`). Before that: proposed the same day, by the agent, at his request; `lugos-dfo.10`. Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
 - **Amends, once accepted:** the rows of [ADR 0008](0008-durable-runs.md) §1 ("A durable store (a database adapter) is the application's") and the `@lugos/hitl` README sentence "No storage engine". They keep their text and gain a dated note.
 
 ## Context
@@ -381,7 +381,7 @@ It also found that only one case of the shipped contract catches a `replace` tha
 | # | Question for the maintainer | Recommendation |
 |---|---|---|
 | ~~Q8~~ | ~~JSON by default, with a folder the application names?~~ | **Answered on 2026-12-12:** JSON by default, following the freedesktop specification |
-| Q9 | The package now holds more than SQL: `@lugos/stores` instead of `@lugos/sql`? | Yes; no name is reserved yet |
+| ~~Q9~~ | ~~The package now holds more than SQL: `@lugos/stores` instead of `@lugos/sql`?~~ | **Answered on 2026-12-12: yes.** `lugos-stores` in Python and Rust. No name is reserved yet |
 
 ## Independent review, 2026-12-12
 
