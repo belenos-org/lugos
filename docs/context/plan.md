@@ -1652,7 +1652,7 @@ Non-test lines (`bun run size`). Passing a tripwire stops the work for a decisio
 - **G4.** Durable runs interoperate: a run interrupted, killed or aborted in one language resumes or recovers in another, with the same events, the same final record, and at most one execution of a `write` or `external` tool per idempotency key.
 - **G5.** Wave 2 (`hitl`, `rag`, `evals`, `otel`, the rest of `testing`) in both languages, after a size calibration, with its own fixtures (approval store JSON form, embeddings, evaluation reports, span trees).
 - **G6.** These gates hold per language, in pinned containers with no network: licences over every tree, SPDX headers, the dependency graph, criteria, parity, API snapshots and type completeness, usage-test coverage of every export, sizes, coverage of each package the reference covers, no refused network attempt left by a test, fault injection, no publication, archives tested as installed. An SBOM per Python or Rust package is a follow-up, for their first release.
-- **G7.** The promises hold in every language: free software, no telemetry, no implicit network call, a small core, vendor neutrality, untrusted content never in the system role, tools that declare their effect.
+- **G7.** The promises hold in every language: free software, no telemetry, no implicit network call, a small core, vendor neutrality, untrusted content never in the system role, tools that declare their effect. (2026-12-12: "a small core" is no longer a promise; decisions, 12 Dec.)
 
 ### Non-goals
 
