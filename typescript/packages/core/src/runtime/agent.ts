@@ -290,6 +290,7 @@ function build<Context, Output>(
           middleware,
           ...(authorize && { authorize: { ask: authorize, timeoutMs } }),
           context: options?.context,
+          clock,
           ids,
           signal,
           state,

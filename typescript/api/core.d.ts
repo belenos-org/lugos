@@ -52,7 +52,8 @@ export type RunParties = {
 };
 /**
  * The reference of the grant, decision or transaction behind an approval; never the grant itself.
- * `validUntil` is in milliseconds; whoever answers checks it on its own clock (see `lapsed`).
+ * `validUntil` is in milliseconds. Whoever resumes the run checks it on its own clock (see
+ * `lapsed`), and the agent on its clock just before the start.
  */
 export type AuthorizationRef = {
     readonly type: string;
@@ -89,8 +90,9 @@ export type ApprovalRequest = {
         readonly key: string;
     };
     /**
-     * How many times the approved call was held because `authorize` gave no decision: the request is
-     * already answered, and waits for the next resume, not for a human.
+     * How many times the approved call was held, because `authorize` gave no decision or because the
+     * authorization lapsed before the start: the request is already answered, and waits for the next
+     * resume, not for a human.
      */
     readonly held?: number;
 };
@@ -737,7 +739,7 @@ export type ToolOutcome = ({
     readonly effect: Effect;
     readonly idempotent: boolean;
 }
-/** `authorize` refused the approved call, or gave no decision. */
+/** `authorize` refused the approved call, or gave no decision before its authorization lapsed. */
  | {
     readonly type: 'refused';
     readonly reason: string;
@@ -1417,7 +1419,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { AgentEvent } from '../domain/events.ts';
 import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
-import type { IdGen } from '../ports/clock.ts';
+import type { Clock, IdGen } from '../ports/clock.ts';
 import type { ConversationStore } from '../ports/conversation-store.ts';
 import type { Authorize, Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
@@ -1435,6 +1437,7 @@ export type LoopSetup = {
         readonly timeoutMs: number;
     };
     readonly context: unknown;
+    readonly clock: Clock;
     readonly ids: IdGen;
     readonly checkOutput?: OutputCheck;
     readonly conversation?: {

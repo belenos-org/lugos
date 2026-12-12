@@ -125,7 +125,7 @@ const M24_T4 =
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'api/core.d.ts': {
-    sha256: '5ac221213c230e3865067be20a97438fd7032538950bd578eb0aefdf20600547',
+    sha256: '522a0b7c209cadb860ecdcc16ef6540eeab05e95f3498c1384b7bd88f938e8ec',
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/budget.ts': {
@@ -157,19 +157,19 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/runtime/agent.ts': {
-    sha256: 'c2e60e5c0b56c3d0122e2df0daf22e2cf7757e7e64bf8858aa4f33248a774059',
+    sha256: 'b4804dca358d3e6aedaaea887ebee954d8171bd9207d4d6226a95cb435d99cd3',
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '1ac9202380a8d125497df3e94beabe7cfa779dc67e3dd10a605aba20f3da7c81',
+    sha256: 'e5b6e57dae7f7502f74aae1d05abad77a90ad70d2c38f6adef99ea9aefd26aba',
     decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: '3d241624d9a5c2d105d2e64ed5a05c6c983c6747d7c649c3a8a98bc44bc568b8',
+    sha256: '0fc8b118be8b0e707ab9d17d253cf192422e81efe6e8ce16325e9724b9b40a56',
     decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/decision.ts': {
-    sha256: '7dcf8e7821fc3e9944b40abcfd2b8127d5192a95ed2126812d639fc2b1178013',
+    sha256: '8b18e686934dfdb7d15887f7e4966402ab4991fcad0fcbe3cbc513d878121769',
     decision: M24_T4,
   },
   'packages/core/src/domain/events.ts': {
@@ -195,7 +195,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2601,
+  lines: 2605,
   decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */

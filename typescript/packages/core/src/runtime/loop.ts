@@ -22,7 +22,7 @@ import type {
 import { transition } from '../domain/transition.ts'
 import type { Usage } from '../domain/usage.ts'
 import { usageDetails } from '../domain/usage.ts'
-import type { IdGen } from '../ports/clock.ts'
+import type { Clock, IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
 import type { Authorize, AuthorizeRequest, Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
@@ -39,6 +39,7 @@ export type LoopSetup = {
   readonly middleware: readonly Middleware[]
   readonly authorize?: { readonly ask: Authorize; readonly timeoutMs: number }
   readonly context: unknown
+  readonly clock: Clock
   readonly ids: IdGen
   readonly checkOutput?: OutputCheck
   readonly conversation?: { readonly store: ConversationStore; readonly last?: number }
@@ -354,10 +355,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       const { context, signal } = setup
       const { callId, key: idempotencyKey, answer, carry } = call
       const parties = setup.durable?.parties
-      const approval: CallApproval | undefined = call.approval && {
-        ...call.approval,
-        ...(parties && { parties }),
-      }
+      // `authorize` and the tool each get a copy: neither can change the other's, nor the run's.
+      const approved = (): CallApproval | undefined =>
+        call.approval && structuredClone({ ...call.approval, ...(parties && { parties }) })
+      const approval = approved()
       const asked = {
         ...(approval && { approval }),
         ...(answer !== undefined && { answer }),
@@ -382,6 +383,10 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         const start = { runId, callId, name, input, effect, idempotencyKey, approval }
         const refused = await notAllowed(start)
         if (refused) return settled(refused)
+        // The call may have waited behind another one, or for `authorize`.
+        const { validUntil = Number.POSITIVE_INFINITY } = call.approval?.authorization ?? {}
+        if (setup.clock.now() >= validUntil)
+          return settled({ type: 'held', reason: `the authorization of ${name} has lapsed` })
       }
       // A durable run saves the begin of a `write` or `external` call before it executes.
       if (setup.durable && tool.effect !== 'read' && begun === undefined) {

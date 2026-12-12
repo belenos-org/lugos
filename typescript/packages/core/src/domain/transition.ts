@@ -109,7 +109,7 @@ export type ToolOutcome = (
       readonly effect: Effect
       readonly idempotent: boolean
     }
-  /** `authorize` refused the approved call, or gave no decision. */
+  /** `authorize` refused the approved call, or gave no decision before its authorization lapsed. */
   | { readonly type: 'refused'; readonly reason: string }
   | { readonly type: 'held'; readonly reason: string }
 ) & { readonly usage?: Partial<Usage> }

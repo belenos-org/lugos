@@ -377,6 +377,62 @@ describe('authorize', () => {
     expect(after?.requestId).not.toBe(before?.requestId)
   })
 
+  it('given an authorization that lapses after the resume, while its call waits behind another one or for a slow authorize, when the call could start, then it is held and nothing runs; the next resume asks again, and the new approval runs it once', async () => {
+    for (const tool of ['ticket', 'look'] as const) {
+      for (const durable of [true, false]) {
+        for (const slow of ['c1', 'c2']) {
+          const lab = rightsLab({
+            calls: [
+              ['c1', tool],
+              ['c2', tool],
+            ],
+            durable,
+            parallel: 1,
+          })
+          await lab.start()
+          const validUntil = lab.clock.now() + LEASE + 100
+          await lab.answer(({ callId }) => ({
+            answer: 'approved',
+            ...(callId === 'c2' && {
+              authorization: { type: 'grant', reference: 'g-1', validUntil },
+            }),
+          }))
+          lab.rights[slow] = async () => {
+            lab.clock.set(validUntil)
+            return 'allow'
+          }
+          const what = `${tool}, run store: ${durable}, slow: ${slow}`
+          const held = await lab.resume()
+          expect(
+            lab.effects.map(({ callId }) => callId),
+            what,
+          ).toEqual(['c1'])
+          const [request] = lab.asked(held)
+          expect(lab.asked(held), what).toMatchObject([{ call: { callId: 'c2' }, held: 1 }])
+          const reason = `the authorization of ${tool} has lapsed`
+          expect(decisions(held), what).toEqual([
+            {
+              type: 'decision',
+              hook: 'authorize',
+              decision: { kind: 'interrupt', reason },
+              requestId: request?.requestId,
+            },
+          ])
+          lab.rights[slow] = 'allow'
+          const again = lab.asked(await lab.resume())
+          expect(again, what).toMatchObject([{ call: { callId: 'c2' }, reason }])
+          expect(again[0]?.requestId, what).not.toBe(request?.requestId)
+          await lab.answer()
+          expect((await lab.resume()).end, what).toBe('end')
+          expect(
+            lab.effects.map(({ callId }) => callId),
+            what,
+          ).toEqual(['c1', 'c2'])
+        }
+      }
+    }
+  })
+
   it('given a desk without runs and a held form, when the run is recorded without an asker, then its claim is given up and the next resume runs the call with the stored answer; a form that still waits for its asker is refused as before', async () => {
     const lab = rightsLab({ calls: [['c1', 'form']], durable: false })
     const first = await lab.start()
