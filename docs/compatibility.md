@@ -8,12 +8,12 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 |---|---|---|---|---|---|
 | TypeScript (reference) | 0.9.0 | npm | itself | — | — |
 | Python | 0.1.0 | PyPI | `91128970` | — | — |
-| Python | 0.2.0.dev0 | none yet (PyPI at release) | `8d210979` | 1055 of 1062 | D-49, D-53 |
+| Python | 0.2.0.dev0 | none yet (PyPI at release) | `7d504734` | 1062 of 1071 | D-49, D-53, D-60 |
 | Rust | 0.1.1 | crates.io | `a912c290` | — | — |
-| Rust | 0.2.0-dev | none yet (crates.io at release) | `8d210979` | 887 of 975 | D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53, D-59 |
+| Rust | 0.2.0-dev | none yet (crates.io at release) | `7d504734` | 887 of 975 | D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53, D-59 |
 
 - **Version** is the version in the repository. A pre-release number (`0.2.0-dev`, `0.2.0.dev0`) is on no registry: right after a release the repository moves to the next version's pre-release, the release commit drops the suffix, and the row of the release it moved past keeps that release's pin ([versioning](versioning.md#python-and-rust)).
-- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `8d210979`). The entries ported and the divergences are the repository's; a published release the repository has moved past keeps its row with its pin, and its counts are in its language's changelog ([Python](../python/CHANGELOG.md), [Rust](../rust/CHANGELOG.md)).
+- **Follows the reference at** is, for a version already published, the pin that release was built at, which a pin move does not change; for an unreleased version, the pin the repository's manifests declare ([conformance/pin.json](../conformance/pin.json): `7d504734`). The entries ported and the divergences are the repository's; a published release the repository has moved past keeps its row with its pin, and its counts are in its language's changelog ([Python](../python/CHANGELOG.md), [Rust](../rust/CHANGELOG.md)).
 - **Reference entries ported** counts the reference's test entries the port runs under the same title ([Python map](../conformance/parity/python.md), [Rust map](../conformance/parity/rust.md)). The divergences are explained in [divergences.md](../conformance/divergences.md).
 - **Data across languages:** releases that follow the same pin read each other's run records and sealed stores; the `interop` stage tests it at every commit.
 - **Data written by a published release:** the current code of the three languages resumes the run records that TypeScript 0.9.0 wrote, and the run records and sealed stores that Python 0.1.0 and Rust 0.1.1 wrote, which the [data corpus](../conformance/corpus/) keeps; the `interop` stage tests it at every commit. Data written by any other release is not promised before 1.0.

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/elysia/test/usage/serve-agents-without-elysia.test.ts
 """Task: serve agents, their approvals and the queue from a server of your choice.
 
 `agui_router` needs no web framework: it returns `async (HttpRequest, AbortSignal) ->

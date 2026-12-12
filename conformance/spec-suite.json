@@ -1,5 +1,5 @@
 {
-  "pin": "8d210979",
+  "pin": "7d504734",
   "counts": {
     "a2a": {
       "files": 17,
@@ -28,8 +28,8 @@
       }
     },
     "ag-ui": {
-      "files": 18,
-      "plain": 42,
+      "files": 19,
+      "plain": 44,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -67,8 +67,8 @@
       }
     },
     "elysia": {
-      "files": 16,
-      "plain": 31,
+      "files": 18,
+      "plain": 38,
       "each": 0,
       "template": 0,
       "dynamic": 0,
@@ -542,6 +542,20 @@
         {
           "kind": "plain",
           "title": "FR-FU7: given resumes served with release: a resume that approved a tool call, durable or not, refused by an audit sink before its first pull; the same resume whose approved tool ran and whose afterTool decision entry the sink refused; a resume whose run emits step.started or tool.result before run.error; one that finishes; one whose agent.run throws, when they are served, then release is not called in the first four, and the fifth awaits release, then answers 500"
+        }
+      ]
+    },
+    {
+      "path": "packages/ag-ui/test/acceptance/content-type.test.ts",
+      "sha256": "3e744fb4a97198508082b7d0ca9daa83f004faec24312931fe90e0d9c3dc325e",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given a new run or a resume posted with no content type, a type a browser sends without a preflight, a longer or suffixed type or a list of types, when the handler receives it, then 415 with a fixed text, the body unread and no hook called"
+        },
+        {
+          "kind": "plain",
+          "title": "given application/json in any case, with or without parameters, when the handler receives it, then the run starts"
         }
       ]
     },
@@ -2078,6 +2092,36 @@
       ]
     },
     {
+      "path": "packages/elysia/test/acceptance/router.test.ts",
+      "sha256": "7bca5138cf2830ca31dd1cb366c9fa2ce09568518122b17dd338eeb7379585b4",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given the same runs, resumes, refusals and queue reads sent to the Elysia plugin and to the router, when each answers, then the statuses, content types and bodies are equal and the approved tool runs once"
+        },
+        {
+          "kind": "plain",
+          "title": "given a prefix, encoded agent names, other paths and other methods, when the router receives them, then each name is decoded once, an encoded slash kept as the plugin keeps it, an unknown or undecodable name gets 404 Unknown agent. and anything else 404 Not found."
+        },
+        {
+          "kind": "plain",
+          "title": "given a prefix without its leading slash, or with characters a URL encodes, when a run is posted below it, then the router serves it as the plugin does"
+        },
+        {
+          "kind": "plain",
+          "title": "given approvals, when the queue path is requested with another method, then the router answers 404 Not found. and never asks for the actor"
+        },
+        {
+          "kind": "plain",
+          "title": "given approvals missing a hook, an onRefusal that is not a function or two agents with one name, when the router is built, then it throws the LugosConfigError the plugin throws"
+        },
+        {
+          "kind": "plain",
+          "title": "given the router entry point, when its modules are followed through their imports, then none imports elysia"
+        }
+      ]
+    },
+    {
       "path": "packages/elysia/test/unit/resume.test.ts",
       "sha256": "28bc60813ef3152aa9cdfa220bafdb84b22859ba8f60f306e89fb3ef125c2da4",
       "entries": [
@@ -2164,6 +2208,16 @@
         {
           "kind": "plain",
           "title": "given a durable desk and an approved publish whose process dies mid-call, when the editor resends the resume before the lease expires, after it, again, with an edit, then approved, then after the end, then 409, an outcome_unknown interrupt with its key twice, 400, a rerun under that key, and 409"
+        }
+      ]
+    },
+    {
+      "path": "packages/elysia/test/usage/serve-agents-without-elysia.test.ts",
+      "sha256": "01f0374cd832ce9fe1fe770e357ace60db4b7cf078c770f92c9dd1511974a28f",
+      "entries": [
+        {
+          "kind": "plain",
+          "title": "given an agent whose tool needs approval behind aguiRouter, when a user starts a run, an editor reads the queue and approves, then the tool runs once, and a run not posted as JSON gets 415 and an unknown path 404"
         }
       ]
     },

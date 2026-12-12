@@ -1,7 +1,7 @@
 {
   "fixture": "media-context",
   "version": 1,
-  "pin": "8d210979",
+  "pin": "7d504734",
   "redaction": {
     "source": "packages/context/test/unit/media-redaction.test.ts",
     "find": "K-7731",

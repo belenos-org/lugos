@@ -270,8 +270,8 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/a2a/test/usage/send-credentials-with-each-request.test.ts` | 1 / 1 | — |
 | `packages/a2a/test/usage/stop-a-delegated-task.test.ts` | 1 / 1 | — |
 | `packages/a2ui` | 0 / 14 | "*": out-of-scope |
-| `packages/ag-ui` | 0 / 42 | "*": out-of-scope |
-| `packages/elysia` | 0 / 31 | "*": out-of-scope |
+| `packages/ag-ui` | 0 / 44 | "*": out-of-scope |
+| `packages/elysia` | 0 / 38 | "*": out-of-scope |
 | `packages/mcp/test/conformance/fixture.test.ts` | 1 / 1 | — |
 | `packages/mcp/test/conformance/http-headers.test.ts` | 1 / 1 | — |
 | `packages/mcp/test/conformance/json-schema-ref.test.ts` | 1 / 1 | — |

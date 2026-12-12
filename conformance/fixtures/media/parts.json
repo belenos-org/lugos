@@ -1,7 +1,7 @@
 {
   "fixture": "media-parts",
   "version": 1,
-  "pin": "8d210979",
+  "pin": "7d504734",
   "source": "packages/core/test/unit/media-input.test.ts",
   "cases": [
     {

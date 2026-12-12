@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/elysia/test/acceptance/router.test.ts
 """The paths, methods and construction errors of a router with no web framework (ADR 0006,
 amendment 2026-12-12), as the reference's `aguiRouter` has them.
 """

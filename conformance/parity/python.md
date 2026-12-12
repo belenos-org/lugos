@@ -29,6 +29,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/a2ui/test/usage/send-only-valid-surfaces-to-the-client.test.ts` | 2 / 2 | — |
 | `packages/ag-ui/test/acceptance/answer-channel.test.ts` | 2 / 2 | — |
 | `packages/ag-ui/test/acceptance/claim-release.test.ts` | 2 / 2 | — |
+| `packages/ag-ui/test/acceptance/content-type.test.ts` | 2 / 2 | — |
 | `packages/ag-ui/test/acceptance/durable.test.ts` | 1 / 1 | — |
 | `packages/ag-ui/test/acceptance/elicitation.test.ts` | 1 / 1 | — |
 | `packages/ag-ui/test/acceptance/handler.test.ts` | 3 / 3 | — |
@@ -115,6 +116,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/elysia/test/acceptance/plugin.test.ts` | 5 / 5 | — |
 | `packages/elysia/test/acceptance/refusals.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/acceptance/release.test.ts` | 1 / 1 | — |
+| `packages/elysia/test/acceptance/router.test.ts` | 4 / 6 | "given the same runs, resumes, refusals and queue reads sent to the Elysia plugin and to the router, when each answers, then the statuses, content types and bodies are equal and the approved tool runs once": divergence D-60<br>"given the router entry point, when its modules are followed through their imports, then none imports elysia": divergence D-60 |
 | `packages/elysia/test/unit/resume.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/approve-edit-or-deny-a-tool-call.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/ask-the-user-through-a-form.test.ts` | 1 / 1 | — |
@@ -122,6 +124,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/elysia/test/usage/keep-conversations-on-the-server.test.ts` | 1 / 1 | — |
 | `packages/elysia/test/usage/list-the-approval-queue.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/recover-a-durable-run.test.ts` | 1 / 1 | — |
+| `packages/elysia/test/usage/serve-agents-without-elysia.test.ts` | 1 / 1 | — |
 | `packages/elysia/test/usage/serve-an-agent-over-http.test.ts` | 3 / 3 | — |
 | `packages/elysia/test/usage/wrap-the-approval-desk.test.ts` | 1 / 1 | — |
 | `packages/evals/test/acceptance/cases-from-runs.test.ts` | 5 / 5 | — |

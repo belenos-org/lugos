@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# Ports: none
+# Ports: packages/ag-ui/test/acceptance/content-type.test.ts
 """A run is posted as `application/json` (ADR 0006, amendment 2026-12-12).
 
 A page on another site cannot start or resume a run with the user's cookies unless a CORS

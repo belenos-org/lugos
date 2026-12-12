@@ -27,4 +27,4 @@ futures = { workspace = true, features = ["executor"] }
 # The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
 # with the pin.
 [package.metadata.lugos]
-reference = "8d210979"
+reference = "7d504734"
