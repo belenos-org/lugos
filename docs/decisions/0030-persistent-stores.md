@@ -284,13 +284,14 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 
 The maintainer asked whether dependency inversion could let each user choose their store: JSON by default, SQLite or PostgreSQL. It can, and the result is simpler than section 4.
 
-**The idea.** `RunStore` and `ApprovalStore` mix two things: rules (versions, leases, fencing, one final answer) and storage. Section 3 showed that the rules are what an author gets wrong. So lugos writes them once, over a much smaller port that knows no rule:
+**The idea.** `RunStore` and `ApprovalStore` mix two things: rules (versions, leases, fencing, one final answer) and storage. Section 3 showed that the rules are what an author gets wrong. So lugos writes them once, over a much smaller port that knows no rule (the prototype had the first three functions):
 
 ```ts
 interface RecordStorage {
   read(kind, id): Promise<{ revision, body } | undefined>
   replace(kind, id, revision, body, index): Promise<boolean>   // false if the record moved since `revision`
   find(kind, { status?, group? }): Promise<body[]>
+  delete(kind, id, revision): Promise<boolean>                 // added after review: see below
 }
 ```
 
@@ -305,7 +306,7 @@ flowchart TD
   S --> X[The application's own storage]
 ```
 
-An application with another database writes these three functions, not eleven methods with their races. It can still implement the two ports directly, as today.
+An application with another database writes these few functions, not eleven methods with their races. It can still implement the two ports directly, as today.
 
 **Measured** with throwaway code and the thresholds of section 3: 62 lines of rules, 47 for JSON, and 27 for SQL, where SQLite and PostgreSQL share every statement.
 
@@ -328,7 +329,7 @@ An application with another database writes these three functions, not eleven me
 
 **What it costs.** The whole record is written at each save, even for one journal entry. That is the measured 4 to 10 ms for 1 MB. A busy record makes a writer decide again; a lease leaves one writer in practice.
 
-**The JSON store.** One folder per record; each revision is a file whose name is taken with a hard link, which fails if the name exists. Section 8 rejected files because old revisions had to stay; they no longer do: a revision is removed once enough newer ones exist, and a writer so late that its name was removed sees a much newer revision and gives up. Measured again keeping 4 revisions, to make removals frequent: 20/20, 100 crashes, 50 races and 120 histories, all correct.
+**The JSON store.** One folder per record; each revision is a file whose name is taken with a hard link, which fails if the name exists. Section 8 rejected files because old revisions had to stay; they no longer do: a revision is removed once enough newer ones exist, and a writer so late that its name was removed sees a much newer revision and gives up. Measured again keeping 4 revisions, to make removals frequent: 20/20, 100 crashes, 50 races and 120 histories, all correct. (A first contract run gave 6/20, because the harness reused the folders of the run before it; the result above is on fresh folders.)
 
 | Fits | Does not fit |
 |---|---|
@@ -355,14 +356,27 @@ const stores = openStores({ app: 'invoice-agent' })    // JSON, ~/.local/state/i
 const stores = openStores(jsonStorage('./data'))       // JSON, a folder of your choice
 const stores = openStores(sqliteStorage(database))     // SQLite
 const stores = openStores(postgresStorage(query))      // PostgreSQL
-const stores = openStores(myStorage)                   // anything with read, replace and find
+const stores = openStores(myStorage)                   // anything that implements RecordStorage
 ```
 
 `XDG_STATE_HOME` is the one environment variable the package reads, and only for this short form. A service with several users or machines should name its storage: the default belongs to one user on one machine.
 
 **Still true from section 4:** guarantees and their conditions, managed stores (tenant, labels, purge; `RecordStorage` gains what they need), migration, encryption, and the multi-process contract, which now also tests a `RecordStorage` alone. **Tasks:** T2 becomes the rules, the JSON storage and the contract of `RecordStorage`; T3 becomes SQLite and PostgreSQL; the others stand.
 
-**Not done:** this amendment was measured by its author only; no independent review yet. Windows and macOS were not tested. The histories still do not cover releases and the state.
+**Conditions found by the independent review** (third review, 2026-12-12: "accept with changes"). Its replays doubled or lost no effect, but forced cases showed what the specification must settle:
+
+| Case forced by the review | What the specification requires |
+|---|---|
+| SQLite inside a transaction the application left open: the store says *ok*, then a rollback erases the record | The store refuses to write while a transaction is open |
+| A change succeeds, but its author is told *conflict*. JSON: a pause just after the link while many revisions are added. SQL: a driver that repeats a write by itself after a lost connection | Each record keeps the ids of its last changes, and the store looks for its own before it says *conflict*. If it cannot know, it throws. The SQL function must never repeat a write by itself |
+| SQLite without WAL: a long read blocks saves, until "database is locked" | A busy timeout is required, and the README says not to keep a read open |
+| A late save brings a purged record back, content included | `delete` leaves a mark without content, which refuses late saves |
+| Empty or malformed ids, and ids of 128 bytes or more in JSON | The first are refused; long ones are stored under a hash, with the id inside the file |
+| Keeping a single revision: a read once found nothing | The number kept is a constant of lugos, never an option |
+
+It also found that only one case of the shipped contract catches a `replace` that is not atomic. The contract of `RecordStorage` therefore includes raced answers and checked histories. Still to specify: leftover temporary files, partial writes, a bound on repeated attempts, and the check for hard links.
+
+**Not verified:** Windows, macOS, file systems other than btrfs, a power cut, a real loss of connection to PostgreSQL, and histories with releases and state.
 
 | # | Question for the maintainer | Recommendation |
 |---|---|---|
