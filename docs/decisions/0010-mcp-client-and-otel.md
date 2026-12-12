@@ -288,3 +288,7 @@ Porting the scenarios in T3 (`packages/mcp/test/conformance/scenarios.ts`, from 
 ## Amendment of 2026-12-12: a form returned by a call that may have run
 
 Section 4 says that a denied ask ends the call `denied`. That no longer holds when the call runs again after an unknown outcome: the request of the ask it returns carries `outcomeUnknown` too, and its denial gives `tool_outcome_unknown` ([ADR 0008](0008-durable-runs.md#amendment-of-2026-12-12-what-the-question-about-a-retried-call-keeps), `lugos-8d1`). The request also shows the input the call ran with, edited or not, and the next attempt runs with it (`lugos-hkn`). What a retry after a crash knows is unchanged: neither `answer` nor `carry`.
+
+## Amendment of 2026-12-12: a returned form refused by `authorize` (M24 T4)
+
+Section 4 says that `resume()` does not tell a returned ask from a static elicitation, and need not. With `authorize` ([ADR 0030](0030-persistent-stores.md), section 13), it must: refused, the first had begun and reads `tool_outcome_unknown`, the second had not and reads `denied`. A tool with an `elicitation` of its own that returns a form gets the reason `<tool> needs another answer`; any other returned form keeps `<tool> needs an answer`, since its tool asks none before it starts. A human's denial is unchanged, and so is what a retry after a crash knows.

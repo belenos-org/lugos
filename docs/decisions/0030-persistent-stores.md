@@ -457,6 +457,8 @@ Every row of the two tables above has its test, and all hold (`packages/hitl/tes
 - **An approval of a `beforeModel` interrupt that has lapsed** asks the hook again, since no tool call is there to ask about.
 - **Invalid input.** When an approved retry or an idempotent rerun no longer passes the tool's validation, the model reads `tool_outcome_unknown`, not `input_invalid`.
 - **Signed tokens.** The desk looks for a JOSE header (base64url JSON, then two dots) anywhere in a reference, `Bearer` values included.
+- **A returned form, refused.** The model reads `tool_outcome_unknown` with or without a run store. Without one, the request says that the call had begun: it holds a form, and the tool asks none before it starts. When the tool also asks one before it starts, the reason of the returned form is `<tool> needs another answer`, which the next resume reads. This adds no field. A `read` tool reads `denied`, as it has no effect to tell. A human who declines the form still gives `denied`: the tool had stopped to ask.
+- **Encryption**, as section 4 says: `encrypted` seals the parties, the approver and the authorization, each whole, bound to its record and field. A sealed party keeps the shape of a party, with the envelope as its `subject`. `answeredBy` stays readable. A record without these fields opens as before; a clear value in their place is refused, so that nobody who writes to the database can invent an approver.
 - **Elysia** takes the approver from a new optional hook, `identify`; AG-UI only marks a held interrupt.
 
 `authorize` and `beforeTool` are never asked about the same start:
@@ -471,14 +473,14 @@ Every row of the two tables above has its test, and all hold (`packages/hitl/tes
 | Refused, the call may have run | `tool_outcome_unknown` | `tool_outcome_unknown` |
 | The function fails | The run ends with an error | The call is held |
 
-**Random histories.** 400,000 runs with crashes at any boundary, changing rights, hooks that change their mind, edits, forms, denials and lapsing authorizations, each brought to its end and judged by a small model that reads the outside logs only: no guarantee broken. 1,500 of them run in the gate. Twelve faults planted in the code were each caught, eleven of them by 4,000 such histories and all twelve by the cases.
+**Random histories.** More than 400,000 runs with crashes at any boundary, changing rights, hooks that change their mind, edits, forms, denials and lapsing authorizations, each brought to its end and judged by a small model that reads the outside logs only: no guarantee broken. 1,500 of them run in the gate. Twelve faults planted in the code were each caught, eleven of them by 4,000 such histories and all twelve by the cases. With the forms refused without a run store added, 300,000 new histories, then 30,000 over encrypted stores: no guarantee broken. Six more faults about those forms were each caught by the cases, and five of them by the histories. A shorter version over encrypted stores, with processes that die at a save, runs 300 times in the gate of `@lugos/governance`.
 
 **Rust will break** (T6), in these public types that can be built field by field: `ApprovalRecord`, `ApprovalUpdate`, `ApprovalRequest` (`held`), `ApprovalAnswer`, `RunRecord`, `AgentConfig`, `ToolContext`, `AuditEntry`, `AnswerInput`, the `Decision` event, and the options of the router's approvals; in the enums `HookName` and `ToolOutcome`, for an exhaustive `match`; in the `SavePort` trait, unless `parties` has a default body; and in the signature of `durable_run`. `StoredRun` and `SerializedRunState`, listed in section 5, do not change.
 
 **Known limits.**
 
-- Without a run store there is no journal: a tool that returned a form and is then refused reads `denied`, although it had begun. With a run store it reads `tool_outcome_unknown`.
-- An idempotent call that had begun with the answer of a form runs again without that answer, so it asks its form again. This is older than T4.
+- An idempotent call that had begun with the answer of a form runs again without that answer, so it asks its form again: [ADR 0010](0010-mcp-client-and-otel.md), section 4, chose this ("What a retry after a crash knows").
+- Without a run store, a form that a tool returned is recognised by its request. A request saved by a version before this one does not say so when the tool also asks a form before it starts: refused, it reads `denied`.
 - A signal that fires while `authorize` is asked ends the run as aborted, for good.
 
 ### Limits

@@ -63,3 +63,14 @@ Two tests did not go red this way. `typescript/packages/core/test/unit/authorize
 written after its code, and seen failing with the two checks removed: `did not throw`, and
 `input_invalid` instead of `tool_outcome_unknown`. The governance test of a refused signed token
 passed from the start: it guards the audit, which copied no refused value before T4 either.
+
+### After the coordinator's review
+
+Two corrections, each seen red at `6c70b6ac`, the tip before them.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO14 | `typescript/packages/governance/test/acceptance/sealed-references.test.ts` "FR-STO14: given texts planted in the parties of a run …" (the new fields only; the storages are T2 and T3) | The parties, the approver and the authorization sealed by `encrypted` | `6c70b6ac` | `expect(text).not.toContain('PLANTED')`: the raw run holds the agent's `subject` |
+| FR-STO17 | `typescript/packages/hitl/test/acceptance/authorize.test.ts` "given a form the tool returned while it ran, when its next start is refused, …", beside the criterion's first test | A returned form recognised without a run store | `6c70b6ac` | "ask, 0 answered, nothing, run store: false": `denied`, not `tool_outcome_unknown` |
+
+In the same run, 13 of the 1,500 random histories broke the new rule "never `denied` about a call that had returned a form"; a reference in clear was accepted where a sealed one is expected. The test of a human who declines such a form passed from the start: it guards today's documented result.

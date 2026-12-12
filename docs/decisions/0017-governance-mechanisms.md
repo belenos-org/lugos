@@ -425,3 +425,7 @@ A second pass the same day: the hitl managed memory stores (the structural shape
 A third pass the same day: during T7 the encrypting wrappers (`encrypted.ts` 280 lines, `cipher.ts` 79) brought `@lugos/governance` to 1,023 non-test lines, past its 900 target and its 810 tripwire. Moving encryption to its own package was weighed and set aside: the maintainer kept one package and raised its target, nothing compressed (decisions, 3 Dec):
 
 - The governance target rises from 900 to **1,100** non-test lines, tripwire **1,055** (90 % of the increase from 646, its size before T7).
+
+## Amendment of 2026-12-12: the references of M24 are sealed
+
+[ADR 0030](0030-persistent-stores.md), section 4, adds three sealed fields to section 7: `parties` in a run, `approver` and `authorization` in an approval, each sealed whole under its own `field` name in the associated data. Their types hold no `JsonValue` slot, so the envelope's JSON text takes the place of a string: the `subject` of a party, the `reference` of an authorization. The clear `kind` is always `service` and the clear `type` always `sealed`. `answeredBy` stays clear. As for every sealed field, there is no plaintext pass-through.
