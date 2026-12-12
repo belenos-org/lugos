@@ -1,6 +1,6 @@
 # Parity map: Python implementation
 
-One row per reference test file of the waves at the spec pin, and one per package outside them ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 4): waves 1 and 2 are M15's, wave 3 (`context`, `models`, `governance`) is M18's ([ADR 0021](../../docs/decisions/0021-models-context-governance-ports.md), section 2), wave 4 (`a2ui`, `ag-ui`, `elysia`, `mcp`, `a2a`; `elysia`'s entries ported by `python/ag-ui/tests`) is M19's ([ADR 0024](../../docs/decisions/0024-python-protocol-ports.md), section 5). `check-parity` counts the entries the Python implementation tests carry, from each test module's `Ports:` line and each test's title; every entry not ported has one gap, its title as a JSON string, then its reason: `ts-only: <why>`, `divergence D-n` or `pending T-n`.
+One row per reference test file of the waves at the spec pin, and one per package outside them ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 4): waves 1 and 2 are M15's, wave 3 (`context`, `models`, `governance`) is M18's ([ADR 0021](../../docs/decisions/0021-models-context-governance-ports.md), section 2), wave 4 (`a2ui`, `ag-ui`, `elysia`, `mcp`, `a2a`; `elysia`'s entries ported by `python/ag-ui/tests`, and by `python/fastapi/tests` for the two that compare the router with the plugin) is M19's ([ADR 0024](../../docs/decisions/0024-python-protocol-ports.md), section 5). `check-parity` counts the entries the Python implementation tests carry, from each test module's `Ports:` line and each test's title; every entry not ported has one gap, its title as a JSON string, then its reason: `ts-only: <why>`, `divergence D-n` or `pending T-n`.
 
 | Reference file | Ported | Gaps |
 |---|---|---|
@@ -116,7 +116,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/elysia/test/acceptance/plugin.test.ts` | 5 / 5 | — |
 | `packages/elysia/test/acceptance/refusals.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/acceptance/release.test.ts` | 1 / 1 | — |
-| `packages/elysia/test/acceptance/router.test.ts` | 4 / 6 | "given the same runs, resumes, refusals and queue reads sent to the Elysia plugin and to the router, when each answers, then the statuses, content types and bodies are equal and the approved tool runs once": divergence D-60<br>"given the router entry point, when its modules are followed through their imports, then none imports elysia": divergence D-60 |
+| `packages/elysia/test/acceptance/router.test.ts` | 6 / 6 | — |
 | `packages/elysia/test/unit/resume.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/approve-edit-or-deny-a-tool-call.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/ask-the-user-through-a-form.test.ts` | 1 / 1 | — |

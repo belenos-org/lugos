@@ -8,7 +8,7 @@ TypeScript is the reference. Python and Rust are independent implementations, te
 |---|---|---|---|---|---|
 | TypeScript (reference) | 0.9.0 | npm | itself | — | — |
 | Python | 0.1.0 | PyPI | `91128970` | — | — |
-| Python | 0.2.0.dev0 | none yet (PyPI at release) | `7d504734` | 1062 of 1071 | D-49, D-53, D-60 |
+| Python | 0.2.0.dev0 | none yet (PyPI at release) | `7d504734` | 1064 of 1071 | D-49, D-53 |
 | Rust | 0.1.1 | crates.io | `a912c290` | — | — |
 | Rust | 0.2.0-dev | none yet (crates.io at release) | `7d504734` | 887 of 1057 | D-3, D-5, D-7, D-10, D-34, D-35, D-36, D-49, D-53, D-59 |
 

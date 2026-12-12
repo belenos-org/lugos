@@ -37,3 +37,13 @@ Python, as it does for Rust: FR-PLG1's test was extended and failed on `['typing
 | FR-PLG6 | python | `python/fastapi/tests/acceptance/test_shutdown.py` (`FR-PLG6:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the status of the first run: `404` against `200` |
 | FR-PLG7 | python | `python/fastapi/tests/acceptance/test_paths.py` (`FR-PLG7:`) | the routes of `lugos_router` | `06a88da9` | `assertEqual` on the status for `x%3Fy`: `404` against `200` |
 | FR-PLG13 | python | `python/fastapi/tests/test_package.py` (`FR-PLG13:`) | the usage test | `06a88da9` | `assertEqual` on the unused public names: `['lugos_router']` against `[]` |
+
+## D-60 closed (T3, `lugos-6dg.3`)
+
+The two ported entries passed at once, since T2 had written what they compare. Each was then seen
+to fail on a planted fault: the queue route removed from `lugos_router`, and `import fastapi` added
+to a module of `lugos.ag_ui` (`Items in the first set but not the second: 'fastapi'`).
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PLG8 | python | `python/fastapi/tests/acceptance/test_divergence.py` (`FR-PLG8:`) | the closing of D-60 in `conformance/divergences.md` and the parity map | `cd1bcef2` | `assertTrue` on the row of D-60 starting with `**Closed`: `False is not true` |
