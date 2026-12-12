@@ -2,6 +2,8 @@
 
 One row per reference test file of the waves at the spec pin, and one per package outside them ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 4): waves 1 and 2 are M15's, wave 3 (`context`, `models`, `governance`) is M18's ([ADR 0021](../../docs/decisions/0021-models-context-governance-ports.md), section 2), wave 4 (`a2ui`, `ag-ui`, `elysia`, `mcp`, `a2a`; `elysia`'s entries ported by `python/ag-ui/tests`, and by `python/fastapi/tests` for the two that compare the router with the plugin) is M19's ([ADR 0024](../../docs/decisions/0024-python-protocol-ports.md), section 5). `check-parity` counts the entries the Python implementation tests carry, from each test module's `Ports:` line and each test's title; every entry not ported has one gap, its title as a JSON string, then its reason: `ts-only: <why>`, `divergence D-n` or `pending T-n`.
 
+Divergences that no entry shows: D-62, the cases `tool-gone-approved`, `tool-gone-begun` and `tool-gone-settled` of `conformance/fixtures/retries/`, which are recorded from the reference and which Python does not resume like it yet ([divergences](../divergences.md)).
+
 | Reference file | Ported | Gaps |
 |---|---|---|
 | `packages/a2a/test/acceptance/connect.test.ts` | 1 / 1 | — |

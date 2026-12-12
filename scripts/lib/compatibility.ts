@@ -137,13 +137,17 @@ ${MEDIA_PROMISE}
 `
 }
 
-/** The ports' divergence ids, as their parity map's gaps cite them, in numeric order. */
+/**
+ * The ports' divergence ids, in numeric order: those the gaps of their parity map cite, and those of
+ * the map's line `Divergences that no entry shows: …`, whose cases are not reference test entries.
+ */
 const divergencesOf = (map: string): string[] =>
   [
     ...new Set(
-      parseParityMap(map).rows.flatMap((row) =>
-        row.gaps.flatMap((gap) => [...gap.reason.matchAll(/D-\d+/g)].map((match) => match[0])),
-      ),
+      [
+        ...parseParityMap(map).rows.flatMap((row) => row.gaps.map((gap) => gap.reason)),
+        /^Divergences that no entry shows: .*$/m.exec(map)?.[0] ?? '',
+      ].flatMap((text) => [...text.matchAll(/D-\d+/g)].map((match) => match[0])),
     ),
   ].sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)))
 
