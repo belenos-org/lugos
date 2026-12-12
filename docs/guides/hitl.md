@@ -105,7 +105,7 @@ if (paid.length !== 1 || paid[0]?.amount !== 60) throw new Error('the refund mus
 
 ### Who asked, who acts, who approved
 
-Give the desk references to the parties, never tokens: `desk.durableRun({ parties: { agent, user } })` when the run starts, then `approver` and `authorization: { type, reference, validUntil? }` with the answer. The tool receives them as `ctx.approval` and can exchange the reference for a fresh credential. When `validUntil` has passed at the resume, nothing starts and the run asks again. The complete program is the usage test [`keep-who-asked-and-who-approved.test.ts`](../../typescript/packages/hitl/test/usage/keep-who-asked-and-who-approved.test.ts).
+Give the desk references to the parties, never tokens: `desk.durableRun({ parties: { agent, user } })` when the run starts, then `approver` and `authorization: { type, reference, validUntil? }` with the answer. The tool receives them as `ctx.approval` and can exchange the reference for a fresh credential. When `validUntil` has passed, at the resume or just before the start, nothing starts and the run asks again. The complete program is the usage test [`keep-who-asked-and-who-approved.test.ts`](../../typescript/packages/hitl/test/usage/keep-who-asked-and-who-approved.test.ts).
 
 ### Rights asked again at the start
 

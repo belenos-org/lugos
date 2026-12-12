@@ -74,3 +74,30 @@ Two corrections, each seen red at `6c70b6ac`, the tip before them.
 | FR-STO17 | `typescript/packages/hitl/test/acceptance/authorize.test.ts` "given a form the tool returned while it ran, when its next start is refused, …", beside the criterion's first test | A returned form recognised without a run store | `6c70b6ac` | "ask, 0 answered, nothing, run store: false": `denied`, not `tool_outcome_unknown` |
 
 In the same run, 13 of the 1,500 random histories broke the new rule "never `denied` about a call that had returned a form"; a reference in clear was accepted where a sealed one is expected. The test of a human who declines such a form passed from the start: it guards today's documented result.
+
+### After the independent review
+
+Corrections seen red at `9acafe89`, the tip before them.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO17 | `typescript/packages/hitl/test/acceptance/authorize.test.ts` "given an authorization that lapses after the resume, …", beside the criterion's first test | The lapse read again just before the start | `9acafe89` | "ticket, run store: true, slow: c1": the effects are `c1` and `c2`, not `c1` alone |
+| FR-STO14 | `typescript/packages/governance/test/acceptance/sealed-references.test.ts` "given a reference in clear, …", beside the criterion's first test | A clear `user` with no agent, or beside sealed parties, refused | `9acafe89` | `rejects.toMatchObject({ code })`: the promise resolved |
+
+The other points of the review, in the test files of `hitl` unless another is named:
+
+| Point | First failing assertion at that tip |
+|---|---|
+| A returned form whose reason was rewritten, or whose tool gained an `elicitation` | "twice, nothing, run store: false": `denied`, not `tool_outcome_unknown` |
+| A returned form whose input no longer validates | "ask, run store: true": `input_invalid`, not `tool_outcome_unknown` |
+| `began` on the request (`core/test/unit/authorize.test.ts`) | `expect(asked[0]?.began).toBe(true)`: received `undefined` |
+| A past authorization with no `authorize` (the same file) | `runs` is 1, not 0, at the very `validUntil` |
+| A repeated answer after its `validUntil` | `{ kind: 'invalid' }`, not the record; over the Elysia plugin, 400, not 200 |
+| A held form recorded without `asker` | The promise was rejected: "an elicitation is recorded with asker" |
+| `authorize` and the tool share one approval (`core/test/unit/authorize.test.ts`) | The tool receives the `forged` subject |
+| Signed tokens after `ghs_`, after `%20`, padded | The promise of `start()` resolved: the party was accepted |
+| Long references | `invalid` for base64 ids with dots; ten seconds in all, for a limit of four |
+
+The random histories, with the new events, broke a guarantee 38 times in 1,500 on the state machine and the shell of that tip.
+
+Six tests passed from the start: they guard faults that the reviewer had planted and that no test caught. Each was seen failing with its fault planted: `identify` not awaited, `identify` that gives the actor, `authorize` given the unvalidated input, a time limit that does not fire the signal, a denial that loses its approver at the resume, and a lapsed `beforeModel` approval that calls the model.
