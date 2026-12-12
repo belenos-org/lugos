@@ -119,7 +119,10 @@ export type FoundRecord = {
     readonly index: RecordIndex;
     readonly body?: string;
 };
-/** A record that cannot be read. It can be deleted, with its key and its revision. */
+/**
+ * A record that cannot be read. It can be deleted with its key and its revision, unless the revision
+ * is 0: nothing is left of it but its place, which a person removes.
+ */
 export type DamagedRecord = {
     /** What a person can look for: a file, or a row. */
     readonly file: string;
@@ -162,8 +165,8 @@ export interface RecordStorage {
 import { type Clock, type IdGen } from '@lugos/core';
 export declare const systemClock: Clock;
 export declare const randomIds: IdGen;
-/** Whether a mode says who can write a file here; on Windows it does not. */
-export declare const hasModes: () => boolean;
+/** The user of this process; undefined on Windows, where modes do not say who can write a file. */
+export declare const currentUser: () => number | undefined;
 /** A random wait before one more attempt, longer as attempts go by. */
 export declare const pause: (attempt: number) => Promise<void>;
 /**

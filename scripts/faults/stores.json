@@ -226,9 +226,93 @@
   {
     "id": "old-drafts-stay",
     "file": "packages/stores/src/runtime/json-storage.ts",
-    "find": "if (name.endsWith('.draft') && isOld(path)) removeAll(path)",
-    "replace": "",
+    "find": "    oldDrafts(generation)\n    return 'ok'\n",
+    "replace": "    return 'ok'\n",
     "guarantee": "A save removes the drafts older than an hour."
+  },
+  {
+    "id": "purge-keeps-old-drafts",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    oldDrafts(generation)\n    const ended",
+    "replace": "    const ended",
+    "guarantee": "A purge removes the old drafts beside a mark, whatever its date."
+  },
+  {
+    "id": "deletion-keeps-dead-creations",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "      sweep(asideOf(placeOf(key)), true)\n",
+    "replace": "",
+    "guarantee": "The deletion of a record that never existed removes what a dead creation prepared."
+  },
+  {
+    "id": "swept-draft-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "    if (names.length > 0) unlessMissing(() => flush(aside))\n",
+    "replace": "",
+    "guarantee": "The removal of a prepared record is durable."
+  },
+  {
+    "id": "refusal-not-flushed",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "        unlessMissing(() => flush(generation))\n        const start",
+    "replace": "        const start",
+    "guarantee": "What the refusal of a creation rests on is flushed."
+  },
+  {
+    "id": "only-enotempty",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "!['ENOTEMPTY', 'EEXIST', 'ENOENT'].includes(codeOf(error))) throw error\n        continue",
+    "replace": "!['ENOTEMPTY', 'ENOENT'].includes(codeOf(error))) throw error\n        continue",
+    "guarantee": "A creation overtaken on a file system that answers EEXIST is refused, never an error."
+  },
+  {
+    "id": "damaged-record-counted",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (error instanceof StoreDamaged) return false",
+    "replace": "if (error instanceof StoreDamaged) return true",
+    "guarantee": "A purge does not count a damaged record."
+  },
+  {
+    "id": "followed-change-unknown",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "if (last !== revision && open(generation, revision + 1)?.after !== change) {",
+    "replace": "if (last !== revision) {",
+    "guarantee": "A change that another one follows is done."
+  },
+  {
+    "id": "hollow-record-has-no-key",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "revision: 0, ...keyOf(place)",
+    "replace": "revision: 0",
+    "guarantee": "A record without any revision is named by its key."
+  },
+  {
+    "id": "hollow-record-is-an-odd-error",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "lastIn(generation) === undefined\n      ? hollow(place)",
+    "replace": "lastIn(generation) === 0\n      ? hollow(place)",
+    "guarantee": "A change of a record without any revision says that it is damaged."
+  },
+  {
+    "id": "opens-the-folder-of-another",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "uid !== me && uid !== 0",
+    "replace": "uid === -1",
+    "guarantee": "The folder of another user is refused."
+  },
+  {
+    "id": "refuses-the-folder-of-root",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": "uid !== me && uid !== 0",
+    "replace": "uid !== me",
+    "guarantee": "The folder of root is accepted."
+  },
+  {
+    "id": "hash-is-cut",
+    "file": "packages/stores/src/runtime/json-storage.ts",
+    "find": ".digest('hex')}`",
+    "replace": ".digest('hex').slice(0, 4)}`",
+    "guarantee": "The folder of a long id has the whole hash."
   },
   {
     "id": "keeps-every-revision",
@@ -289,7 +373,7 @@
   {
     "id": "damaged-record-has-no-key",
     "file": "packages/stores/src/runtime/json-storage.ts",
-    "find": "id !== '' && placeOf(key) === dirname(generation) ? { key } : {}",
+    "find": "id !== '' && placeOf(key) === place ? { key } : {}",
     "replace": "{}",
     "guarantee": "The key of a damaged record comes from the names of its folders."
   },
@@ -331,7 +415,7 @@
   {
     "id": "opens-where-others-write",
     "file": "packages/stores/src/runtime/json-storage.ts",
-    "find": "(files.statSync(root).mode & 0o022) !== 0",
+    "find": "(mode & 0o022) !== 0",
     "replace": "false",
     "guarantee": "A folder where others can write is refused."
   },

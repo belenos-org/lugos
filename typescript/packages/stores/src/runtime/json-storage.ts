@@ -9,8 +9,10 @@
 //   The newest name is the record; a few older ones stay, for readers that started from them.
 // - A record lives in one generation, a folder under a random name. Its creation is prepared aside
 //   and put in place by one rename(2), which fails when another is there. A purge takes the next
-//   name too, as a change does, then moves the generation away. So no name is ever used twice, and
-//   a process that wakes up late can remove nothing of a newer record.
+//   name too, as a change does, then moves the generation away. So a file name is never used again
+//   by a newer record, and a process that wakes up late can remove nothing of it. Inside one
+//   generation, a late writer can take the name of an old revision that was removed: it sees that
+//   nothing follows its change, removes it and answers `unknown`.
 // - Each revision names the change it started from: a writer recognises its own by the next one.
 // Every call is synchronous, so one process never interleaves two changes.
 import { createHash } from 'node:crypto'
@@ -25,7 +27,7 @@ import type {
   RecordKey,
   RecordStorage,
 } from '../ports/storage.ts'
-import { hasModes, randomIds, systemClock } from './ambient.ts'
+import { currentUser, randomIds, systemClock } from './ambient.ts'
 import { checkName, pageOf } from './select.ts'
 
 /** The calls to the file system: a test makes one fail, or ends the process between two. */
@@ -243,7 +245,10 @@ export function jsonStorageOver(
       ...damagedKey(generation, revision),
     })
   }
-  /** The key of a damaged record, from an older revision, or from the names of its folders. */
+  /** The error of a record without any revision: what a person, or a partial copy, left. */
+  const hollow = (place: string) =>
+    new StoreDamaged({ file: relative(root, place), revision: 0, ...keyOf(place) })
+  /** The key of a damaged record, from an older revision, or from its folders. */
   const damagedKey = (generation: string, revision: number): { readonly key?: RecordKey } => {
     const older = revisionsIn(generation).filter((each) => each < revision)
     for (const each of older.reverse()) {
@@ -252,11 +257,15 @@ export function jsonStorageOver(
         if (held) return { key: held.key }
       } catch {}
     }
-    const names = relative(root, dirname(generation)).split(sep)
+    return keyOf(dirname(generation))
+  }
+  /** The key that the names of the folders tell; not for an id stored under its hash. */
+  const keyOf = (place: string): { readonly key?: RecordKey } => {
+    const names = relative(root, place).split(sep)
     const [kind = '', tenant, id = ''] = names.map((name) => /^[a-z]+=(.*)$/.exec(name)?.[1])
     const [k, t, i] = [kind, tenant ?? '', id].map(decodeURIComponent)
     const key = { kind: k ?? '', id: i ?? '', ...(tenant !== undefined && { tenant: t ?? '' }) }
-    return id !== '' && placeOf(key) === dirname(generation) ? { key } : {}
+    return id !== '' && placeOf(key) === place ? { key } : {}
   }
   /** The newest revision. A damaged one is an error, never an older state in silence. */
   const newest = (place: string, whole = false) => {
@@ -268,7 +277,7 @@ export function jsonStorageOver(
       const held = last && open(generation, last, whole)
       if (held) return { generation, held }
     }
-    throw new StoreDamaged({ file: relative(root, place), revision: 0 })
+    throw hollow(place)
   }
   const recordsIn = (folder: string) =>
     namesIn(folder)
@@ -277,7 +286,8 @@ export function jsonStorageOver(
 
   /** Empties the folder aside: what a purge moved there, and drafts, every one or the old ones. */
   const sweep = (aside: string, everything = false) => {
-    for (const name of namesIn(aside)) {
+    const names = namesIn(aside)
+    for (const name of names) {
       const path = join(aside, name)
       if (!everything && !name.endsWith('.gone') && !isOld(path)) continue
       // Moved first, because the creation that prepares it could still put it in place.
@@ -285,7 +295,15 @@ export function jsonStorageOver(
       if (gone !== path) unlessMissing(() => files.renameSync(path, gone))
       removeAll(gone)
     }
+    if (names.length > 0) unlessMissing(() => flush(aside))
     removeEmpty(aside)
+  }
+  /** Removes the drafts of processes that died more than an hour ago. */
+  const oldDrafts = (generation: string) => {
+    for (const name of namesIn(generation)) {
+      const path = join(generation, name)
+      if (name.endsWith('.draft') && isOld(path)) removeAll(path)
+    }
   }
   /**
    * Removes every revision before `revision`, and every draft. Twice: a writer that looked just
@@ -314,6 +332,14 @@ export function jsonStorageOver(
     sweep(aside)
     removeEmpty(place)
     flush(dirname(place))
+  }
+
+  /** Why a change had no end: a record without any revision, or its drafts that disappear. */
+  const stuck = (place: string) => {
+    const generation = generationIn(place)
+    return generation !== undefined && lastIn(generation) === undefined
+      ? hollow(place)
+      : new Error(`the drafts of ${place} disappear`)
   }
 
   /** Makes the first revision of a record, in a generation of its own. */
@@ -357,7 +383,7 @@ export function jsonStorageOver(
         return 'unknown'
       }
     }
-    throw new Error(`the drafts of ${place} disappear`)
+    throw stuck(place)
   }
   /** What a change starts from; undefined when it is gone. A damaged one can be replaced. */
   const startOf = (generation: string, revision: number) => {
@@ -415,7 +441,7 @@ export function jsonStorageOver(
         return 'unknown'
       }
     }
-    throw new Error(`the drafts of ${place} disappear`)
+    throw stuck(place)
   }
   /** What to answer once a change has its name, and what the change lets go. */
   function settle(
@@ -438,10 +464,7 @@ export function jsonStorageOver(
     // A new record over a mark: the deletion may have died before it erased the old one.
     else if (start !== 'damaged' && 'deletedAt' in start) erase(generation, revision - 1)
     for (const old of revisions) if (old <= last - KEPT) removeAll(fileOf(generation, old))
-    for (const name of namesIn(generation)) {
-      const path = join(generation, name)
-      if (name.endsWith('.draft') && isOld(path)) removeAll(path)
-    }
+    oldDrafts(generation)
     return 'ok'
   }
 
@@ -465,7 +488,14 @@ export function jsonStorageOver(
         `cannot keep records in ${root}, which must be a folder that this user can write, on a file system with hard links; ${advice}: ${error}`,
       )
     }
-    if (hasModes() && (files.statSync(root).mode & 0o022) !== 0) {
+    const me = currentUser()
+    const { uid, mode } = files.statSync(root)
+    if (me !== undefined && uid !== me && uid !== 0) {
+      throw new LugosConfigError(
+        `${root} belongs to another user, who could forge an answer: ${advice}, or change its owner`,
+      )
+    }
+    if (me !== undefined && (mode & 0o022) !== 0) {
       throw new LugosConfigError(
         `others can write in ${root}, and so forge an answer: run chmod go-w on it, or ${advice}, such as one inside it that does not exist yet`,
       )
@@ -496,6 +526,8 @@ export function jsonStorageOver(
     },
     async delete(key, revision, at) {
       check([at])
+      // What a dead creation prepared; a live one prepares it again.
+      sweep(asideOf(placeOf(key)), true)
       return follow(key, revision, { deletedAt: at }, (start, generation) => {
         if (start === 'damaged' || !('deletedAt' in start)) return true
         // Over a mark: finishes what a process killed during the deletion left.
@@ -548,6 +580,7 @@ export function jsonStorageOver(
     }
     if (found === undefined) return false
     const { generation, held } = found
+    oldDrafts(generation)
     const ended = isOver(held)
       ? follow(held.key, held.revision, { purged: true }, isOver) === 'ok'
       : false

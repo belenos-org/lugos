@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: CECILL-C
 // What a JSON storage leaves on the disk, and what it does when processes stop, or sleep, between
 // two of its calls (plan.md, M24: FR-STO9, FR-STO10, FR-STO21).
+import { createHash } from 'node:crypto'
 import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { jsonStorage, openStores, StoreUnknownOutcome } from '../../src/index.ts'
+import { jsonStorage, openStores, StoreDamaged, StoreUnknownOutcome } from '../../src/index.ts'
 import { type Files, jsonStorageOver } from '../../src/runtime/json-storage.ts'
 import { draftsIn, holds, pathsIn, revisionsOf, type Step, traced, upTo } from '../support/disk.ts'
 import { memoryStorage } from '../support/memory-storage.ts'
@@ -46,6 +47,37 @@ describe('processes that sleep', () => {
   it('FR-STO10: given two processes that create, save, delete or purge one record, each paused before any of its calls while others work, when they go on or die, then a model of the port explains every answer and every read, and a deletion leaves no text, over 4,000 cases of a fixed seed', async () => {
     expect(await sample(folder, 24, 4_000)).toEqual([])
   }, 60_000)
+
+  it('FR-STO10: given a creation that another one overtakes, on a file system that answers ENOTEMPTY and on one that answers EEXIST, when its record takes its place, then it is refused and the other one stays', async () => {
+    for (const code of ['ENOTEMPTY', 'EEXIST']) {
+      fresh()
+      let overtaken = false
+      const renameSync = new Proxy(fs.renameSync, {
+        apply(rename, self, args) {
+          if (!overtaken) {
+            overtaken = true
+            void jsonStorageOver(quick, folder).replace(key, 0, '"first"', index)
+            expect(() => Reflect.apply(rename, self, args)).toThrow()
+            throw Object.assign(new Error(code), { code })
+          }
+          return Reflect.apply(rename, self, args)
+        },
+      })
+      const storage = jsonStorageOver({ ...fs, renameSync }, folder)
+      const outcome = await storage.replace(key, 0, '"second"', index).catch(String)
+      expect(outcome).toBe('moved')
+      expect(await read()).toMatchObject({ body: '"first"' })
+    }
+  })
+
+  it('FR-STO10: given a save asleep just after its change took its name, when another one follows it, then it answers ok', async () => {
+    await ask('first', { op: 'replace', revision: 0 })
+    const writer = new Actor(folder, 'a', { op: 'replace', revision: 1 })
+    await writer.run('linkSync')
+    await writer.run('rmSync')
+    expect(await ask('b', { op: 'replace', revision: 2 })).toEqual({ outcome: 'ok' })
+    expect(await writer.run()).toEqual({ outcome: 'ok' })
+  })
 
   it('FR-STO10: given another process that removes a folder while this one makes it, when a record is created, deleted, purged and created again, then each is done', async () => {
     for (const code of ['EEXIST', 'ENOENT']) {
@@ -219,7 +251,76 @@ describe('what a deletion leaves', () => {
   }, 30_000)
 })
 
+describe('what a killed process leaves for an erasure', () => {
+  it('FR-STO10: given a creation killed before any of its calls, when the record that never existed is deleted, then no file holds its text', async () => {
+    let seen = 0
+    for (let calls = 0, ended = false; !ended; calls++) {
+      fresh()
+      ended =
+        (await new Actor(folder, 'dead', { op: 'replace', revision: 0 }).run(calls)) !== undefined
+      if ((await read()) !== undefined || !holds(folder, 'text of dead')) continue
+      seen++
+      expect(await calm().delete(key, 0, 1)).toBe('moved')
+      expect(holds(folder, 'text of dead'), `killed before call ${calls}`).toBe(false)
+    }
+    expect(seen).toBeGreaterThan(2)
+  })
+
+  it('FR-STO10: given a creation asleep before its record takes its place, when the id is deleted meanwhile, then the creation prepares it again', async () => {
+    const creation = new Actor(folder, 'new', { op: 'replace', revision: 0 })
+    await creation.run('renameSync')
+    expect(await calm().delete(key, 0, 1)).toBe('moved')
+    expect(holds(folder, 'text of new')).toBe(false)
+    expect(await creation.run()).toEqual({ outcome: 'ok' })
+    expect(await read()).toMatchObject({ revision: 1 })
+  })
+
+  it('FR-STO10: given a save killed before any of its calls while the record is deleted, when marks of any date are purged 30 minutes, then 2 hours later, then the first purge leaves its draft and the second one leaves no text', async () => {
+    let seen = 0
+    for (let calls = 0, ended = false; !ended; calls++) {
+      fresh()
+      await ask('old', { op: 'replace', revision: 0 })
+      const dead = new Actor(folder, 'dead', { op: 'replace', revision: 1 })
+      // It looked, the record was deleted, and it wrote its draft; then it died.
+      ended = (await dead.run(calls)) !== undefined
+      if (!ended) await ask('d', { op: 'delete', revision: 1 })
+      await dead.run('rmSync')
+      const held = await read()
+      if (!held || !('deleted' in held) || !holds(folder, 'text of')) continue
+      seen++
+      age(0.5)
+      expect(await calm().purgeMarks('k', 0)).toBe(0)
+      expect(holds(folder, 'text of dead')).toBe(true)
+      age(2)
+      expect(await calm().purgeMarks('k', 0)).toBe(0)
+      expect(holds(folder, 'text of'), `asleep before call ${calls}`).toBe(false)
+      expect(await read()).toMatchObject({ deleted: true })
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+})
+
 describe('what a power cut could lose', () => {
+  it('FR-STO9: given a record that exists and the draft of a dead creation, when it is created again, then deleted, then what the refusal rests on is flushed, and the removal of the draft too', async () => {
+    const steps: Step[] = []
+    const storage = jsonStorageOver(traced(steps), folder)
+    await storage.replace(key, 0, '{}', index)
+    const [file = ''] = revisionsOf(folder, 'r')
+    steps.length = 0
+    expect(await storage.replace(key, 0, '{}', index)).toBe('moved')
+    expect(steps).toContainEqual({ call: 'flush', path: dirname(file) })
+
+    fs.rmSync(dirname(dirname(file)), { recursive: true })
+    await new Actor(folder, 'dead', { op: 'replace', revision: 0 }).run('renameSync')
+    const aside = join(dirname(dirname(dirname(file))), '.id=r')
+    steps.length = 0
+    expect(await storage.delete(key, 0, 1)).toBe('moved')
+    const removed = steps.findLastIndex(({ call, path }) => call === 'remove' && path !== aside)
+    const flushed = steps.findLastIndex(({ call, path }) => call === 'flush' && path === aside)
+    expect(removed).toBeGreaterThan(-1)
+    expect(flushed).toBeGreaterThan(removed)
+  })
+
   it('FR-STO9: given a creation, a change and a deletion, when their calls are recorded, then a file is flushed before it takes its name, what a change rests on before that, every folder above the name before the answer, and the removals of a deletion too', async () => {
     const steps: Step[] = []
     const root = join(folder, 'new', 'store')
@@ -361,6 +462,34 @@ describe('what is not a record', () => {
     }
   })
 
+  it('FR-STO21: given a damaged record, when the marks are purged, then it is not counted and stays, for a person', async () => {
+    const storage = jsonStorage(folder)
+    await storage.replace(key, 0, '{}', index)
+    await storage.delete(key, 1, 1)
+    const [last = ''] = revisionsOf(folder, 'r').slice(-1)
+    fs.writeFileSync(last, 'half')
+    expect(await storage.purgeMarks('k', 2)).toBe(0)
+    expect((await storage.find('k', {}, { limit: 1 })).damaged).toMatchObject([{ revision: 2 }])
+  })
+
+  it('FR-STO21: given a record whose files a person removed, its folder left, when it is listed, read, saved, created or deleted, then each says that it is damaged and gives its key', async () => {
+    const storage = jsonStorage(folder)
+    await storage.replace(key, 0, '{}', index)
+    for (const file of revisionsOf(folder, 'r')) fs.rmSync(file)
+    const damaged = { file: 'kind=k/no-tenant/id=r', revision: 0, key }
+    expect((await storage.find('k', {}, { limit: 1 })).damaged).toEqual([damaged])
+    for (const act of [
+      () => storage.read(key),
+      () => storage.replace(key, 0, '{}', index),
+      () => storage.replace(key, 1, '{}', index),
+      () => storage.delete(key, 1, 1),
+    ]) {
+      const error = await act().catch((thrown: unknown) => thrown)
+      expect(error).toBeInstanceOf(StoreDamaged)
+      expect(error).toMatchObject(damaged)
+    }
+  })
+
   it('FR-STO21: given a record of 1 MB, when records are listed without their bodies, then its body is not read', async () => {
     await jsonStorage(folder).replace(key, 0, JSON.stringify('x'.repeat(1_000_000)), index)
     let bytes = 0
@@ -392,6 +521,36 @@ describe('what is not a record', () => {
       await expect(storage.delete(key, 1, date)).rejects.toMatchObject({ code: 'config_invalid' })
     }
     expect(pathsIn(folder)).toEqual([])
+  })
+
+  it('FR-STO6: given a folder of another user, or of root, when the storage opens, then it refuses the first one, says why and what to do, and takes the second', () => {
+    // Root in a container of the gate: an ordinary user here.
+    const { getuid } = process
+    process.getuid = () => 1_234
+    const ownedBy = (uid: number): Files => ({
+      ...fs,
+      statSync: new Proxy(fs.statSync, {
+        apply: (stat, self, args) => Object.assign(Reflect.apply(stat, self, args), { uid }),
+      }),
+    })
+    try {
+      expect(() => jsonStorageOver(ownedBy(5_678), folder)).toThrow(
+        /belongs to another user.*forge an answer.*give another one/,
+      )
+      expect(fs.readdirSync(folder)).toEqual([])
+      for (const uid of [1_234, 0]) {
+        expect(() => jsonStorageOver(ownedBy(uid), folder), `${uid}`).not.toThrow()
+      }
+    } finally {
+      if (getuid) process.getuid = getuid
+    }
+  })
+
+  it('FR-STO8: given an id of 1,000 bytes, when it is stored, then its folder has the whole SHA-256 of the id', async () => {
+    const id = 'x'.repeat(1_000)
+    await jsonStorage(folder).replace({ kind: 'k', id }, 0, '{}', index)
+    const hash = createHash('sha256').update(id).digest('hex')
+    expect(fs.readdirSync(join(folder, 'kind=k', 'no-tenant'))).toEqual([`id-sha256=${hash}`])
   })
 
   it('FR-STO6: given a folder where others can write, or that holds a link in the place of ours, when the storage opens, then it refuses, says why and what to do, and writes nothing', () => {

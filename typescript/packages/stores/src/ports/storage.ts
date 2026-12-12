@@ -72,7 +72,10 @@ export type FoundRecord = {
   readonly body?: string
 }
 
-/** A record that cannot be read. It can be deleted, with its key and its revision. */
+/**
+ * A record that cannot be read. It can be deleted with its key and its revision, unless the revision
+ * is 0: nothing is left of it but its place, which a person removes.
+ */
 export type DamagedRecord = {
   /** What a person can look for: a file, or a row. */
   readonly file: string

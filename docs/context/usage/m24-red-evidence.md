@@ -137,40 +137,63 @@ our own check; under load, 74 of 1,600. After the repair, none of 1,600.
 ### After the review of T2
 
 A review of T2 asked for changes. Each of these tests was written, then run on the code of
-`70e104df`, before the code that answers it.
+`c7f00e85`, before the code that answers it.
 
 | Criterion | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", two processes, each paused at every call | File names that are never used twice, and a proof of one's own change | `70e104df` | `expect(await sample(folder, 24, 4_000)).toEqual([])`: received the scenarios that no order explains, 94 of 5,000 in a first sample |
-| FR-STO10 | `typescript/packages/stores/test/acceptance/processes.test.ts` "FR-STO10: …", two processes that create and delete, two that purge | The same | `70e104df` | `expect(problems, storage).toEqual([])`: received "0-0: ok from 0, then read , not …", a creation acknowledged, then lost; red 10 times of 10 |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", two sweeps, one asleep | One sweep only counts a mark | `70e104df` | `toBe(5)`: received 6 |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a deletion killed just after its mark, then a new record | The removal of the old text by the creation that follows | `70e104df` | `expect(holds(folder, 'text of old')).toBe(false)`: received `true` |
-| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a creation killed before any of its calls | The removal of its drafts by a purge | `70e104df` | `toBe(hours < 1)`: expected `false`, received `true` ("purge after 2 h") |
-| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", what a power cut could lose | The flush of a purge before it removes files | `70e104df` | `expect(flushed(moved, removed, dirname(from))).toBe(true)`: received `false` |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a disk that fails after the change took its name | `unknown` for any error after the name is taken | `70e104df` | `expect(['ok', 'unknown']).toContain(outcome)`: received "Error: EIO: i/o error" |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", ids in sequence that start again | The random part of each `openStores` | `70e104df` | `rejects.toBeInstanceOf(StoreUnknownOutcome)`: the promise resolved |
-| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", files that lugos did not write | Lists that ignore them | `70e104df` | `expect(pending).toEqual([requestOf('request-1')])`: received an `ENOTDIR` error |
-| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a damaged record, listed, then deleted | Its key and its revision in `damaged` | `70e104df` | `toMatchObject([{ key: long, revision: 2 }])`: received its file name only |
-| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a record of 1 MB, listed without its body | The reading of the first line only | `70e104df` | `expect(bytes).toBeLessThan(100_000)`: received 1000121 |
-| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a body that is not JSON, a date that is no number | Their refusal | `70e104df` | `rejects.toMatchObject({ code: 'config_invalid' })`: the promise resolved |
-| FR-STO6 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO6: …", a folder where others can write, or that holds a link | The refusal of that folder | `70e104df` | `toThrow(/others can write.*chmod go-w/)`: the function did not throw |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", two processes, each paused at every call | File names that are never used twice, and a proof of one's own change | `c7f00e85` | `expect(await sample(folder, 24, 4_000)).toEqual([])`: received the scenarios that no order explains, 94 of 5,000 in a first sample |
+| FR-STO10 | `typescript/packages/stores/test/acceptance/processes.test.ts` "FR-STO10: …", two processes that create and delete, two that purge | The same | `c7f00e85` | `expect(problems, storage).toEqual([])`: received "0-0: ok from 0, then read , not …", a creation acknowledged, then lost; red 10 times of 10 |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", two sweeps, one asleep | One sweep only counts a mark | `c7f00e85` | `toBe(5)`: received 6 |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a deletion killed just after its mark, then a new record | The removal of the old text by the creation that follows | `c7f00e85` | `expect(holds(folder, 'text of old')).toBe(false)`: received `true` |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a creation killed before any of its calls | The removal of its drafts by a purge | `c7f00e85` | `toBe(hours < 1)`: expected `false`, received `true` ("purge after 2 h") |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", what a power cut could lose | The flush of a purge before it removes files | `c7f00e85` | `expect(flushed(moved, removed, dirname(from))).toBe(true)`: received `false` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a disk that fails after the change took its name | `unknown` for any error after the name is taken | `c7f00e85` | `expect(['ok', 'unknown']).toContain(outcome)`: received "Error: EIO: i/o error" |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", ids in sequence that start again | The random part of each `openStores` | `c7f00e85` | `rejects.toBeInstanceOf(StoreUnknownOutcome)`: the promise resolved |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", files that lugos did not write | Lists that ignore them | `c7f00e85` | `expect(pending).toEqual([requestOf('request-1')])`: received an `ENOTDIR` error |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a damaged record, listed, then deleted | Its key and its revision in `damaged` | `c7f00e85` | `toMatchObject([{ key: long, revision: 2 }])`: received its file name only |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a record of 1 MB, listed without its body | The reading of the first line only | `c7f00e85` | `expect(bytes).toBeLessThan(100_000)`: received 1000121 |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a body that is not JSON, a date that is no number | Their refusal | `c7f00e85` | `rejects.toMatchObject({ code: 'config_invalid' })`: the promise resolved |
+| FR-STO6 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO6: …", a folder where others can write, or that holds a link | The refusal of that folder | `c7f00e85` | `toThrow(/others can write.*chmod go-w/)`: the function did not throw |
 
 Two more came from the new tests themselves, red on the new code before its repair:
 
 | Criterion | First test | What was missing | Base | First failing assertion |
 |---|---|---|---|---|
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", another process that removes a folder while this one makes it | A second try of `mkdir`; the race of real processes above had found the raw error, 12 times in 200 runs on a busy machine | `70e104df` | `expect(purged).toBe(1)`: received "Error: EEXIST" |
-| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a record that another program wrote again | The same check of the form with and without bodies | `70e104df` | `toMatchObject({ found: [], damaged: [{ key, revision: 1 }] })`: received the record in `found` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", another process that removes a folder while this one makes it | A second try of `mkdir`; the race of real processes above had found the raw error, 12 times in 200 runs on a busy machine | `c7f00e85` | `expect(purged).toBe(1)`: received "Error: EEXIST" |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a record that another program wrote again | The same check of the form with and without bodies | `c7f00e85` | `toMatchObject({ found: [], damaged: [{ key, revision: 1 }] })`: received the record in `found` |
 
-These tests hold on the code of `70e104df`, or fail there only because the files moved. A fault of
+These tests hold on the code of `c7f00e85`, or fail there only because the files moved. A fault of
 `scripts/faults/stores.json`, planted in the new code, shows that each one detects:
 
 | Criterion | First test | Fault planted | Base | First failing assertion |
 |---|---|---|---|---|
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a save, a creation or a deletion killed, then a deletion | `erase-keeps-the-drafts` | `70e104df` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a purge killed, then repeated | `purge-keeps-what-it-moved` | `70e104df` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a late writer that takes an old name during a deletion | `erases-in-one-pass` | `70e104df` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
-| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a writer that sleeps before its draft | `no-second-look-before-the-name` | `70e104df` | `toEqual({ outcome: 'moved' })`: received another outcome |
-| FR-STO2 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO2: …", labels, a date of creation and a field of a later version | `labels-dropped` | `70e104df` | `toMatchObject({ labels: { subject: 'ana' }, … })`: received no label |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a save, a creation or a deletion killed, then a deletion | `erase-keeps-the-drafts` | `c7f00e85` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a purge killed, then repeated | `purge-keeps-what-it-moved` | `c7f00e85` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a late writer that takes an old name during a deletion | `erases-in-one-pass` | `c7f00e85` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a writer that sleeps before its draft | `no-second-look-before-the-name` | `c7f00e85` | `toEqual({ outcome: 'moved' })`: received another outcome |
+| FR-STO2 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO2: …", labels, a date of creation and a field of a later version | `labels-dropped` | `c7f00e85` | `toMatchObject({ labels: { subject: 'ana' }, … })`: received no label |
 
-The 73 faults of that catalogue are each caught by a test of the package ([campaign](m24-campaign.md)).
+Every fault of that catalogue is caught by a test of the package ([campaign](m24-campaign.md)).
+
+### After the second review of T2
+
+Red at `93d7321e`, the tip before them:
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a creation killed before any of its calls, then the record deleted | The removal, by a deletion, of what a creation prepared | `93d7321e` | `expect(holds(folder, 'text of dead')).toBe(false)`: received `true` |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a save killed while the record is deleted | The removal, by any purge, of the old drafts beside a mark | `93d7321e` | `expect(holds(folder, 'text of')).toBe(false)`: received `true` |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a record that exists and the draft of a dead creation | The flush of that removal | `93d7321e` | `expect(flushed).toBeGreaterThan(removed)`: received -1 |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a record whose files a person removed, its folder left | Its key, and `StoreDamaged` from each change | `93d7321e` | `toEqual([damaged])`: received no `key` |
+| FR-STO6 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO6: …", a folder of another user, or of root | The refusal of the first one | `93d7321e` | `toThrow(/belongs to another user…/)`: the function did not throw |
+
+These passed at once, since the code already held: each was seen red with a fault of the catalogue
+planted.
+
+| Criterion | First test | Fault planted | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a creation that another one overtakes, on two kinds of file system | `only-enotempty` | `93d7321e` | `toBe('moved')`: received "Error: EEXIST" |
+| FR-STO10 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO10: …", a save asleep just after its change took its name | `followed-change-unknown` | `93d7321e` | `toEqual({ outcome: 'ok' })`: received `unknown` |
+| FR-STO8 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO8: …", an id of 1,000 bytes | `hash-is-cut` | `93d7321e` | `toEqual([whole])`: received `id-sha256=44f8` |
+| FR-STO21 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO21: …", a damaged record, when the marks are purged | `damaged-record-counted` | `93d7321e` | `toBe(0)`: received 1 |
+| FR-STO9 | `typescript/packages/stores/test/unit/json-disk.test.ts` "FR-STO9: …", a record that exists, created again | `refusal-not-flushed` | `93d7321e` | `toContainEqual({ call: 'flush', … })`: received no flush |

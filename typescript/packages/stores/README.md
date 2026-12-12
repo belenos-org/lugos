@@ -74,14 +74,15 @@ A conflict, a lost lease or a missing record is an ordinary answer of the stores
 
 ### `jsonStorage(folder)`
 
-A `RecordStorage` in JSON files. It creates the folder, readable by its owner only. It refuses at once a file system without hard links, a folder where others can write, since they could forge an answer (`chmod go-w`), and one where a link stands in the place of one of its folders.
+A `RecordStorage` in JSON files. It creates the folder, readable by its owner only. It refuses at once a file system without hard links, a folder that belongs to another user than yours or root, or where others can write, since they could forge an answer (`chmod go-w`), and one where a link stands in the place of a `kind=…` folder.
 
-- **One record is one folder**, and each change a new file, `12.json`. The last 8 stay: count 8 times the size of a record on the disk. A person can read the files; only lugos should write there, and it ignores the files it did not write.
-- **A deletion leaves no text.** When `delete` answers `ok`, no file holds the record, drafts included. If the process dies on the way, delete again: the mark's revision finishes the work and answers `moved`. A process killed while it saved a record that was being deleted can leave a draft; the next deletion or purge of the record removes it, and so does a save after one hour.
+- **One record is one folder**, and each change a new file, `12.json`. The last 8 stay: count 8 times the size of a record on the disk. A person can read the files; only lugos should write there. It ignores the files it did not write, and removes those in the folder of a record that it creates.
+- **When an erasure is complete.** When `delete` answers `ok`, every file of the record is gone, and every draft there at that moment. If the process dies on the way, delete again: the mark's revision finishes the work and answers `moved`. One more step is needed: a process killed while it saved can leave a draft with the text of the record, even of a record that never existed or that was being deleted. `purgeMarks(kind, …)` removes the drafts that are more than one hour old, whatever the date given. Erasure is complete after such a call, made one hour after the last process that could save the record has stopped.
 - **`ok` means that the file and its folder were flushed to the disk.** The tests kill processes at each step of a save. They do not cut the power, so what the disk itself promises is not tested.
 - **Each call blocks the process** while the disk works: a few milliseconds for a record of 20 KB.
 - **The files hold your records in clear**, messages and tool inputs included. Keep the folder out of your repository and of shared folders.
-- **Several processes can purge at once.** None counts a mark twice, and none removes a record made since under the same id. A count can be one short when a new record replaces the mark at that moment.
+- **Several processes can purge at once.** None counts a mark twice, and none removes a record made since under the same id. A count can be one short when a new record replaces the mark at that moment, and `delete` can answer `unknown` when a purge removes its new mark at once, which an old purge date prevents.
+- **Keep the folder in a volume**, not in a layer of a container image: an overlay file system cannot rename a folder that comes from a lower layer (`EXDEV`), so purges would fail there.
 - **One machine only.** A network folder is not supported. Linux is tested; macOS and Windows are not.
 
 ### `RecordStorage`
@@ -144,7 +145,7 @@ A `RecordKey` is `{ kind, tenant?, id }`, compared byte for byte. An absent `ten
 - **Order.** By `createdAt`, or by `updatedAt` with `order: 'updated'`; then by id, in the order of its UTF-8 bytes (`collate "C"` in PostgreSQL).
 - **Pages.** At most `limit` records. `cursor` gives the next page of the same query and is absent on the last one; a cursor of another query is refused.
 - **Content.** Each `FoundRecord` has its key, its revision and its index, and its body only with `bodies: true`.
-- **Damage.** `damaged` lists the records that could not be read, each a `DamagedRecord`: `file` (a file or a row that a person can look for), `revision`, and `key` unless nothing readable names it. The others are still returned. `delete(key, revision, at)` removes a damaged one.
+- **Damage.** `damaged` lists the records that could not be read, each a `DamagedRecord`: `file` (a file or a row that a person can look for), `revision`, and `key` unless nothing readable names it. The others are still returned. `delete(key, revision, at)` removes a damaged one, unless its revision is 0: nothing is left but its folder, which you remove by hand.
 
 `StoredRecord` is what `read` gives.
 
