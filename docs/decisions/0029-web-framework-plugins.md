@@ -1,7 +1,7 @@
 # ADR 0029 — Web framework plugins for Python and Rust: FastAPI and axum (M23)
 
-- **Status:** proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds what is left to approve. Nothing is implemented.
-- **Amends, once approved:** ADR 0024 §3 ("FastAPI, Starlette and anyio never enter `uv.lock`") and its rejected alternative "FastAPI or Starlette as a dependency"; ADR 0027 §12 and its follow-up on the Rust `ag-ui` port; ADR 0001 §6 (one licence exception). They keep their text and gain a dated note in T1.
+- **Status:** approved (2026-12-12, by the maintainer: Q1 to Q4 of §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds the questions he answered.
+- **Amends:** ADR 0024 §3 ("FastAPI, Starlette and anyio never enter `uv.lock`") and its rejected alternative "FastAPI or Starlette as a dependency"; ADR 0027 §12 and its follow-up on the Rust `ag-ui` port; ADR 0001 §6 (one licence exception). They keep their text and gain a dated note in T1.
 
 ## Context
 
@@ -93,7 +93,7 @@ Three unpinned scripts gain a rule, each with its failing plant: `deps-python.ts
 
 None in M23. Each README uses its language's existing wording for a package that is not on the registry yet. The names `lugos-fastapi` and `lugos-axum` are not reserved.
 
-### 11. Left to approve
+### 11. Questions, each answered as recommended
 
 - **Q1.** M23 as specified: §1, and Rust `a2ui` staying out.
 - **Q2.** The required `spawn` function of the Rust handler (§4).

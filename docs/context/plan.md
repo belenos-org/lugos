@@ -2540,7 +2540,7 @@ T4 and T5 run in two worktrees outside the main checkout after T3; T2 and T3 may
 
 ## M23 — specification
 
-**Status:** proposed (2026-12-12, revised after an independent review; [ADR 0029](../decisions/0029-web-framework-plugins.md); outside the delegated approval: the maintainer approves it himself; decisions, 12 Dec, "(agent) M23 proposed").
+**Status:** in progress (2026-12-12; approved the same day by the maintainer, Q1 to Q4 of [ADR 0029](../decisions/0029-web-framework-plugins.md) §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, revised after an independent review).
 
 **Implementations:** python, rust
 
