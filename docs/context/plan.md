@@ -2624,7 +2624,7 @@ Test first, each criterion red on its assertion before its code (FR-PLG14). T2 s
 
 ## M24 — specification
 
-**Status:** proposed (2026-12-12, by the agent; revised the same day after an independent review, which asked for a revision: four blocking points and twelve important ones, all applied). The maintainer approves it; no product code before. Two questions at the end.
+**Status:** approved (2026-12-12, by the maintainer: "J'approuve M24, avec les conversations"; decisions, 12 Dec, "Maintainer: M24 approved"). Before that: proposed (2026-12-12, by the agent; revised the same day after an independent review, which asked for a revision: four blocking points and twelve important ones, all applied).
 
 **Implementations:** typescript, python, rust
 
@@ -2650,7 +2650,7 @@ A run that waits for a human, or that a crash stops, resumes only if its record 
 
 ### Stories
 
-- **S1.** As a developer, I add one line and my runs and approvals survive a restart.
+- **S1.** As a developer, I add one line and my runs, approvals and conversations survive a restart.
 - **S2.** As an operator of several instances, I put them on one PostgreSQL and any instance resumes the work of another.
 - **S3.** As an application author with another database, I write one small adapter and a contract tells me if it is right.
 - **S4.** As a person answerable for an agent, I can tell who asked, which agent acted and who approved, and a right withdrawn during the wait stops the call.
@@ -2704,6 +2704,8 @@ A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the c
 | FR-STO21 | S1 | One damaged record among others | It is loaded, and the records are listed | Loading fails and names the file, never an older state in silence; the list returns the others and names the damaged one | T2 |
 | FR-STO22 | S1 | A record that moves at each attempt; a listing that shows a folder without its revisions, once | The store writes and reads | `StoreBusy` after the bound, nothing changed; the listing is tried again | T2 |
 | FR-STO23 | S5 | Records with a planted text; `delete`, `prune`, `forget`; the process killed between two steps; a late save afterwards | The purge runs, and is repeated after a kill | The text is absent from every JSON file, temporary ones included, and from every SQL row; requests go before their run, so a repeat finishes the work; the late save is refused | T2b, T3 |
+| FR-STO24 | S1, S2 | A conversation whose exchange ids are not in alphabetical order, several in the same millisecond, appended by six processes at once | It is loaded whole, then its last exchanges only | The contract of `ConversationStore` passes; the order is the order of acceptance; no exchange is lost or doubled; the bodies of the older exchanges are not read for the last ones | T3b |
+| FR-STO25 | S1, S5 | An append killed between its two steps; `list`, `prune` and `forget` on conversations, killed between two steps | Each is repeated | The exchange is whole or absent, never half visible; after a purge no text of the conversation remains and none comes back | T3b |
 
 The counts of FR-STO3 to FR-STO5 are the exit campaign, run in full for each language. The local gate runs a short version of each (seeds fixed, under one minute for each storage).
 
@@ -2736,7 +2738,7 @@ Test first. T1 starts with the contract and the storages broken on purpose, so t
 
 ### Assumptions
 
-- **A1.** In TypeScript, the package copies the shape of the managed types, as `@lugos/hitl` and `@lugos/testing` do, so it depends on the core only. In Python and Rust it depends on `hitl`. In Rust the conversation trait lives in `governance`, which brings a cryptography crate: it moves first if M24-Q1 is yes.
+- **A1.** In TypeScript, the package copies the shape of the managed types, as `@lugos/hitl` and `@lugos/testing` do, so it depends on the core only. In Python and Rust it depends on `hitl`. In Rust the conversation trait lives in `governance`, which brings a cryptography crate: it moves first (T6).
 - **A2.** One SQL text serves SQLite and PostgreSQL, as in the prototype, once tenants and labels are added.
 - **A3.** `authorize` can save the run as interrupted with the same request when the rights service is down. It was never prototyped: T4 starts with it and returns to the maintainer if it needs another state.
 
@@ -2747,7 +2749,7 @@ Test first. T1 starts with the contract and the storages broken on purpose, so t
 - **T2** rules, JSON storage, `openStores`, kills and races (after T1). **S1 is usable here.**
 - **T2b** managed stores, encryption, format (after T2).
 - **T3** SQLite and PostgreSQL storages, `migrate`, the container in the gate (after T2b).
-- **T3b** conversations, if M24-Q1 is yes (after T3).
+- **T3b** conversations: one head record that holds the order, one record per exchange (after T3).
 - **T4** parties, approver, `authorize`, `ctx.approval` (after T0 and T1). The READMEs say at once that `beforeTool` is not asked again at resume.
 - **T5** Python, **T6** Rust: T1 to T4, with the recorded cases; in Rust, SQL goes through the caller's trait (after T3, T3b and T4).
 - **T7** guides: one machine, several machines, gateway, backup and restore; offline example; glossary (after T3 and T4).
@@ -2756,10 +2758,7 @@ Test first. T1 starts with the contract and the storages broken on purpose, so t
 
 ### Questions for the maintainer
 
-| # | Question | Recommendation |
-|---|---|---|
-| M24-Q1 | Do conversations enter the same store? lugos has a third port, `ConversationStore`, also in memory only. With `openStores`, a user would expect the history to stay too | Yes, as its own task (T3b): one head record that holds the order, and one record per exchange. Its criteria, added on his yes: order kept for ids out of alphabetical order, concurrent appends, last exchanges read without loading the rest, a kill between two steps, `forget`. Not in ADR 0030 and not measured |
-| M24-Q2 | This specification | Approve |
+Both answered on 2026-12-12: the specification is approved (M24-Q2), and conversations enter the same store (M24-Q1), as task T3b with FR-STO24 and FR-STO25. They were not in ADR 0030 and are not measured yet.
 
 ## Way of working
 
