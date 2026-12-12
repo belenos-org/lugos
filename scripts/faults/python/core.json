@@ -611,8 +611,8 @@
     "id": "approval-request-without-effect",
     "translates": "approval-request-without-effect",
     "file": "python/core/src/lugos/core/_domain/transition.py",
-    "find": "            effect=outcome.effect,\n            elicitation=outcome.elicitation,",
-    "replace": "            elicitation=outcome.elicitation,",
+    "find": "            call=shown,\n            effect=outcome.effect,",
+    "replace": "            call=shown,",
     "guarantee": "An ApprovalRequest about a tool call carries the tool's effect."
   },
   {
@@ -747,8 +747,8 @@
     "id": "unknown-outcome-idempotent-asks",
     "translates": "unknown-outcome-idempotent-asks",
     "file": "python/core/src/lugos/core/_domain/transition.py",
-    "find": "if outcome.idempotent:",
-    "replace": "if outcome.idempotent and outcome.effect == \"read\":",
+    "find": "isinstance(outcome, UnknownOutcome) and outcome.idempotent:",
+    "replace": "isinstance(outcome, UnknownOutcome) and outcome.idempotent and outcome.effect == \"read\":",
     "guarantee": "An unknown outcome of an idempotent tool runs again with the same key without asking a human."
   },
   {

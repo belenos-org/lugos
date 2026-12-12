@@ -1047,12 +1047,23 @@ def _decide(
                 return _next_step(_with_feedback(reset, decision.feedback))
             return _finish(reset, "denied")
         case ConsultBeforeTool(index=index, call=call):
-            if isinstance(decision, Proceed):
+            # A recovery asks the hook again: its answer changes no saved outcome, and what it
+            # refuses of a begun call may have run (ADR 0008, section 5).
+            entry = _entry_of(state, index)
+            if isinstance(decision, Proceed) or (entry is not None and entry.outcome is not None):
                 return _gate(replace(state, cleared=(*state.cleared, index)))
             if isinstance(decision, (Deny, Guide)):
-                return _gate(_with_result(state, index, _decided_result(call, decision)))
+                result = _decided_result(call, decision)
+                if entry is not None:
+                    text = decision.reason if isinstance(decision, Deny) else decision.feedback
+                    result = _error_result(call, "tool_outcome_unknown", text)
+                return _gate(_with_result(state, index, result))
             request = ApprovalRequest(
-                request_id=request_id, reason=decision.reason, call=call, effect=effect
+                request_id=request_id,
+                reason=decision.reason,
+                call=call,
+                effect=effect,
+                outcome_unknown=None if entry is None else OutcomeUnknown(key=entry.key),
             )
             return _gate(replace(state, requests=(*state.requests, request)))
         case ConsultAfterTool(index=index, call=call, result=result, end=end):
@@ -1197,8 +1208,7 @@ def _key_of(state: RunState, index: int) -> str:
 
 def _entry_of(state: RunState, index: int) -> JournalEntry | None:
     """Return the entry the run's journal held for a tool call of the current batch at its start."""
-    key = _key_of(state, index)
-    return next((entry for entry in state.journal if entry.key == key), None)
+    return next((entry for entry in state.journal if entry.key == _key_of(state, index)), None)
 
 
 def _runnable(state: RunState, index: int, call: ToolCall) -> RunnableToolCall:
@@ -1234,41 +1244,34 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
     if state.status != "tools" or not 0 <= index < len(state.batch):
         return Transition(state, ())
     call = state.batch[index]
-    key = _key_of(state, index)
+    edited = state.edits.get(call.call_id, UNSET)
     # A question about the call shows the input it runs with.
-    shown = call
-    if call.call_id in state.edits:
-        shown = replace(call, input=exact_json_text(state.edits[call.call_id]))
+    shown = call if edited is UNSET else replace(call, input=exact_json_text(edited))
     entry = _entry_of(state, index)
-    if isinstance(outcome, ApprovalNeeded):
+    if isinstance(outcome, UnknownOutcome) and outcome.idempotent:
+        # An idempotent tool runs again with the same key, as part of the attempt that began; any
+        # other call waits for a human.
+        attempt = None if entry is None else entry.attempt
+        return _begin(state, replace(_runnable(state, index, call), attempt=attempt))
+    if isinstance(outcome, (ApprovalNeeded, UnknownOutcome)):
         # A begin loaded from the journal may have run, whatever this attempt asks.
-        asked = "an answer" if outcome.elicitation is not None else "approval"
-        request = ApprovalRequest(
-            request_id=outcome.request_id,
-            reason=f"{call.name} needs {asked}",
-            call=shown,
-            effect=outcome.effect,
-            elicitation=outcome.elicitation,
-            carry=outcome.carry,
-            outcome_unknown=OutcomeUnknown(key=key) if entry is not None else None,
-        )
-        return _flush_results(replace(state, requests=(*state.requests, request)))
-    if isinstance(outcome, UnknownOutcome):
-        # An idempotent tool runs again with the same key; any other call waits for a human.
-        if outcome.idempotent:
-            # The rerun belongs to the attempt that began.
-            attempt = None if entry is None else entry.attempt
-            return _begin(state, replace(_runnable(state, index, call), attempt=attempt))
         request = ApprovalRequest(
             request_id=outcome.request_id,
             reason=f"{call.name} may have run: its outcome is unknown",
             call=shown,
             effect=outcome.effect,
-            outcome_unknown=OutcomeUnknown(key=key),
+            outcome_unknown=None if entry is None else OutcomeUnknown(key=entry.key),
         )
+        if isinstance(outcome, ApprovalNeeded):
+            asks = "approval" if outcome.elicitation is None else "an answer"
+            request = replace(
+                request,
+                reason=f"{call.name} needs {asks}",
+                elicitation=outcome.elicitation,
+                carry=outcome.carry,
+            )
         return _flush_results(replace(state, requests=(*state.requests, request)))
     end: JsonValue | Absent = UNSET
-    edited = state.edits.get(call.call_id, UNSET)
     match outcome:
         case Returned(value=value):
             output = value if edited is UNSET else {"editedInput": edited, "output": value}

@@ -26,14 +26,20 @@ from lugos.core import (
     Conversation,
     ConversationExchange,
     ConversationStore,
+    Decision,
+    Deny,
     Elicitation,
     FilePart,
+    Guide,
     ImagePart,
+    Interrupt,
     JournalEntry,
     JsonValue,
     Lease,
+    Middleware,
     ModelRequest,
     ModelStreamPart,
+    Proceed,
     RunHandle,
     RunInput,
     RunRecord,
@@ -243,6 +249,14 @@ def stub_tools(
     return [stub(as_object(tool)) for tool in as_list(setup["tools"])]
 
 
+def _decision(value: Mapping[str, JsonValue]) -> Decision:
+    """Read what a process's `beforeTool` hook decides about one call."""
+    if value["kind"] == "guide":
+        return Guide(feedback=as_str(value["feedback"]))
+    reason = as_str(value["reason"])
+    return Deny(reason=reason) if value["kind"] == "deny" else Interrupt(reason=reason)
+
+
 def agent_of(
     setup: Mapping[str, JsonValue], segment: Mapping[str, JsonValue], tools: list[Tool[object]]
 ) -> Agent:
@@ -255,7 +269,13 @@ def agent_of(
         [stream_part_from_json(part) for part in as_list(turn)]
         for turn in as_list(segment["turns"])
     ]
+    decisions = {
+        call_id: _decision(as_object(decision))
+        for call_id, decision in as_object(segment.get("beforeTool", {})).items()
+    }
+    hook = Middleware(before_tool=lambda _ctx, call: decisions.get(call.call_id, Proceed()))
     return define_agent(
+        middleware=[hook] if decisions else [],
         name=as_str(agent["name"]),
         instructions=None if instructions is None else as_str(instructions),
         model=Scripted(as_str(setup["model"]), turns),
