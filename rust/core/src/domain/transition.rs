@@ -10,7 +10,7 @@ use super::decision::{
 use super::errors::SerializableError;
 use super::events::{AgentEvent, StopReason};
 use super::journal::{JournalEntry, RunEnd, Save, SettledOutcome, ToolOutcome};
-use super::json::json_text;
+use super::json::{exact_json_text, json_text};
 use super::messages::{AssistantPart, Message, ToolPart, UserPart};
 use super::model_call::{
     ModelRequest, ModelStreamPart, PreparedRequest, ResponseFormat, UnifiedFinishReason,
@@ -535,7 +535,8 @@ fn resume(state: RunState, approvals: &Approvals) -> Transition {
                 }
                 // A question about an edited call holds the edited input, and its retry keeps it.
                 let kept = request.call.as_ref().filter(|asked| asked.input != call.input);
-                let kept = kept.and_then(|asked| serde_json::from_str(&asked.input).ok());
+                // `Agent::resume` refused one that cannot be read: the model's never replaces it.
+                let kept = kept.map(|asked| serde_json::from_str(&asked.input).unwrap_or_default());
                 if let Some(input) = input.clone().or(kept) {
                     next.edits.insert(call.call_id.clone(), input);
                 }
@@ -1137,7 +1138,7 @@ fn settle_tool(state: RunState, index: usize, outcome: ToolOutcome) -> Transitio
 /// Asks about a tool call, shown with the input it runs with.
 fn ask(mut state: RunState, mut call: ToolCall, request: ApprovalRequest) -> Transition {
     if let Some(edited) = state.edits.get(&call.call_id) {
-        call.input = json_text(edited);
+        call.input = exact_json_text(edited);
     }
     state.requests.push(ApprovalRequest { call: Some(call), ..request });
     flush_results(state)
@@ -1149,7 +1150,7 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
         return stay(state);
     };
     let key = key_of(&state, index);
-    let begun = state.journal.iter().any(|entry| entry.key == key);
+    let entry = state.journal.iter().find(|entry| entry.key == key);
     let result = match outcome {
         ToolOutcome::Approval { request_id, effect, elicitation, carry, .. } => {
             let asks = if elicitation.is_some() { "an answer" } else { "approval" };
@@ -1161,14 +1162,16 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
                 elicitation,
                 carry,
                 // A begin loaded from the journal may have run, whatever this attempt asks.
-                outcome_unknown: begun.then_some(OutcomeUnknown { key }),
+                outcome_unknown: entry.map(|_| OutcomeUnknown { key }),
             };
             return ask(state, call, request);
         }
         ToolOutcome::Unknown { request_id, effect, idempotent, .. } => {
             // An idempotent tool runs again with the same key; any other call waits for a human.
             if idempotent {
-                let again = runnable(&state, index, &call);
+                // The rerun belongs to the attempt that began.
+                let attempt = entry.and_then(|entry| entry.attempt.clone());
+                let again = RunnableToolCall { attempt, ..runnable(&state, index, &call) };
                 return begin(state, again);
             }
             let request = ApprovalRequest {

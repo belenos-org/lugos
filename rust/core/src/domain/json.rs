@@ -24,21 +24,33 @@ pub(crate) fn required<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Val
     Value::deserialize(deserializer)
 }
 
-/// Writes numbers as ECMAScript does: every number is a double.
-struct EcmaScript;
+/// Writes numbers as ECMAScript does: every number is a double. With `exact`, a number is read back
+/// as it was: an integer keeps its digits, and a double above 2^53 ends in `.0`.
+struct EcmaScript {
+    exact: bool,
+}
 
 impl Formatter for EcmaScript {
     fn write_f64<W: ?Sized + io::Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
-        writer.write_all(number(value).as_bytes())
+        let text = number(value);
+        writer.write_all(text.as_bytes())?;
+        let integer = value.abs() >= 9_007_199_254_740_992.0 && !text.contains('e');
+        writer.write_all(if self.exact && integer { b".0" } else { b"" })
     }
 
     #[allow(clippy::cast_precision_loss)] // ECMAScript holds every number as a double
     fn write_u64<W: ?Sized + io::Write>(&mut self, writer: &mut W, value: u64) -> io::Result<()> {
+        if self.exact {
+            return write!(writer, "{value}");
+        }
         self.write_f64(writer, value as f64)
     }
 
     #[allow(clippy::cast_precision_loss)] // ECMAScript holds every number as a double
     fn write_i64<W: ?Sized + io::Write>(&mut self, writer: &mut W, value: i64) -> io::Result<()> {
+        if self.exact {
+            return write!(writer, "{value}");
+        }
         self.write_f64(writer, value as f64)
     }
 }
@@ -113,8 +125,18 @@ impl Serialize for Ordered<'_> {
 /// other keys sorted, not in insertion order (divergence D-9), and they are written in that order.
 #[must_use]
 pub fn json_text(value: &Value) -> String {
+    written(value, EcmaScript { exact: false })
+}
+
+/// [`json_text`], but with numbers that are read back as they are: for a text that a later process
+/// runs, such as the edited input a request holds.
+pub(crate) fn exact_json_text(value: &Value) -> String {
+    written(value, EcmaScript { exact: true })
+}
+
+fn written(value: &Value, formatter: EcmaScript) -> String {
     let mut bytes = Vec::new();
-    let mut serializer = serde_json::Serializer::with_formatter(&mut bytes, EcmaScript);
+    let mut serializer = serde_json::Serializer::with_formatter(&mut bytes, formatter);
     // Writing a JSON value to memory cannot fail.
     let _ = Ordered(value).serialize(&mut serializer);
     String::from_utf8(bytes).unwrap_or_default()

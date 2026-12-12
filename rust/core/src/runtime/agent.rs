@@ -274,6 +274,11 @@ impl<C: Send + Sync + 'static> Agent<C> {
             let message = format!("no answer to approval request {} fits it", unfit.request_id);
             return Err(LugosError::config(message));
         }
+        if let Some(unread) = state.approvals.iter().find(|r| !readable(r, &approvals)) {
+            let id = &unread.request_id;
+            let message = format!("the input approval request {id} holds cannot be read back");
+            return Err(LugosError::config(message));
+        }
         if let Some(saved) = state.conversation.as_ref().map(|conversation| &conversation.id) {
             let given = options.conversation.as_ref().map(|c| c.id.as_ref().unwrap_or(saved));
             if given != Some(saved) {
@@ -356,6 +361,17 @@ fn fits(request: &ApprovalRequest, answer: Option<&ApprovalAnswer>) -> bool {
         Some(ApprovalAnswer::Denied { action, .. }) => asks || action.is_none(),
         None => false,
     }
+}
+
+/// Whether the input an approved request holds can be read back. The model's never replaces one
+/// that cannot, which a human may have edited.
+fn readable(request: &ApprovalRequest, approvals: &Approvals) -> bool {
+    let approved = matches!(
+        approvals.get(&request.request_id),
+        Some(ApprovalAnswer::Approved { input: None, .. })
+    );
+    let call = request.call.as_ref().filter(|_| approved);
+    call.is_none_or(|call| serde_json::from_str::<Value>(&call.input).is_ok())
 }
 
 /// Validates the options and returns an agent. It performs no I/O and starts nothing.

@@ -12,8 +12,9 @@ use futures::FutureExt;
 use futures::executor::block_on;
 use futures::future::{self, BoxFuture};
 use lugos_core::{
-    AgentOptions, ApprovalRecord, ApprovalStore, BoxError, Budget, Clock, Effect, IdGen,
-    RunOptions, Tool, ToolContext, ToolElicitation, ToolOutput, ToolSpec, define_agent,
+    Agent, AgentEvent, AgentOptions, ApprovalRecord, ApprovalStore, Approvals, BoxError, Budget,
+    Clock, Effect, ErrorCode, IdGen, ModelStreamPart, RunOptions, Tool, ToolContext,
+    ToolElicitation, ToolOutput, ToolSpec, define_agent,
 };
 use lugos_hitl::{
     ApprovalDesk, DeskOptions, DurableRuns, MemoryApprovalStore, RecordOptions, ResumeReadiness,
@@ -27,6 +28,14 @@ use support::{
     MovableClock, answer, collect, from_json, interrupts, readiness_json, results, run_id_of,
     text_turn,
 };
+
+/// The turn that calls the tool.
+fn call() -> Vec<ModelStreamPart> {
+    from_json(json!([
+        { "type": "tool-call", "callId": "c1", "name": "pay", "input": "{\"n\":1}" },
+        { "type": "finish", "finishReason": { "unified": "tool-calls" } },
+    ]))
+}
 
 fn form() -> Value {
     json!({
@@ -129,21 +138,21 @@ impl Lab {
         }
     }
 
-    /// One process: it starts or resumes the run, and dies after its begin when `dies`.
-    fn process(&mut self, dies: bool) {
-        let call = from_json(json!([
-            { "type": "tool-call", "callId": "c1", "name": "pay", "input": "{\"n\":1}" },
-            { "type": "finish", "finishReason": { "unified": "tool-calls" } },
-        ]));
-        let first = !std::mem::replace(&mut self.started, true);
-        let turns = if first { vec![call, text_turn("ok")] } else { vec![text_turn("ok")] };
+    /// The agent of one process, whose model gives `turns`.
+    fn agent(&self, turns: Vec<Vec<ModelStreamPart>>) -> Agent {
         let mut options = AgentOptions::default();
         options.name = "a".to_owned();
         options.tools = vec![Arc::new(Pay { case: self.case, ran: Arc::clone(&self.ran) })];
         options.clock = Some(Arc::new(fixed_clock(0, 0)));
         options.ids = Some(Arc::clone(&self.ids));
-        let agent = define_agent(Arc::new(fake_model(turns)), Budget::new(4), options)
-            .expect("a valid agent");
+        define_agent(Arc::new(fake_model(turns)), Budget::new(4), options).expect("a valid agent")
+    }
+
+    /// One process: it starts or resumes the run, and dies after its begin when `dies`.
+    fn process(&mut self, dies: bool) {
+        let first = !std::mem::replace(&mut self.started, true);
+        let turns = if first { vec![call(), text_turn("ok")] } else { vec![text_turn("ok")] };
+        let agent = self.agent(turns);
         let desk = if self.case.no_runs { &self.plain } else { &self.durable };
         let mut run = RunOptions::default();
         let events = if first {
@@ -261,6 +270,82 @@ fn an_edit_reaches_the_call_after_the_form_it_returned() {
             (asked, lab.ran()),
             (Some(json!({ "n": 2 })), vec![json!({ "n": 2 }), json!({ "n": 2 })]),
             "without runs: {no_runs}"
+        );
+    }
+}
+
+/// given a call approved with an edited input that holds integers above 2^53 and a double that
+/// ECMAScript writes as an integer, when the process dies after the begin and the retry is
+/// approved, then the question shows these numbers and the call runs with them
+#[test]
+fn an_edit_reaches_the_retry_with_its_exact_numbers() {
+    let edited = json!({
+        "id": 9_007_199_254_740_993_u64,
+        "least": i64::MIN,
+        "most": u64::MAX,
+        "double": 1_152_921_504_606_846_976.0,
+        "list": [0.5, 1e21, 1],
+    });
+    let mut lab = Lab::new(Case::default());
+    lab.process(false);
+    lab.answer(json!({ "answer": "approved", "input": edited }));
+    lab.process(true);
+    lab.process(false);
+    let asked = lab.question().input;
+    lab.answer(approved());
+    lab.process(false);
+    assert_eq!((asked, lab.ran()), (Some(edited.clone()), vec![edited]));
+}
+
+/// given a question whose input is no JSON, holds a lone surrogate or nests too deeply to be
+/// read, when the run is resumed, then the resume is refused as `config_invalid` before anything
+/// runs, and a denial still resumes it
+#[test]
+fn a_question_whose_input_cannot_be_read_refuses_the_resume() {
+    let lab = Lab::new(Case::default());
+    let agent = lab.agent(vec![call(), text_turn("ok")]);
+    let events = collect(agent.run("go", RunOptions::default()));
+    let mut state = events
+        .iter()
+        .find_map(|event| match event {
+            AgentEvent::Interrupt { state, .. } => Some(state.clone()),
+            _ => None,
+        })
+        .expect("the run asks");
+    let id = state.approvals[0].request_id.clone();
+    let deep = format!("{}{}", "[".repeat(140), "]".repeat(140));
+    for text in ["{\"n\":", r#"{"n":"\ud800"}"#, &deep] {
+        text.clone_into(&mut state.approvals[0].call.as_mut().expect("a call").input);
+        let given = |answer: Value| -> Approvals { from_json(json!({ id.as_str(): answer })) };
+        let refused = agent.resume(&state, given(approved()), RunOptions::default());
+        let code = refused.err().map(|error| error.code);
+        assert_eq!(code, Some(ErrorCode::ConfigInvalid), "{text}");
+        let denied = given(json!({ "answer": "denied" }));
+        assert!(agent.resume(&state, denied, RunOptions::default()).is_ok(), "{text}");
+    }
+    assert!(lab.ran().is_empty());
+}
+
+/// given an idempotent call whose form was answered, when its rerun dies, then its recovery, and
+/// the next attempt returns a form that the human declines, then the model reads
+/// tool_outcome_unknown
+#[test]
+fn a_second_crash_does_not_hide_the_first() {
+    for crashes in 1..=3 {
+        let case = Case { idempotent: true, asks: 2, ungated: true, ..Case::default() };
+        let mut lab = Lab::new(case);
+        lab.process(false);
+        lab.answer(filled());
+        for _ in 0..crashes {
+            lab.process(true);
+        }
+        lab.process(false);
+        lab.answer(declined());
+        lab.process(false);
+        assert_eq!(
+            lab.results,
+            [json!({ "code": "tool_outcome_unknown", "message": "declined" })],
+            "{crashes} crashes"
         );
     }
 }
