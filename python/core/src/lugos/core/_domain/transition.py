@@ -766,9 +766,9 @@ def _resume(state: RunState, approvals: Approvals) -> Transition:
 
 
 def _held_input(request_id: str, call: ToolCall) -> JsonValue:
-    """Read the input a request holds; the model's never replaces one that cannot be read."""
+    """Read the input a request holds, if it can be written again; the model's never replaces it."""
     try:
-        return _parse(call.input)
+        return _parse(exact_json_text(_parse(call.input)))
     except (ValueError, RecursionError) as error:
         message = f"the input approval request {request_id} holds cannot be read back: {error}"
         raise LugosConfigError(message) from error

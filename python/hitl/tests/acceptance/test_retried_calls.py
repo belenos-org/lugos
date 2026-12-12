@@ -247,8 +247,10 @@ class EditedInputTest(OfflineAsyncTestCase):
         state = (await agent.run("go").result).state
         assert state is not None
         request = state.approvals[0]
-        for text in ('{"n":', "NaN", "[" * 100_000 + "]" * 100_000):
-            with self.subTest(text=text[:5]):
+        # How deep the parser of Python 3.14 reads depends on the machine's stack: 10,000 levels
+        # are read on every one, and 100,000 on some.
+        for text in ('{"n":', "NaN", "[" * 10_000 + "]" * 10_000, "[" * 100_000 + "]" * 100_000):
+            with self.subTest(text=text[:5], length=len(text)):
                 call = ToolCall(call_id="c1", name="pay", input=text)
                 broken = replace(state, approvals=(replace(request, call=call),))
                 asked = {request.request_id: Approved()}
