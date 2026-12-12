@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: CECILL-C
 // The retry fixtures (ADR 0008 §4, amended on 12 December 2026; `lugos-hkn`, `lugos-8d1`): durable
 // runs whose tool call runs again, under `conformance/fixtures/retries/<case>/` in the form of the
-// run fixtures, with those whose `beforeTool` hook is asked again at recovery (§5; `lugos-hlq`).
+// run fixtures, with those whose `beforeTool` hook is asked again at recovery (§5; `lugos-hlq`) and
+// those whose tool a later deployment removed (§5; `lugos-k8d`).
 // They are outside the closed list of `fixtures/runs/`, whose cases run each write
 // call at most once per key. `edited-after-begin` starts from a record that no writing process of
 // `runs.ts` leaves: the one of a process killed after it resumed and saved its begin.
@@ -16,6 +17,7 @@ import { checkSchema } from './schema.ts'
 const RETRIES = 'conformance/fixtures/retries'
 const SOURCE = 'packages/hitl/test/acceptance/retried-calls.test.ts'
 const HOOK_SOURCE = 'packages/hitl/test/acceptance/before-tool-after-crash.test.ts'
+const GONE_SOURCE = 'packages/hitl/test/acceptance/missing-tool.test.ts'
 
 const publish = (options: Pick<RunTool, 'idempotent' | 'needsApproval'> = {}): RunTool => ({
   name: 'publish',
@@ -48,7 +50,7 @@ const DECLINED = { c1: { answer: 'denied', action: 'decline', reason: 'declined'
 function setup(
   tool: RunTool,
   write: Pick<RunSetup['write'], 'calls' | 'kill'>,
-  resume: Pick<RunSetup['resume'], 'calls' | 'answers' | 'beforeTool'>,
+  resume: Pick<RunSetup['resume'], 'calls' | 'answers' | 'beforeTool' | 'tools'>,
 ): RunSetup {
   return {
     agent: { name: 'publisher', budget: { maxSteps: 4 } },
@@ -96,6 +98,10 @@ const HOOK_ASKS =
   'given a call that had begun, idempotent or not, when the hook interrupts, then its question carries outcomeUnknown and takes no edited input, a denial gives tool_outcome_unknown and an approval runs the call once with its input'
 const HOOK_SETTLED =
   'given a call whose outcome was saved, when the hook denies it, answers in its place or interrupts, then the saved outcome is used, with no question and no second run'
+const GONE =
+  'given a call whose tool the recovering process no longer has, when the run recovers, then a saved outcome is used as it is, a begun call reads tool_outcome_unknown with no question, idempotent or not, and a call that had not begun reads unknown_tool; nothing runs again'
+const GONE_APPROVED =
+  'given an approved call whose tool is gone, when the run resumes, then the model reads tool_outcome_unknown when the call may have run: a begun call, an approved retry, an idempotent rerun, an answered form the tool had returned, with or without a run store, after a lapse too; a call that had not begun reads tool_failed, and a saved outcome is used'
 
 /** The retry cases, by folder name. */
 export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
@@ -179,6 +185,36 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       publish(),
       { calls: PUBLISHED, kill: 'begin' },
       { calls: FORM, answers: [{}, APPROVED, DECLINED] },
+    ),
+  },
+  // The process died after the begin of an approved call; the next one no longer has the tool.
+  'tool-gone-approved': {
+    source: GONE_SOURCE,
+    title: GONE_APPROVED,
+    setup: setup(
+      publish({ needsApproval: true }),
+      { calls: {} },
+      { calls: {}, tools: [], answers: [APPROVED] },
+    ),
+    diedResuming: true,
+  },
+  // The same for a call that no human approved, then for one whose outcome was saved.
+  'tool-gone-begun': {
+    source: GONE_SOURCE,
+    title: GONE,
+    setup: setup(
+      publish({ idempotent: true }),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: {}, tools: [], answers: [{}] },
+    ),
+  },
+  'tool-gone-settled': {
+    source: GONE_SOURCE,
+    title: GONE,
+    setup: setup(
+      publish(),
+      { calls: PUBLISHED, kill: 'settle' },
+      { calls: {}, tools: [], answers: [{}] },
     ),
   },
 }

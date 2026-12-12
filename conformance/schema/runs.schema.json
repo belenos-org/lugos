@@ -62,23 +62,7 @@
       "description": "The id of the scripted model of both processes.",
       "type": "string"
     },
-    "tools": {
-      "description": "Stub tools, as defined in the order given, the same in both processes. Each process answers each call by tool call id from its own calls; every execution is recorded with its tool call id, idempotency key and input.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["name", "description", "inputSchema", "effect"],
-        "additionalProperties": false,
-        "properties": {
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "inputSchema": { "type": "object" },
-          "effect": { "enum": ["read", "write", "external"] },
-          "idempotent": { "type": "boolean" },
-          "needsApproval": { "type": "boolean" }
-        }
-      }
-    },
+    "tools": { "$ref": "#/$defs/tools" },
     "lease": {
       "type": "object",
       "required": ["ms"],
@@ -105,6 +89,23 @@
     "resume": { "$ref": "#/$defs/resumeSegment" }
   },
   "$defs": {
+    "tools": {
+      "description": "Stub tools, as defined in the order given, the same in both processes unless the resumed one has its own. Each process answers each call by tool call id from its own calls; every execution is recorded with its tool call id, idempotency key and input.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "inputSchema", "effect"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "inputSchema": { "type": "object" },
+          "effect": { "enum": ["read", "write", "external"] },
+          "idempotent": { "type": "boolean" },
+          "needsApproval": { "type": "boolean" }
+        }
+      }
+    },
     "exchange": {
       "type": "object",
       "required": ["runId", "input", "output"],
@@ -188,6 +189,10 @@
           "description": "The decisions of this process's beforeTool hook, by tool call id; any other call proceeds. Without it, the process has no hook.",
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/decision" }
+        },
+        "tools": {
+          "description": "This process's own tools, when a deployment removed or changed some. Without it, it has the case's tools.",
+          "$ref": "#/$defs/tools"
         },
         "answers": {
           "type": "array",

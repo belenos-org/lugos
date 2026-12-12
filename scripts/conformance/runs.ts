@@ -57,7 +57,7 @@ export type RunCall = (
     }
 ) & { readonly abort?: true }
 
-/** A stub tool's definition, the same in both processes. */
+/** A stub tool's definition, the same in both processes unless `resume.tools` says otherwise. */
 export type RunTool = {
   readonly name: string
   readonly description: string
@@ -101,6 +101,8 @@ export type RunSetup = {
     readonly answers: readonly { readonly [callId: string]: ApprovalAnswer }[]
     /** What the process's `beforeTool` hook decides, by tool call id; any other call proceeds. */
     readonly beforeTool?: { readonly [callId: string]: Decision }
+    /** The process's own tools, when a deployment changed them; else the case's. */
+    readonly tools?: readonly RunTool[]
   }
 }
 
@@ -141,7 +143,8 @@ function stubTools(
     readonly settled: Promise<void>[]
   },
 ): Tool[] {
-  return setup.tools.map((stub) =>
+  const deployed = segment === setup.resume ? setup.resume.tools : undefined
+  return (deployed ?? setup.tools).map((stub) =>
     gate({
       ...stub,
       async execute(input, ctx) {

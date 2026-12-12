@@ -47,7 +47,7 @@ async function resumed(name: string) {
 }
 
 describe('the retry fixtures', () => {
-  it('given the eight retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
+  it('given the eleven retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, a declined form gives tool_outcome_unknown only after a possible earlier effect, and a missing tool hides neither a begin nor a saved outcome', async () => {
     expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
     const begun = [{ key: 'w-1:1:0' }]
     expect(await resumed('edited-after-begin')).toEqual({
@@ -105,6 +105,20 @@ describe('the retry fixtures', () => {
       ],
       inputs: [{ post: 'draft' }],
       output: unknown,
+    })
+    const gone = { journal: begun, questions: [], inputs: [] }
+    expect(await resumed('tool-gone-approved')).toEqual({
+      ...gone,
+      output: [{ code: 'tool_outcome_unknown', message: 'LugosError: no tool named publish' }],
+    })
+    expect(await resumed('tool-gone-begun')).toEqual({
+      ...gone,
+      output: [{ code: 'tool_outcome_unknown', message: 'Unknown tool: publish' }],
+    })
+    expect(await resumed('tool-gone-settled')).toEqual({
+      ...gone,
+      journal: [{ key: 'w-1:1:0', outcome: { type: 'returned', value: published } }],
+      output: [published],
     })
   })
 })
