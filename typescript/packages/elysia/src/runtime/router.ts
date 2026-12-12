@@ -272,10 +272,13 @@ export function routesOf<Context>(options: LugosOptions<Context>): Routes {
   }
 }
 
-/** The name a path segment encodes, or undefined when it does not decode. */
+/**
+ * The name a path segment encodes, or undefined when it does not decode. An encoded slash stays
+ * encoded, as Elysia keeps it.
+ */
 function decoded(segment: string | undefined): string | undefined {
   try {
-    return segment === undefined ? undefined : decodeURIComponent(segment)
+    return segment && decodeURIComponent(segment.replace(/%(?=2f)/gi, '%25'))
   } catch {
     return undefined
   }
@@ -293,8 +296,8 @@ function pathOf(prefix: string): string {
  * `POST <prefix>/agents/<name>/runs` (a new run, or a resume when the body has `resume` entries;
  * 404 `Unknown agent.` for an unknown name) and, with `approvals`, the actor's queue at
  * `GET <prefix>/approvals`. Any other path or method gets 404 `Not found.`. Paths match exactly,
- * `prefix` is literal text and `name` is percent-decoded once. It keeps no state of its own and makes no network call.
- * Throws `LugosConfigError` for a missing approvals hook, an `onRefusal` that is not a function
+ * `prefix` is literal text, and `name` is percent-decoded once but for an encoded slash. It keeps
+ * no state of its own and makes no network call. Throws `LugosConfigError` for a missing approvals hook, an `onRefusal` that is not a function
  * or two agents with the same name.
  */
 export function aguiRouter<Context = unknown>(

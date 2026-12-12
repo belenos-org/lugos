@@ -200,6 +200,10 @@ if (trail.length !== 1 || JSON.parse(line ?? '{}').status !== 403) throw new Err
 
 Python has no Elysia: the plugin is ported as `agui_router(agents=..., start=..., approvals=AguiApprovals(desk=..., actor=..., can_answer=..., assign=..., on_refusal=...), activities=..., conversations=..., prefix=...)` in [`lugos-ag-ui`](../../python/ag-ui/README.md) (`lugos.ag_ui`, wave 4). It answers the same routes with the same statuses, content types and bodies, and the same rules: the resume order, `can_answer` consenting only with exactly `True`, `on_refusal` awaited before each refusal it reports, `LugosConfigError` for a missing hook or two agents with one name. The paths Elysia itself answered get Python's own 404 `Not found.`. `asgi_app(agui_router(...))` serves it through any ASGI server, and a FastAPI or Starlette application mounts it with `app.mount("/lugos", asgi_app(router))`; neither is a dependency of lugos.
 
+### Serve without Elysia
+
+`aguiRouter` of `@lugos/elysia/router` takes the same options and returns `(request: Request) => Promise<Response>`, for `Bun.serve`, `Deno.serve` or any framework that takes a fetch handler; it never loads Elysia. See the README's [Without Elysia](../../typescript/packages/elysia/README.md#without-elysia). Version 0.9.0 does not have it yet.
+
 ## Failure cases
 
 Before a run starts, a refusal is an HTTP status with no event stream. Once it has started, a failure is a `RUN_ERROR` event. This program triggers the usual refusals:
@@ -288,10 +292,6 @@ console.log((await post('/agents/writer/runs', contradiction, 'editor')).status)
 - **409**: an answer that contradicts the recorded one, or a run another resume already claimed. Retry nothing automatically: show the editor the current record.
 - **500**: a hook or the desk threw, including an `onRefusal` that throws, whose refusal then answers 500; the body is generic, and a run that could not start is released so the same resume can be sent again.
 - **`RUN_ERROR`**: a run that started and failed, with the core's error code, for example `model_incomplete`; without `approvals`, a run that interrupts ends with `interrupt_not_recorded`, because nobody could answer it.
-
-## Without Elysia
-
-`aguiRouter` of `@lugos/elysia/router` takes the same options and returns `(request: Request) => Promise<Response>`, for `Bun.serve`, `Deno.serve` or any framework that takes a fetch handler; it never loads Elysia. See the README's [Without Elysia](../../typescript/packages/elysia/README.md#without-elysia). Version 0.9.0 does not have it yet.
 
 ## Next guide
 

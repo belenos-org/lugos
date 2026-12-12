@@ -103,14 +103,15 @@ describe('aguiRouter', () => {
     expect(ran).toHaveLength(1)
   })
 
-  it('given a prefix, encoded agent names, other paths and other methods, when the router receives them, then each name is decoded once, an unknown or undecodable name gets 404 Unknown agent. and anything else 404 Not found.', async () => {
+  it('given a prefix, encoded agent names, other paths and other methods, when the router receives them, then each name is decoded once, an encoded slash kept as the plugin keeps it, an unknown or undecodable name gets 404 Unknown agent. and anything else 404 Not found.', async () => {
     const agent = (name: string) =>
       defineAgent({ name, model: fakeModel([textTurn('ok')]), budget: { maxSteps: 1 } })
-    const serve = aguiRouter({
-      agents: { 'x?y': agent('one'), 'a%41': agent('two'), 'a/b': agent('three') },
+    const served: LugosOptions = {
+      agents: { 'x?y': agent('one'), 'a%41': agent('two'), 'a%2Fb': agent('three') },
       start: () => ({ input: 'Hi' }),
       prefix: '/ai',
-    })
+    }
+    const serve = aguiRouter(served)
     const statusOf = async (path: string, method = 'POST') => {
       const body = method === 'GET' ? {} : { body: JSON.stringify(newRunBody('r1')) }
       const headers = { 'content-type': 'application/json' }
@@ -122,6 +123,8 @@ describe('aguiRouter', () => {
       ['/ai/agents/x%3Fy/runs?from=page', 'POST', 200],
       ['/ai/agents/a%2541/runs', 'POST', 200],
       ['/ai/agents/a%2Fb/runs', 'POST', 200],
+      ['/ai/agents/a%252Fb/runs', 'POST', 200],
+      ['/ai/agents/a%2fb/runs', 'POST', '404 Unknown agent.'],
       ['/ai/agents/aA/runs', 'POST', '404 Unknown agent.'],
       ['/ai/agents/%zz/runs', 'POST', '404 Unknown agent.'],
       ['/ai/agents/constructor/runs', 'POST', '404 Unknown agent.'],
@@ -136,6 +139,9 @@ describe('aguiRouter', () => {
     for (const [path, method, outcome] of cases) {
       expect([path, method, await statusOf(path, method)]).toEqual([path, method, outcome])
     }
+    const app = new Elysia().use(lugos(served))
+    const slash = rawRequest('/ai/agents/a%2Fb/runs', newRunBody('r1'), {})
+    expect((await app.handle(slash)).status).toBe(200)
   })
 
   it('given a prefix without its leading slash, or with characters a URL encodes, when a run is posted below it, then the router serves it as the plugin does', async () => {
