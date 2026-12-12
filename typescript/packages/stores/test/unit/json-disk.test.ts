@@ -10,7 +10,7 @@ import { jsonStorage, openStores, StoreUnknownOutcome } from '../../src/index.ts
 import { type Files, jsonStorageOver } from '../../src/runtime/json-storage.ts'
 import { draftsIn, holds, pathsIn, revisionsOf, type Step, traced, upTo } from '../support/disk.ts'
 import { memoryStorage } from '../support/memory-storage.ts'
-import { Actor, type Asked, sample, textOf } from '../support/pauses.ts'
+import { Actor, type Asked, quick, sample, textOf } from '../support/pauses.ts'
 import { requestOf, runOf } from '../support/records.ts'
 
 let folder = ''
@@ -25,7 +25,8 @@ afterEach(() => fs.rmSync(folder, { recursive: true, force: true }))
 const key = { kind: 'k', id: 'r' }
 const index = { status: 'open', labels: {}, createdAt: 1, updatedAt: 1 }
 const ask = (who: string, asked: Asked) => new Actor(folder, who, asked).run()
-const read = () => jsonStorage(folder).read(key)
+const calm = () => jsonStorageOver(quick, folder)
+const read = () => calm().read(key)
 /** A record changed `saves` times, then deleted by a process that dies just after its mark. */
 async function halfDeleted(saves: number) {
   for (let calls = 1; ; calls++) {
@@ -150,7 +151,7 @@ describe('what a deletion leaves', () => {
         for (let n = 0; n < saves; n++) await ask(`old-${n}`, { op: 'replace', revision: n })
         ended = (await new Actor(folder, 'dead', change).run(calls)) !== undefined
         const { revision = 0 } = (await read()) ?? {}
-        await jsonStorage(folder).delete(key, revision, 10)
+        await calm().delete(key, revision, 10)
         expect(await read()).toMatchObject({ deleted: true })
         expect(holds(folder, 'text of'), `${change.op} killed before call ${calls}`).toBe(false)
       }
@@ -263,7 +264,7 @@ describe('what a power cut could lose', () => {
         if (revision === 0 && deletes) continue
         for (let late = 1, failed = true; failed; late++) {
           fresh()
-          if (revision === 1) await jsonStorage(folder).replace(key, 0, '"old"', index)
+          if (revision === 1) await calm().replace(key, 0, '"old"', index)
           failed = false
           let after = -1
           const files = new Proxy(fs, {

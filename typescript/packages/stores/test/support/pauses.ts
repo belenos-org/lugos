@@ -28,8 +28,8 @@ const NEVER = Number.POSITIVE_INFINITY
 /** The text of a change: what must not stay on the disk after a deletion. */
 export const textOf = (who: string) => `text of ${who}`
 const paused = new Error('paused')
-/** Flushing has no effect that another process sees. */
-const quick: Files = { ...fs, fsyncSync: () => {} }
+/** Flushing has no effect that another process sees, and makes a test wait for a busy disk. */
+export const quick: Files = { ...fs, fsyncSync: () => {} }
 
 type Call = { readonly value?: unknown; readonly error?: unknown; readonly bytes?: Uint8Array }
 
