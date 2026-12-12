@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { Budget } from './budget.ts'
 import { MEDIA_TOKENS } from './budget.ts'
-import type { ApprovalRequest, HookName } from './decision.ts'
+import type { ApprovalAnswer, ApprovalRequest, HookName } from './decision.ts'
 import type { JsonValue } from './json.ts'
 import type { Message, ProviderDataPart, RunInput } from './messages.ts'
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts'
@@ -36,6 +36,14 @@ export type SerializedRunState = {
   readonly conversation?: { readonly id: string; readonly input: RunInput }
   /** The save point a checkpoint was written at; an interrupt state has none (ADR 0008). */
   readonly saved?: { readonly point: CheckpointPoint }
+}
+
+/** An approved request of a resumed run, and what it allows its tool call. */
+export type Grant = {
+  readonly request: ApprovalRequest
+  readonly answer: Extract<ApprovalAnswer, { readonly answer: 'approved' }>
+  /** Whether the journal held a begin of the call when the request was answered. */
+  readonly begun: boolean
 }
 
 /** The save points that write a checkpoint: a new run's first state, before a model call, a reply. */
@@ -98,6 +106,8 @@ export type RunState = {
   readonly requests: readonly ApprovalRequest[]
   /** The inputs approvers edited, by `callId`, for the current batch. */
   readonly edits: { readonly [callId: string]: JsonValue }
+  /** The approvals of the resume, by batch index. Not serialized: a held call keeps its request. */
+  readonly granted: { readonly [index: number]: Grant }
   /** The commands held until the save in flight is applied, in order. */
   readonly after: readonly Command[]
   /** The journal a durable run started with, by idempotency key. */
@@ -148,6 +158,7 @@ export function initialRunState(
     cleared: [],
     requests: [],
     edits: {},
+    granted: {},
     after: [],
     journal: [],
   }

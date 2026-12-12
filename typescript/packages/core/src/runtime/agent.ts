@@ -3,7 +3,7 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { Budget } from '../domain/budget.ts'
 import { inputParts, partsProblem } from '../domain/content.ts'
-import type { ApprovalAnswer, ApprovalRequest, Approvals, HookName } from '../domain/decision.ts'
+import type { ApprovalAnswer, ApprovalRequest, Approvals } from '../domain/decision.ts'
 import { LugosConfigError } from '../domain/errors.ts'
 import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import { isJsonObject, isJsonValue } from '../domain/json.ts'
@@ -13,7 +13,7 @@ import type { RunState, SerializedRunState } from '../domain/run-state.ts'
 import { initialRunState, restoreRunState } from '../domain/run-state.ts'
 import type { Clock, IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
-import type { Middleware } from '../ports/middleware.ts'
+import type { Authorize, Middleware } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { SavePort } from '../ports/run-store.ts'
 import type { Tool } from '../ports/tool.ts'
@@ -42,6 +42,9 @@ export type OutputSchema<Output = unknown> =
  * tool-only answer mode: no text event, and a reply without tool calls fails with
  * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`; without it, `'held'` emits a
  * reply's text as one `text.delta` once `afterModel` proceeds, and nothing otherwise.
+ * `authorize` is asked before each tool call start that an approval allows, and holds the call
+ * when it gives no decision within `authorizeTimeoutMs`, which it needs: no lease is renewed
+ * meanwhile, so the limit is shorter than the lease. Without it, an approval allows the start.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly name: string
@@ -50,6 +53,8 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
   readonly tools?: readonly Tool<unknown, Context>[]
   readonly maxParallelTools?: number
   readonly middleware?: readonly Middleware<Context>[]
+  readonly authorize?: Authorize<Context>
+  readonly authorizeTimeoutMs?: number
   readonly budget: Budget
   readonly clock?: Clock
   readonly ids?: IdGen
@@ -170,6 +175,12 @@ function build<Context, Output>(
       `maxParallelTools must be a positive integer, not ${maxParallelTools}`,
     )
   }
+  const { authorize, authorizeTimeoutMs: timeoutMs = 0 } = config
+  // A longer timer fires at once.
+  const limited = Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs < 2 ** 31
+  if (authorize ? !limited : config.authorizeTimeoutMs !== undefined) {
+    throw new LugosConfigError('authorize needs authorizeTimeoutMs, from 1 to 2147483647')
+  }
   const { maxSteps, maxInputTokens = 0, maxOutputTokens = 0, mediaTokens = 0 } = budget
   if (!Number.isInteger(maxSteps) || maxSteps < 1) {
     throw new LugosConfigError(`maxSteps must be a positive integer, not ${maxSteps}`)
@@ -204,7 +215,7 @@ function build<Context, Output>(
     endOn === undefined ? (config.streamText ?? 'live') : 'none'
   const clock = config.clock ?? systemClock
   const ids = config.ids ?? randomIds
-  const hookNames: readonly HookName[] = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool']
+  const hookNames = ['beforeModel', 'afterModel', 'beforeTool', 'afterTool'] as const
   const hooks = hookNames.filter((hook) => middleware.some((each) => each[hook] !== undefined))
   const prepares = middleware.some((each) => each.prepareModel !== undefined)
   const specs = tools.map(({ name, description, inputSchema }) => ({
@@ -277,6 +288,7 @@ function build<Context, Output>(
           tools,
           maxParallelTools,
           middleware,
+          ...(authorize && { authorize: { ask: authorize, timeoutMs } }),
           context: options?.context,
           ids,
           signal,

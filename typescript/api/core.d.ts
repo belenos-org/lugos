@@ -34,8 +34,39 @@ export declare function partsProblem(parts: unknown, where: 'run input' | 'tool 
 // domain/decision.d.ts
 import type { JsonSchema, JsonValue } from './json.ts';
 import type { Effect, ToolCall } from './tool-call.ts';
-/** A point where middleware is consulted. */
-export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool';
+/** A point where the caller decides: a middleware hook, or the agent's `authorize`. */
+export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool' | 'authorize';
+/**
+ * A party, as a reference that only its issuer resolves: a SPIFFE ID, an OAuth `sub`, an employee
+ * number. Never a token: it is stored, logged and audited in clear.
+ */
+export type PartyRef = {
+    readonly kind: 'user' | 'agent' | 'service';
+    readonly issuer?: string;
+    readonly subject: string;
+};
+/** The agent that acts, and the user it acts for; given when a run starts. */
+export type RunParties = {
+    readonly agent: PartyRef;
+    readonly user?: PartyRef;
+};
+/**
+ * The reference of the grant, decision or transaction behind an approval; never the grant itself.
+ * `validUntil` is in milliseconds; whoever answers checks it on its own clock (see `lapsed`).
+ */
+export type AuthorizationRef = {
+    readonly type: string;
+    readonly reference: string;
+    readonly validUntil?: number;
+};
+/** The approval that allows a tool call to start, as `authorize` and the tool see it. */
+export type CallApproval = {
+    readonly requestId: string;
+    readonly approver?: PartyRef;
+    readonly authorization?: AuthorizationRef;
+    /** The run's parties, when its save port has them. */
+    readonly parties?: RunParties;
+};
 /** What a tool asks the user, with MCP's field names; lugos does not read `requestedSchema`. */
 export type Elicitation = {
     readonly message: string;
@@ -57,22 +88,32 @@ export type ApprovalRequest = {
     readonly outcomeUnknown?: {
         readonly key: string;
     };
+    /**
+     * How many times the approved call was held because `authorize` gave no decision: the request is
+     * already answered, and waits for the next resume, not for a human.
+     */
+    readonly held?: number;
 };
 /**
  * A human's answer to an approval request: approved, possibly with an edited `input` for the
  * tool call, or denied, possibly with a `reason` sent back to the model. An elicitation is
  * approved with its `content` and no `input`, or denied with MCP's `action`; other requests
- * take neither.
+ * take neither. `approver` says who answered. `lapsed` says that `authorization` is no longer
+ * valid: nothing starts, and a new request asks again.
  */
 export type ApprovalAnswer = {
+    readonly approver?: PartyRef;
+} & ({
     readonly answer: 'approved';
     readonly input?: JsonValue;
     readonly content?: JsonValue;
+    readonly authorization?: AuthorizationRef;
+    readonly lapsed?: true;
 } | {
     readonly answer: 'denied';
     readonly reason?: string;
     readonly action?: 'decline' | 'cancel';
-};
+});
 /** The answers to approval requests, by `requestId`, given when a run resumes. */
 export type Approvals = {
     readonly [requestId: string]: ApprovalAnswer;
@@ -149,6 +190,8 @@ export type AgentEvent = {
     readonly type: 'decision';
     readonly hook: HookName;
     readonly decision: Decision;
+    /** The approved request an `authorize` decision is about; it stays approved. */
+    readonly requestId?: string;
 } | {
     readonly type: 'interrupt';
     readonly request: ApprovalRequest;
@@ -365,7 +408,7 @@ export type RunResult<Output = unknown> = {
 export declare function resultFromEvents(events: Iterable<AgentEvent>): RunResult;
 // domain/run-state.d.ts
 import type { Budget } from './budget.ts';
-import type { ApprovalRequest, HookName } from './decision.ts';
+import type { ApprovalAnswer, ApprovalRequest, HookName } from './decision.ts';
 import type { JsonValue } from './json.ts';
 import type { Message, ProviderDataPart, RunInput } from './messages.ts';
 import type { FinishReason, ResponseFormat, ToolChoice, ToolSpec } from './model-call.ts';
@@ -402,6 +445,15 @@ export type SerializedRunState = {
     readonly saved?: {
         readonly point: CheckpointPoint;
     };
+};
+/** An approved request of a resumed run, and what it allows its tool call. */
+export type Grant = {
+    readonly request: ApprovalRequest;
+    readonly answer: Extract<ApprovalAnswer, {
+        readonly answer: 'approved';
+    }>;
+    /** Whether the journal held a begin of the call when the request was answered. */
+    readonly begun: boolean;
 };
 /** The save points that write a checkpoint: a new run's first state, before a model call, a reply. */
 export type CheckpointPoint = 'created' | 'model' | 'reply';
@@ -468,6 +520,10 @@ export type RunState = {
     /** The inputs approvers edited, by `callId`, for the current batch. */
     readonly edits: {
         readonly [callId: string]: JsonValue;
+    };
+    /** The approvals of the resume, by batch index. Not serialized: a held call keeps its request. */
+    readonly granted: {
+        readonly [index: number]: Grant;
     };
     /** The commands held until the save in flight is applied, in order. */
     readonly after: readonly Command[];
@@ -562,7 +618,7 @@ export declare function toolContent(content: readonly ContentPart[], output?: Js
 export declare function isToolContent(value: unknown): value is ToolContent;
 export {};
 // domain/transition.d.ts
-import type { Approvals, Decision, Elicitation } from './decision.ts';
+import type { Approvals, CallApproval, Decision, Elicitation } from './decision.ts';
 import type { SerializableError } from './errors.ts';
 import type { AgentEvent, StopReason } from './events.ts';
 import type { JsonValue } from './json.ts';
@@ -678,6 +734,14 @@ export type ToolOutcome = ({
     readonly requestId: string;
     readonly effect: Effect;
     readonly idempotent: boolean;
+}
+/** `authorize` refused the approved call, or gave no decision. */
+ | {
+    readonly type: 'refused';
+    readonly reason: string;
+} | {
+    readonly type: 'held';
+    readonly reason: string;
 }) & {
     readonly usage?: Partial<Usage>;
 };
@@ -711,12 +775,13 @@ export type Save = {
     readonly end: RunEnd;
 };
 /**
- * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
- * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
- * the content of an approved elicitation, passed to the tool as `ctx.answer`, with its `carry`.
+ * A tool call the shell must validate and execute; `index` is its place in the batch. With an
+ * `approval`, the shell asks `authorize` before the begin; without, the tool's `needsApproval` and
+ * `elicitation`. `answer` is the content of an approved elicitation, passed to the tool as
+ * `ctx.answer`, with its `carry`.
  */
 export type RunnableToolCall = {
-    readonly approved?: boolean;
+    readonly approval?: Omit<CallApproval, 'parties'>;
     readonly answer?: JsonValue;
     readonly carry?: JsonValue;
     readonly index: number;
@@ -822,7 +887,7 @@ export declare function addUsage(a: Usage, b: Usage): Usage;
 // index.d.ts
 export type { Budget } from './domain/budget.ts';
 export { MEDIA_TOKENS } from './domain/budget.ts';
-export type { ApprovalAnswer, ApprovalRequest, Approvals, Decision, Elicitation, HookName, } from './domain/decision.ts';
+export type { ApprovalAnswer, ApprovalRequest, Approvals, AuthorizationRef, CallApproval, Decision, Elicitation, HookName, PartyRef, RunParties, } from './domain/decision.ts';
 export type { SerializableError } from './domain/errors.ts';
 export { LugosConfigError, LugosError } from './domain/errors.ts';
 export type { AgentEvent, StopReason } from './domain/events.ts';
@@ -844,7 +909,7 @@ export type { ApprovalRecord, ApprovalStatus, ApprovalStore, ApprovalUpdate, App
 export type { Clock, IdGen } from './ports/clock.ts';
 export type { ConversationStore } from './ports/conversation-store.ts';
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts';
-export type { Middleware, PrepareContext, StepContext } from './ports/middleware.ts';
+export type { Authorize, AuthorizeRequest, Middleware, PrepareContext, StepContext, } from './ports/middleware.ts';
 export type { ModelPort } from './ports/model.ts';
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts';
 export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts';
@@ -855,7 +920,7 @@ export { defineAgent } from './runtime/agent.ts';
 export { randomIds } from './runtime/ids.ts';
 export type { RunHandle } from './runtime/run-handle.ts';
 // ports/approval-store.d.ts
-import type { Elicitation } from '../domain/decision.ts';
+import type { AuthorizationRef, Elicitation, PartyRef } from '../domain/decision.ts';
 import type { JsonValue } from '../domain/json.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Effect } from '../domain/tool-call.ts';
@@ -878,6 +943,9 @@ export type ApprovalRecord = {
     readonly status: ApprovalStatus;
     readonly answeredBy?: string;
     readonly answeredAt?: number;
+    /** Who answered, as a reference, and the reference of the grant behind an approval. */
+    readonly approver?: PartyRef;
+    readonly authorization?: AuthorizationRef;
     /** The answer's reason; `requestReason` is the request's own. */
     readonly reason?: string;
     readonly requestReason?: string;
@@ -894,7 +962,7 @@ export type ApprovalRecord = {
     readonly version: number;
 };
 /** The answer fields an `answer` writes. */
-export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> & Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'reason' | 'editedInput' | 'content' | 'action'>>;
+export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> & Partial<Pick<ApprovalRecord, 'answeredBy' | 'answeredAt' | 'approver' | 'authorization' | 'reason' | 'editedInput' | 'content' | 'action'>>;
 /** The latest state of a run, with its version and whether a resume claimed it. */
 export type StoredRun = {
     readonly state: SerializedRunState;
@@ -980,10 +1048,10 @@ export interface EmbeddingPort {
     embed(request: EmbeddingRequest): Promise<EmbeddingResponse>;
 }
 // ports/middleware.d.ts
-import type { Decision } from '../domain/decision.ts';
+import type { CallApproval, Decision } from '../domain/decision.ts';
 import type { AssistantMessage, Message } from '../domain/messages.ts';
 import type { PreparedRequest } from '../domain/model-call.ts';
-import type { ToolCall, ToolResult } from '../domain/tool-call.ts';
+import type { Effect, ToolCall, ToolResult } from '../domain/tool-call.ts';
 import type { Usage } from '../domain/usage.ts';
 /**
  * What a hook sees of the current step. `usage` is the run's usage so far, the sum of its `usage`
@@ -1013,6 +1081,33 @@ export interface Middleware<Context = unknown> {
     afterTool?(ctx: StepContext<Context>, call: ToolCall, result: ToolResult): Decision | Promise<Decision>;
     prepareModel?(ctx: PrepareContext<Context>, request: PreparedRequest): PreparedRequest | Promise<PreparedRequest>;
 }
+/** The start of a tool call that an approval allows, with the input it would run with. */
+export type AuthorizeRequest = {
+    readonly runId: string;
+    readonly callId: string;
+    readonly name: string;
+    readonly input: unknown;
+    readonly effect: Effect;
+    readonly idempotencyKey: string;
+    readonly approval: CallApproval;
+};
+/**
+ * Says whether an approved tool call may start now. `proceed` starts it; `deny` gives the model a
+ * denial, or `tool_outcome_unknown` when the call may have run. Anything else, a throw and the end
+ * of the time limit hold the call: the run stops with the same request, and its stored answer
+ * serves the next resume. `signal` fires at the time limit or when the run is aborted. Typed as a
+ * method, like the hooks, so that the shell takes an agent of any context.
+ */
+export type Authorize<Context = unknown> = {
+    check(request: AuthorizeRequest, ctx: {
+        readonly context: Context;
+        readonly signal: AbortSignal;
+    }): Extract<Decision, {
+        readonly kind: 'proceed' | 'deny';
+    }> | Promise<Extract<Decision, {
+        readonly kind: 'proceed' | 'deny';
+    }>>;
+}['check'];
 // ports/model.d.ts
 import type { ModelRequest, ModelStreamPart } from '../domain/model-call.ts';
 /**
@@ -1025,6 +1120,7 @@ export interface ModelPort {
     stream(request: ModelRequest): AsyncIterable<ModelStreamPart>;
 }
 // ports/run-store.d.ts
+import type { RunParties } from '../domain/decision.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { JournalEntry, RunEnd, Save } from '../domain/transition.ts';
 /** The right to execute a run and write its record; it has expired once `expiresAt ≤ now`. */
@@ -1036,6 +1132,8 @@ export type Lease = {
 /** What a run store holds for one run (ADR 0008, section 1). JSON-safe. */
 export type RunRecord = {
     readonly runId: string;
+    /** Set by `create` and never changed: beside the state, so that no rewrite of it loses them. */
+    readonly parties?: RunParties;
     readonly state: SerializedRunState;
     readonly status: 'running' | 'interrupted' | 'ended';
     readonly end?: RunEnd;
@@ -1086,13 +1184,15 @@ export interface RunStore {
 export interface SavePort {
     /** The journal the run starts with: empty for a new run, the record's for a resume. */
     readonly journal: readonly JournalEntry[];
+    /** The run's parties, given to `authorize` and to the tools with each approval. */
+    readonly parties?: RunParties;
     save(save: Save): Promise<{
         readonly kind: 'ok' | 'lost';
     }>;
 }
 // ports/tool.d.ts
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { Elicitation } from '../domain/decision.ts';
+import type { CallApproval, Elicitation } from '../domain/decision.ts';
 import type { JsonSchema, JsonValue } from '../domain/json.ts';
 import type { Effect } from '../domain/tool-call.ts';
 import type { Usage } from '../domain/usage.ts';
@@ -1108,6 +1208,8 @@ export type ToolContext<Context = unknown> = {
     readonly answer?: JsonValue;
     /** The `carry` of the `toolElicitation` the call returned, when it runs again on resume. */
     readonly carry?: JsonValue;
+    /** The approval that allowed this start, for example to exchange its reference for a token. */
+    readonly approval?: CallApproval;
     /**
      * Reports usage the tool spent, such as a subagent's model calls; given to `execute` only. The
      * reports of one call are summed and charged when it settles; a report after that is ignored.
@@ -1205,7 +1307,7 @@ import type { ToolChoice } from '../domain/model-call.ts';
 import type { SerializedRunState } from '../domain/run-state.ts';
 import type { Clock, IdGen } from '../ports/clock.ts';
 import type { ConversationStore } from '../ports/conversation-store.ts';
-import type { Middleware } from '../ports/middleware.ts';
+import type { Authorize, Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { SavePort } from '../ports/run-store.ts';
 import type { Tool } from '../ports/tool.ts';
@@ -1228,6 +1330,9 @@ export type OutputSchema<Output = unknown> = (StandardSchemaV1<unknown, Output> 
  * tool-only answer mode: no text event, and a reply without tool calls fails with
  * `tool_call_missing`. `streamText` cannot be `'live'` with `endOn`; without it, `'held'` emits a
  * reply's text as one `text.delta` once `afterModel` proceeds, and nothing otherwise.
+ * `authorize` is asked before each tool call start that an approval allows, and holds the call
+ * when it gives no decision within `authorizeTimeoutMs`, which it needs: no lease is renewed
+ * meanwhile, so the limit is shorter than the lease. Without it, an approval allows the start.
  */
 export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly name: string;
@@ -1236,6 +1341,8 @@ export type AgentConfig<Context = unknown, Output = unknown> = {
     readonly tools?: readonly Tool<unknown, Context>[];
     readonly maxParallelTools?: number;
     readonly middleware?: readonly Middleware<Context>[];
+    readonly authorize?: Authorize<Context>;
+    readonly authorizeTimeoutMs?: number;
     readonly budget: Budget;
     readonly clock?: Clock;
     readonly ids?: IdGen;
@@ -1310,7 +1417,7 @@ import type { RunState } from '../domain/run-state.ts';
 import type { LoopInput } from '../domain/transition.ts';
 import type { IdGen } from '../ports/clock.ts';
 import type { ConversationStore } from '../ports/conversation-store.ts';
-import type { Middleware } from '../ports/middleware.ts';
+import type { Authorize, Middleware } from '../ports/middleware.ts';
 import type { ModelPort } from '../ports/model.ts';
 import type { SavePort } from '../ports/run-store.ts';
 import type { Tool } from '../ports/tool.ts';
@@ -1321,6 +1428,10 @@ export type LoopSetup = {
     readonly tools: readonly Tool[];
     readonly maxParallelTools: number;
     readonly middleware: readonly Middleware[];
+    readonly authorize?: {
+        readonly ask: Authorize;
+        readonly timeoutMs: number;
+    };
     readonly context: unknown;
     readonly ids: IdGen;
     readonly checkOutput?: OutputCheck;

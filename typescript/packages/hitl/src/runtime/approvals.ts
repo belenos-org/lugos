@@ -12,6 +12,7 @@ import type {
   Clock,
   IdGen,
   RunEnd,
+  RunParties,
   RunStore,
   SavePort,
   SerializedRunState,
@@ -21,6 +22,7 @@ import {
   type AnswerInput,
   answersFor,
   decideAnswer,
+  holdsToken,
   type InterruptEvent,
   interruptsOf,
   newRecords,
@@ -112,8 +114,11 @@ export interface ApprovalDesk {
 
 /** A desk created with `runs`: run state lives in its run store, under leases. */
 export interface DurableDesk extends ApprovalDesk {
-  /** The save port of a new run, to pass as `durable` to `agent.run`; one port per run. */
-  durableRun(): SavePort
+  /**
+   * The save port of a new run, to pass as `durable` to `agent.run`; one port per run. The run
+   * record keeps `parties`, references and never tokens: a signed token is refused.
+   */
+  durableRun(options?: { readonly parties?: RunParties | undefined }): SavePort
   resumeOptions(runId: string, options?: { readonly agent?: string }): Promise<DurableReadiness>
 }
 
@@ -185,7 +190,11 @@ export function createApprovals({ store, clock, runs }: DeskOptions): ApprovalDe
         return { ready: false, reason: 'missing' }
       }
       if (run.claimed) return { ready: false, reason: 'claimed' }
-      const answers = answersFor(run.state.approvals, await recordsOf(runId, run.state))
+      const answers = answersFor(
+        run.state.approvals,
+        await recordsOf(runId, run.state),
+        clock.now(),
+      )
       if ('pending' in answers) return { ready: false, pending: answers.pending }
       const claim = await store.claimRun(runId, run.version)
       if (claim.kind !== 'ok') return { ready: false, reason: 'claimed' }
@@ -225,7 +234,12 @@ export function createApprovals({ store, clock, runs }: DeskOptions): ApprovalDe
 
   const durable: DurableDesk = {
     ...desk,
-    durableRun: () => savePort(runs, clock, { owner: runs.ids.next(), version: 0 }, []),
+    durableRun({ parties } = {}) {
+      if (holdsToken([parties?.agent, parties?.user])) {
+        throw new LugosConfigError('a party holds a signed token, not a reference')
+      }
+      return savePort(runs, clock, { owner: runs.ids.next(), version: 0 }, [], { parties })
+    },
 
     async resumeOptions(runId, options = {}) {
       const record = await runs.store.load(runId)
@@ -248,19 +262,19 @@ export function createApprovals({ store, clock, runs }: DeskOptions): ApprovalDe
         }))
         return { ready: false, reason: 'unrecorded', requests }
       }
-      const answers = answersFor(state.approvals, records)
+      const answers = answersFor(state.approvals, records, now)
       if ('pending' in answers) return { ready: false, pending: answers.pending }
       const owner = runs.ids.next()
       const lease = { owner, expiresAt: now + runs.leaseMs }
       const acquired = await runs.store.acquire(runId, record.version, lease, now)
       if (acquired.kind !== 'ok') return { ready: false, reason: 'claimed' }
-      const { version, journal } = acquired.record
+      const { version, journal, parties } = acquired.record
       return {
         ready: true,
         resume: acquired.record.state,
         approvals: answers.approvals,
         version,
-        durable: savePort(runs, clock, { owner, version }, journal, runId),
+        durable: savePort(runs, clock, { owner, version }, journal, { runId, parties }),
       }
     },
   }

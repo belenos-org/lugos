@@ -3,7 +3,7 @@
 
 import { MEDIA_TOKENS, outputAllowance } from './budget.ts'
 import { inputParts } from './content.ts'
-import type { ApprovalRequest, Approvals, Decision, Elicitation } from './decision.ts'
+import type { ApprovalRequest, Approvals, CallApproval, Decision, Elicitation } from './decision.ts'
 import type { SerializableError } from './errors.ts'
 import { LugosConfigError, toSerializableError } from './errors.ts'
 import type { AgentEvent, StopReason } from './events.ts'
@@ -15,6 +15,7 @@ import { messageLength, requestByteLength, requestBytes } from './model-call.ts'
 import type {
   CheckpointPoint,
   ConversationExchange,
+  Grant,
   Reply,
   RunState,
   SerializedRunState,
@@ -106,6 +107,9 @@ export type ToolOutcome = (
       readonly effect: Effect
       readonly idempotent: boolean
     }
+  /** `authorize` refused the approved call, or gave no decision. */
+  | { readonly type: 'refused'; readonly reason: string }
+  | { readonly type: 'held'; readonly reason: string }
 ) & { readonly usage?: Partial<Usage> }
 
 /** A journal entry of a `write` or `external` tool call, by idempotency key. */
@@ -132,12 +136,13 @@ export type Save =
   | { readonly point: 'end'; readonly state: SerializedRunState; readonly end: RunEnd }
 
 /**
- * A tool call the shell must validate and execute; `index` is its place in the batch. Unless it
- * is `approved`, the shell first asks the tool's `needsApproval` and `elicitation`. `answer` is
- * the content of an approved elicitation, passed to the tool as `ctx.answer`, with its `carry`.
+ * A tool call the shell must validate and execute; `index` is its place in the batch. With an
+ * `approval`, the shell asks `authorize` before the begin; without, the tool's `needsApproval` and
+ * `elicitation`. `answer` is the content of an approved elicitation, passed to the tool as
+ * `ctx.answer`, with its `carry`.
  */
 export type RunnableToolCall = {
-  readonly approved?: boolean
+  readonly approval?: Omit<CallApproval, 'parties'>
   readonly answer?: JsonValue
   readonly carry?: JsonValue
   readonly index: number
@@ -352,12 +357,11 @@ function unsaved(
 function resume(state: RunState, approvals: Approvals): Transition {
   const [first] = state.requests
   let next: RunState = { ...state, status: 'deciding', requests: [], cleared: [] }
-  const answers: { [callId: string]: Pick<RunnableToolCall, 'answer' | 'carry'> } = {}
-  const attempts: { [callId: string]: string } = Object.create(null)
   if (first !== undefined && first.call === undefined) {
-    return approvals[first.requestId]?.answer === 'approved'
-      ? callModel(next)
-      : finish(next, 'denied')
+    const answer = approvals[first.requestId]
+    if (answer?.answer !== 'approved') return finish(next, 'denied')
+    // The hook decides again when the authorization of its interrupt has lapsed.
+    return answer.lapsed ? nextStep(next) : callModel(next)
   }
   for (const request of state.requests) {
     const index = state.batch.findIndex((call) => call.callId === request.call?.callId)
@@ -373,9 +377,7 @@ function resume(state: RunState, approvals: Approvals): Transition {
       next = withResult(next, index, result)
       continue
     }
-    // An approved ask allows one attempt, as an approved retry does (ADR 0010, section 4).
-    if (request.outcomeUnknown || request.elicitation) attempts[call.callId] = request.requestId
-    const { carry, requestId } = request
+    const grant: Grant = { request, answer, begun: entryOf(next, index) !== undefined }
     // A question about an edited call holds the edited input, and its retry keeps it.
     const kept = answer.input === undefined && request.call?.input !== call.input
     const input = kept ? heldInput(request) : answer.input
@@ -383,13 +385,19 @@ function resume(state: RunState, approvals: Approvals): Transition {
     // The attempt that returned an answered form is over, so its begin hides no earlier effect.
     const over = request.elicitation && !request.outcomeUnknown && keyOf(next, index)
     const journal = next.journal.filter(
-      ({ key, attempt, outcome }) => key !== over || outcome || attempt === requestId,
+      ({ key, attempt, outcome }) => key !== over || outcome || attempt === request.requestId,
     )
-    const content = answer.content !== undefined && { answer: answer.content }
-    answers[call.callId] = { ...content, ...(carry !== undefined && { carry }) }
-    next = { ...next, cleared: [...next.cleared, index], edits, journal }
+    const granted = { ...next.granted, [index]: grant }
+    next = { ...next, cleared: [...next.cleared, index], edits, journal, granted }
   }
-  return gate(next, answers, attempts)
+  return gate(next)
+}
+
+/** What the shell gets of a grant: the approval that allows the start. */
+function approvalOf({ request, answer }: Grant): Pick<RunnableToolCall, 'approval'> {
+  const { approver, authorization } = answer
+  const given = { ...(approver && { approver }), ...(authorization && { authorization }) }
+  return { approval: { requestId: request.requestId, ...given } }
 }
 
 /** The input a request holds. The model's never replaces one that cannot be read back. */
@@ -756,7 +764,15 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
     }
   })
   const calls = batch.map((call) => emit({ type: 'tool.call', call }))
-  const next: RunState = { ...state, status: 'deciding', batch, results, emitted: 0, cleared }
+  const next: RunState = {
+    ...state,
+    status: 'deciding',
+    batch,
+    results,
+    emitted: 0,
+    cleared,
+    granted: {},
+  }
   if (!state.hooks.includes('beforeTool')) {
     const ran = gate(next)
     return { state: ran.state, commands: [...calls, ...ran.commands] }
@@ -772,15 +788,9 @@ function startTools(state: RunState, batch: readonly ToolCall[]): Transition {
 
 /**
  * Once no `beforeTool` decision is outstanding, sends the cleared tool calls to the shell, but
- * settles those whose outcome the journal holds. On a resume, `answers` holds the elicitation
- * answers and carries and `attempts` the approved asks and unknown outcomes, and every cleared
- * call is approved.
+ * settles those whose outcome the journal holds. On a resume, every cleared call has its grant.
  */
-function gate(
-  state: RunState,
-  answers?: { readonly [callId: string]: Pick<RunnableToolCall, 'answer' | 'carry'> },
-  attempts?: { readonly [callId: string]: string },
-): Transition {
+function gate(state: RunState): Transition {
   const undecided = state.results.some((_, at) => open(state, at) && !state.cleared.includes(at))
   if (state.status !== 'deciding' || undecided) return { state, commands: [] }
   const calls: RunnableToolCall[] = []
@@ -792,12 +802,18 @@ function gate(
       journaled.push([index, entry.outcome])
       continue
     }
-    const { callId } = call
-    const attempt = attempts?.[callId]
-    // A begun call may have run: only an approval not yet attempted runs it again.
-    const unknown = entry !== undefined && (attempt === undefined || entry.attempt === attempt)
-    const asked = { ...(answers && { approved: true }), ...answers?.[callId] }
-    const retry = unknown ? { unknown } : attempt && { attempt }
+    const grant = state.granted[index]
+    const { request, answer } = grant ?? {}
+    // An approved ask allows one attempt, as an approved retry does (ADR 0010, section 4).
+    const attempt = (request?.outcomeUnknown || request?.elicitation) && request.requestId
+    // A begun call may have run: only an approval not yet attempted runs it again, if it is valid.
+    const began = entry !== undefined && (attempt === undefined || entry.attempt === attempt)
+    const asked = {
+      ...(grant && approvalOf(grant)),
+      ...(answer?.content !== undefined && { answer: answer.content }),
+      ...(request?.carry !== undefined && { carry: request.carry }),
+    }
+    const retry = began || answer?.lapsed ? { unknown: true } : attempt && { attempt }
     calls.push({ ...runnable(state, index, call), ...asked, ...retry })
   }
   // The cleared indexes stay until the next batch or resume replaces them: `interrupt` reads them
@@ -855,24 +871,49 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
   const entry = entryOf(state, index)
   // A question about the call shows the input it runs with.
   const shown = editedInput === undefined ? call : { ...call, input: JSON.stringify(editedInput) }
-  if (outcome.type === 'approval') {
-    const { requestId, effect, elicitation, carry } = outcome
-    const reason = `${name} needs ${elicitation ? 'an answer' : 'approval'}`
+  const grant = state.granted[index]
+  const ask = (
+    { requestId, effect }: Extract<ToolOutcome, { readonly requestId: string }>,
+    reason: string,
+    { elicitation, carry }: Pick<ApprovalRequest, 'elicitation' | 'carry'>,
+  ) => {
     const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
     // A begin loaded from the journal may have run, whatever this attempt asks.
-    const unknown = entry && { outcomeUnknown: { key } }
+    const unknown = (entry || grant?.request.outcomeUnknown) && { outcomeUnknown: { key } }
     const request = { requestId, reason, call: shown, effect, ...asked, ...unknown }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
+  if (outcome.type === 'approval') {
+    return ask(outcome, `${name} needs ${outcome.elicitation ? 'an answer' : 'approval'}`, outcome)
+  }
   if (outcome.type === 'unknown') {
+    if (grant?.answer.lapsed) {
+      return ask(outcome, `the authorization of ${name} has lapsed`, grant.request)
+    }
+    if (!outcome.idempotent) return ask(outcome, `${name} may have run: its outcome is unknown`, {})
     // An idempotent tool runs again with the same key, as part of the attempt that began; any
-    // other call waits for a human.
+    // other call waits for a human. A start that an approval allows is checked again.
     const attempt = entry?.attempt && { attempt: entry.attempt }
-    if (outcome.idempotent) return begin(state, { ...runnable(state, index, call), ...attempt })
-    const { requestId, effect } = outcome
-    const reason = `${name} may have run: its outcome is unknown`
-    const request = { requestId, reason, call: shown, effect, outcomeUnknown: { key } }
-    return flushResults({ ...state, requests: [...state.requests, request] })
+    const again = { ...runnable(state, index, call), ...attempt, ...(grant && approvalOf(grant)) }
+    if (grant === undefined) return begin(state, again)
+    return { state, commands: [{ type: 'run-tools', step: state.step, calls: [again] }] }
+  }
+  // `denied` would hide an effect: a call that may have run says so instead.
+  const mayHaveRun = entry ?? grant?.request.outcomeUnknown
+  if (outcome.type === 'refused' || outcome.type === 'held') {
+    const began = mayHaveRun !== undefined || grant?.begun === true
+    const { reason } = outcome
+    const refused = began ? errorResult(call, 'tool_outcome_unknown', reason) : denied(call, reason)
+    const held = outcome.type === 'held' && grant?.request
+    // The stored answer of a held request serves the next resume.
+    const then = held
+      ? { ...state, requests: [...state.requests, { ...held, held: (held.held ?? 0) + 1 }] }
+      : withResult(state, index, refused)
+    const next = flushResults(then)
+    const decision: Decision = { kind: held ? 'interrupt' : 'deny', reason }
+    const about = grant && { requestId: grant.request.requestId }
+    const noted = emit({ type: 'decision', hook: 'authorize', decision, ...about })
+    return { state: next.state, commands: [noted, ...next.commands] }
   }
   const output = (value: JsonValue) =>
     editedInput === undefined ? value : { editedInput, output: value }
@@ -892,7 +933,11 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
           ? errorResult(call, outcome.code, outcome.message)
           : outcome.type === 'threw'
             ? errorResult(call, 'tool_failed', `${outcome.error.name}: ${outcome.error.message}`)
-            : errorResult(call, 'input_invalid', `Invalid input: ${outcome.issues.join('; ')}`)
+            : errorResult(
+                call,
+                mayHaveRun ? 'tool_outcome_unknown' : 'input_invalid',
+                `Invalid input: ${outcome.issues.join('; ')}`,
+              )
   // Only a value the end tool returned can end the run; `afterTool` still decides last.
   const end = outcome.type === 'returned' && call.name === state.endOn && { value: outcome.value }
   if (!state.hooks.includes('afterTool')) {
@@ -950,19 +995,22 @@ function open(state: RunState, index: number): boolean {
 
 /**
  * Saves the interrupt state, then emits one `interrupt` per approval request with it. The requests
- * `beforeTool` raised come first, in call order; those raised while the tools ran follow in call
- * order, with the ids drawn for them in draw order, whatever the settle order (ADR 0020 §2).
+ * `beforeTool` raised and those `authorize` held come first, in call order, with their own ids;
+ * those raised while the tools ran follow in call order, with the ids drawn for them in draw
+ * order, whatever the settle order (ADR 0020 §2).
  */
 function interrupt(state: RunState): Transition {
   const at = ({ call }: ApprovalRequest) =>
     state.batch.findIndex((each) => each.callId === call?.callId)
-  const ran = (request: ApprovalRequest) => state.cleared.includes(at(request))
+  const ran = (request: ApprovalRequest) =>
+    state.cleared.includes(at(request)) &&
+    state.granted[at(request)]?.request.requestId !== request.requestId
   // Settled calls reach the core in the order their ids were drawn: the shell draws an id just
   // before it settles the call, and feeds the settled calls in the order they settled.
   const drawn = state.requests.filter(ran)
   const sorted = drawn.toSorted((a, b) => at(a) - at(b))
   const requests = [
-    ...state.requests.filter((request) => !ran(request)),
+    ...state.requests.filter((request) => !ran(request)).toSorted((a, b) => at(a) - at(b)),
     ...sorted.map((request, n) => {
       const requestId = drawn[n]?.requestId
       if (requestId === undefined) throw new Error('lugos defect: a request without a drawn id')

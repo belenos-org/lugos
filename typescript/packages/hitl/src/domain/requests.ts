@@ -9,7 +9,9 @@ import type {
   ApprovalRequest,
   Approvals,
   ApprovalUpdate,
+  AuthorizationRef,
   JsonValue,
+  PartyRef,
   SerializedRunState,
 } from '@lugos/core'
 import { LugosConfigError } from '@lugos/core'
@@ -29,7 +31,10 @@ export type RecordOptions = {
   readonly asker?: string
 }
 
-/** A human's answer, with the actor recorded as `answeredBy`. */
+/**
+ * A human's answer, with the actor recorded as `answeredBy`; `approver` and `authorization` are
+ * stored as given, so they hold references, never tokens. Only the desk sets `lapsed`.
+ */
 export type AnswerInput = ApprovalAnswer & { readonly actor: string }
 
 /** The `interrupt` events among one event or a run's events; they must share one run. */
@@ -94,7 +99,8 @@ export function readAt(record: ApprovalRecord, now: number): ApprovalRecord {
 /**
  * What an answer does to a record read at `now`: write an update, or return an outcome. An
  * elicitation answered by anyone but its assignees is `forbidden`; an answer that does not fit
- * its request (see `fits`) is `invalid`.
+ * its request (see `fits`), whose authorization is already past or that holds a signed token is
+ * `invalid`. A repeated answer keeps the references of the first one.
  */
 export function decideAnswer(
   record: ApprovalRecord,
@@ -105,7 +111,10 @@ export function decideAnswer(
   | { readonly kind: 'ok' | 'conflict' | 'expired'; readonly record: ApprovalRecord }
   | { readonly kind: 'invalid' | 'forbidden' } {
   if (record.elicitation && !record.assignees.includes(input.actor)) return { kind: 'forbidden' }
-  if (!fits(record, input)) return { kind: 'invalid' }
+  const grant = input.answer === 'approved' ? input.authorization : undefined
+  if (!fits(record, input) || lapsed(grant, now) || holdsToken([input.approver, grant])) {
+    return { kind: 'invalid' }
+  }
   const update = updateFor(input, now)
   if (record.status === 'pending') return { kind: 'write', update }
   if (record.status === 'expired') return { kind: 'expired', record }
@@ -116,6 +125,27 @@ export function decideAnswer(
     sameJson(record.editedInput, update.editedInput) &&
     sameJson(record.content, update.content)
   return { kind: same ? 'ok' : 'conflict', record }
+}
+
+/** Whether an authorization is past its `validUntil` at `now`. */
+function lapsed(authorization: AuthorizationRef | undefined, now: number): boolean {
+  return authorization?.validUntil !== undefined && now >= authorization.validUntil
+}
+
+/**
+ * Whether a reference holds a signed token (a compact JWS or JWE): three parts or more, the first
+ * one a JSON object in base64url. An opaque token has no shape, so this helps and proves nothing.
+ */
+export function holdsToken(refs: readonly (PartyRef | AuthorizationRef | undefined)[]): boolean {
+  const texts = refs.flatMap((ref) => Object.values(ref ?? {})).join(' ')
+  return [...texts.matchAll(/(?=\b(e[\w-]+)\.[\w-]*\.)/g)].some(([, header = '']) => {
+    try {
+      const json: unknown = JSON.parse(atob(header.replaceAll('-', '+').replaceAll('_', '/')))
+      return typeof json === 'object'
+    } catch {
+      return false
+    }
+  })
 }
 
 /**
@@ -135,7 +165,8 @@ function fits({ elicitation, outcomeUnknown }: ApprovalRecord, input: AnswerInpu
 
 /** A declined or cancelled elicitation keeps MCP's `action`, with reason `declined` or `cancelled`. */
 function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
-  const answered = { answeredBy: input.actor, answeredAt: now }
+  const { actor, approver } = input
+  const answered = { answeredBy: actor, answeredAt: now, ...(approver && { approver }) }
   if (input.answer === 'denied') {
     const { action, reason } = input
     return {
@@ -146,12 +177,12 @@ function updateFor(input: AnswerInput, now: number): ApprovalUpdate {
         : reason !== undefined && { reason }),
     }
   }
-  if (input.content !== undefined) {
-    return { status: 'approved', ...answered, content: input.content, action: 'accept' }
-  }
-  return input.input === undefined
-    ? { status: 'approved', ...answered }
-    : { status: 'edited', ...answered, editedInput: input.input }
+  const { authorization, content, input: editedInput } = input
+  const approved = { ...answered, ...(authorization && { authorization }) }
+  if (content !== undefined) return { status: 'approved', ...approved, content, action: 'accept' }
+  return editedInput === undefined
+    ? { status: 'approved', ...approved }
+    : { status: 'edited', ...approved, editedInput }
 }
 
 /**
@@ -176,31 +207,42 @@ export function recordsFor(
 
 /**
  * The answers a run resumes with, or the records still pending, from `recordsFor`'s records. A
- * request without a record, or with an expired one, resumes as denied.
+ * request without a record, or with an expired one, resumes as denied; an approval whose
+ * authorization is past at `now` says so, and the run asks again.
  */
 export function answersFor(
   requests: readonly ApprovalRequest[],
   records: readonly (ApprovalRecord | undefined)[],
+  now: number,
 ): { readonly pending: readonly ApprovalRecord[] } | { readonly approvals: Approvals } {
   const pending = records.filter((record): record is ApprovalRecord => record?.status === 'pending')
   if (pending.length > 0) return { pending }
   return {
     approvals: Object.fromEntries(
-      requests.map(({ requestId }, index) => [requestId, answerOf(records[index])]),
+      requests.map(({ requestId }, index) => [requestId, answerOf(records[index], now)]),
     ),
   }
 }
 
-function answerOf(record: ApprovalRecord | undefined): ApprovalAnswer {
+function answerOf(record: ApprovalRecord | undefined, now: number): ApprovalAnswer {
+  const { approver, authorization } = record ?? {}
+  const by = approver && { approver }
+  const granted = {
+    ...by,
+    ...(authorization && { authorization }),
+    ...(lapsed(authorization, now) && { lapsed: true as const }),
+  }
   switch (record?.status) {
     case 'approved':
       return {
         answer: 'approved',
+        ...granted,
         ...(record.content !== undefined && { content: record.content }),
       }
     case 'edited':
       return {
         answer: 'approved',
+        ...granted,
         ...(record.editedInput !== undefined && { input: record.editedInput }),
       }
     case 'expired':
@@ -208,6 +250,7 @@ function answerOf(record: ApprovalRecord | undefined): ApprovalAnswer {
     default:
       return {
         answer: 'denied',
+        ...by,
         ...(record?.reason !== undefined && { reason: record.reason }),
         ...((record?.action === 'decline' || record?.action === 'cancel') && {
           action: record.action,

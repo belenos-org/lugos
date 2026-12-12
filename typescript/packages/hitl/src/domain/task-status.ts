@@ -35,14 +35,20 @@ export type A2aTaskState =
 /**
  * The status of a run as its record reads at `now`: `running` while its lease is live, `stranded`
  * once the lease is absent or `expiresAt ≤ now`, `interrupted`, `finished` with the stop reason and
- * output of its `RunEnd`, or `failed` with its error.
+ * output of its `RunEnd`, or `failed` with its error. An interrupted run whose every request is
+ * `held`, already answered, is `stranded`: it needs a resume and no human.
  */
 export function runStatus(record: RunRecord, now: number): RunStatus {
   if (record.status === 'running') {
     const live = record.lease !== undefined && now < record.lease.expiresAt
     return { kind: live ? 'running' : 'stranded' }
   }
-  if (record.status === 'interrupted') return { kind: 'interrupted' }
+  if (record.status === 'interrupted') {
+    // A held request has its answer: a run with no other one waits for a resume, not for a human.
+    const requests = record.state.approvals
+    const held = requests.length > 0 && requests.every((request) => request.held !== undefined)
+    return { kind: held ? 'stranded' : 'interrupted' }
+  }
   const end = record.end
   // An `ended` record always holds its `RunEnd`; a store that lost it reads as failed.
   if (end === undefined) return { kind: 'failed', error: ENDLESS }

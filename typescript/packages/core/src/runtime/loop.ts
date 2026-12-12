@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 import { partsProblem } from '../domain/content.ts'
-import type { Decision } from '../domain/decision.ts'
+import type { CallApproval, Decision } from '../domain/decision.ts'
 import type { SerializableError } from '../domain/errors.ts'
 import { LugosError, toSerializableError } from '../domain/errors.ts'
 import type { AgentEvent } from '../domain/events.ts'
@@ -24,7 +24,7 @@ import type { Usage } from '../domain/usage.ts'
 import { usageDetails } from '../domain/usage.ts'
 import type { IdGen } from '../ports/clock.ts'
 import type { ConversationStore } from '../ports/conversation-store.ts'
-import type { Middleware, StepContext } from '../ports/middleware.ts'
+import type { Authorize, AuthorizeRequest, Middleware, StepContext } from '../ports/middleware.ts'
 import type { ModelPort } from '../ports/model.ts'
 import type { SavePort } from '../ports/run-store.ts'
 import type { Tool } from '../ports/tool.ts'
@@ -37,6 +37,7 @@ export type LoopSetup = {
   readonly tools: readonly Tool[]
   readonly maxParallelTools: number
   readonly middleware: readonly Middleware[]
+  readonly authorize?: { readonly ask: Authorize; readonly timeoutMs: number }
   readonly context: unknown
   readonly ids: IdGen
   readonly checkOutput?: OutputCheck
@@ -287,6 +288,35 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     }
   }
 
+  /**
+   * Asks `authorize` whether an approved tool call may start: the reason it may not, or nothing.
+   * A throw, the end of the time limit and an answer that is no decision hold the call.
+   */
+  async function notAllowed(
+    request: AuthorizeRequest,
+  ): Promise<Extract<ToolOutcome, { readonly type: 'refused' | 'held' }> | undefined> {
+    if (setup.authorize === undefined) return undefined
+    const { ask, timeoutMs } = setup.authorize
+    const { context } = setup
+    const limit = new AbortController()
+    const signal = AbortSignal.any([setup.signal, limit.signal])
+    const timer = setTimeout(() => limit.abort(), timeoutMs)
+    const abort = abortion(signal)
+    try {
+      const answer = (async () => ask(request, { context, signal }))()
+      const decision: Decision | null = await Promise.race([abort.fired, answer])
+      if (decision?.kind === 'proceed') return undefined
+      if (decision?.kind === 'deny') return { type: 'refused', reason: decision.reason }
+      const none = signal.aborted ? `no answer within ${timeoutMs} ms` : 'no decision'
+      return { type: 'held', reason: `authorize gave ${none}` }
+    } catch (error) {
+      return { type: 'held', reason: toSerializableError(error).message }
+    } finally {
+      clearTimeout(timer)
+      abort.stop()
+    }
+  }
+
   async function runTool(call: RunnableToolCall, step: number): Promise<LoopInput> {
     const { index, begun } = call
     let usage: Partial<Usage> | undefined
@@ -322,13 +352,19 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
       }
       const { context, signal } = setup
       const { callId, key: idempotencyKey, answer, carry } = call
+      const parties = setup.durable?.parties
+      const approval: CallApproval | undefined = call.approval && {
+        ...call.approval,
+        ...(parties && { parties }),
+      }
       const asked = {
+        ...(approval && { approval }),
         ...(answer !== undefined && { answer }),
         ...(carry !== undefined && { carry }),
       }
       const ctx = { context, signal, step, callId, idempotencyKey, ...asked }
       const asks =
-        call.approved !== true &&
+        approval === undefined &&
         begun === undefined &&
         (tool.elicitation !== undefined ||
           (typeof tool.needsApproval === 'function'
@@ -336,8 +372,15 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
             : tool.needsApproval === true))
       if (asks) {
         const elicitation = tool.elicitation?.(input)
-        const approval = { requestId: setup.ids.next(), effect: tool.effect }
-        return settled({ type: 'approval', ...approval, ...(elicitation && { elicitation }) })
+        const asking = { requestId: setup.ids.next(), effect: tool.effect }
+        return settled({ type: 'approval', ...asking, ...(elicitation && { elicitation }) })
+      }
+      if (approval && begun === undefined) {
+        const { name, effect } = tool
+        const { runId } = state
+        const start = { runId, callId, name, input, effect, idempotencyKey, approval }
+        const refused = await notAllowed(start)
+        if (refused) return settled(refused)
       }
       // A durable run saves the begin of a `write` or `external` call before it executes.
       if (setup.durable && tool.effect !== 'read' && begun === undefined) {

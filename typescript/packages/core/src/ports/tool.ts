@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 import type { StandardSchemaV1 } from '@standard-schema/spec'
-import type { Elicitation } from '../domain/decision.ts'
+import type { CallApproval, Elicitation } from '../domain/decision.ts'
 import type { JsonSchema, JsonValue } from '../domain/json.ts'
 import type { Effect } from '../domain/tool-call.ts'
 import type { Usage } from '../domain/usage.ts'
@@ -18,6 +18,8 @@ export type ToolContext<Context = unknown> = {
   readonly answer?: JsonValue
   /** The `carry` of the `toolElicitation` the call returned, when it runs again on resume. */
   readonly carry?: JsonValue
+  /** The approval that allowed this start, for example to exchange its reference for a token. */
+  readonly approval?: CallApproval
   /**
    * Reports usage the tool spent, such as a subagent's model calls; given to `execute` only. The
    * reports of one call are summed and charged when it settles; a report after that is ignored.

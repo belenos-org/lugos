@@ -3,8 +3,40 @@
 import type { JsonSchema, JsonValue } from './json.ts'
 import type { Effect, ToolCall } from './tool-call.ts'
 
-/** A point where middleware is consulted. */
-export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool'
+/** A point where the caller decides: a middleware hook, or the agent's `authorize`. */
+export type HookName = 'beforeModel' | 'afterModel' | 'beforeTool' | 'afterTool' | 'authorize'
+
+/**
+ * A party, as a reference that only its issuer resolves: a SPIFFE ID, an OAuth `sub`, an employee
+ * number. Never a token: it is stored, logged and audited in clear.
+ */
+export type PartyRef = {
+  readonly kind: 'user' | 'agent' | 'service'
+  readonly issuer?: string
+  readonly subject: string
+}
+
+/** The agent that acts, and the user it acts for; given when a run starts. */
+export type RunParties = { readonly agent: PartyRef; readonly user?: PartyRef }
+
+/**
+ * The reference of the grant, decision or transaction behind an approval; never the grant itself.
+ * `validUntil` is in milliseconds; whoever answers checks it on its own clock (see `lapsed`).
+ */
+export type AuthorizationRef = {
+  readonly type: string
+  readonly reference: string
+  readonly validUntil?: number
+}
+
+/** The approval that allows a tool call to start, as `authorize` and the tool see it. */
+export type CallApproval = {
+  readonly requestId: string
+  readonly approver?: PartyRef
+  readonly authorization?: AuthorizationRef
+  /** The run's parties, when its save port has them. */
+  readonly parties?: RunParties
+}
 
 /** What a tool asks the user, with MCP's field names; lugos does not read `requestedSchema`. */
 export type Elicitation = { readonly message: string; readonly requestedSchema: JsonSchema }
@@ -23,17 +55,30 @@ export type ApprovalRequest = {
   readonly carry?: JsonValue
   /** Set when the call may have run: approving it runs it again with the same idempotency key. */
   readonly outcomeUnknown?: { readonly key: string }
+  /**
+   * How many times the approved call was held because `authorize` gave no decision: the request is
+   * already answered, and waits for the next resume, not for a human.
+   */
+  readonly held?: number
 }
 
 /**
  * A human's answer to an approval request: approved, possibly with an edited `input` for the
  * tool call, or denied, possibly with a `reason` sent back to the model. An elicitation is
  * approved with its `content` and no `input`, or denied with MCP's `action`; other requests
- * take neither.
+ * take neither. `approver` says who answered. `lapsed` says that `authorization` is no longer
+ * valid: nothing starts, and a new request asks again.
  */
-export type ApprovalAnswer =
-  | { readonly answer: 'approved'; readonly input?: JsonValue; readonly content?: JsonValue }
+export type ApprovalAnswer = { readonly approver?: PartyRef } & (
+  | {
+      readonly answer: 'approved'
+      readonly input?: JsonValue
+      readonly content?: JsonValue
+      readonly authorization?: AuthorizationRef
+      readonly lapsed?: true
+    }
   | { readonly answer: 'denied'; readonly reason?: string; readonly action?: 'decline' | 'cancel' }
+)
 
 /** The answers to approval requests, by `requestId`, given when a run resumes. */
 export type Approvals = { readonly [requestId: string]: ApprovalAnswer }

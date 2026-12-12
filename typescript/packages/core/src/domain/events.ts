@@ -23,7 +23,13 @@ export type AgentEvent =
   | { readonly type: 'object.delta'; readonly messageId: string; readonly partial: unknown }
   | { readonly type: 'tool.call'; readonly call: ToolCall }
   | { readonly type: 'tool.result'; readonly result: ToolResult }
-  | { readonly type: 'decision'; readonly hook: HookName; readonly decision: Decision }
+  | {
+      readonly type: 'decision'
+      readonly hook: HookName
+      readonly decision: Decision
+      /** The approved request an `authorize` decision is about; it stays approved. */
+      readonly requestId?: string
+    }
   | {
       readonly type: 'interrupt'
       readonly request: ApprovalRequest

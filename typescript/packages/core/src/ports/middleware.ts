@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-import type { Decision } from '../domain/decision.ts'
+import type { CallApproval, Decision } from '../domain/decision.ts'
 import type { AssistantMessage, Message } from '../domain/messages.ts'
 import type { PreparedRequest } from '../domain/model-call.ts'
-import type { ToolCall, ToolResult } from '../domain/tool-call.ts'
+import type { Effect, ToolCall, ToolResult } from '../domain/tool-call.ts'
 import type { Usage } from '../domain/usage.ts'
 
 /**
@@ -43,3 +43,30 @@ export interface Middleware<Context = unknown> {
     request: PreparedRequest,
   ): PreparedRequest | Promise<PreparedRequest>
 }
+
+/** The start of a tool call that an approval allows, with the input it would run with. */
+export type AuthorizeRequest = {
+  readonly runId: string
+  readonly callId: string
+  readonly name: string
+  readonly input: unknown
+  readonly effect: Effect
+  readonly idempotencyKey: string
+  readonly approval: CallApproval
+}
+
+/**
+ * Says whether an approved tool call may start now. `proceed` starts it; `deny` gives the model a
+ * denial, or `tool_outcome_unknown` when the call may have run. Anything else, a throw and the end
+ * of the time limit hold the call: the run stops with the same request, and its stored answer
+ * serves the next resume. `signal` fires at the time limit or when the run is aborted. Typed as a
+ * method, like the hooks, so that the shell takes an agent of any context.
+ */
+export type Authorize<Context = unknown> = {
+  check(
+    request: AuthorizeRequest,
+    ctx: { readonly context: Context; readonly signal: AbortSignal },
+  ):
+    | Extract<Decision, { readonly kind: 'proceed' | 'deny' }>
+    | Promise<Extract<Decision, { readonly kind: 'proceed' | 'deny' }>>
+}['check']

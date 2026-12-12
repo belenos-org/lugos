@@ -27,7 +27,7 @@ const APPROVED = { date: '12 Dec', decision: 'Maintainer: M24 approved' }
 const SIZES = 'Maintainer: M24 sizes of testing and core'
 const SIZE_FILES = new Set(['scripts/test/m20-evidence.test.ts', 'scripts/test/size.test.ts'])
 const TASK = /^M24 T\d+[a-z]?\b/
-/** The covered files T1 may change or add: each later task adds its own here. */
+/** The covered files each task may change or add: each later task adds its own here. */
 const PACKAGE = /^(?:packages\/stores\/|api\/stores\.d\.ts$)/
 const FILES = new Set([
   // The contract of `RecordStorage`, beside the other store contracts.
@@ -47,6 +47,38 @@ const FILES = new Set([
   ),
   'scripts/test/pack/smoke.test.ts',
   ...SIZE_FILES,
+  // T4: the parties, the approver, `authorize` and `ctx.approval` (FR-STO16, FR-STO17).
+  ...['core', 'elysia', 'governance', 'hitl'].map((name) => `api/${name}.d.ts`),
+  ...['decision', 'events', 'run-state', 'transition'].map(
+    (name) => `packages/core/src/domain/${name}.ts`,
+  ),
+  ...['approval-store', 'middleware', 'run-store', 'tool'].map(
+    (name) => `packages/core/src/ports/${name}.ts`,
+  ),
+  'packages/core/src/index.ts',
+  'packages/core/src/runtime/agent.ts',
+  'packages/core/src/runtime/loop.ts',
+  'packages/core/test/unit/authorize.test.ts',
+  'packages/core/test/usage/check-a-right-before-an-approved-call-starts.test.ts',
+  'packages/hitl/src/domain/requests.ts',
+  'packages/hitl/src/domain/task-status.ts',
+  'packages/hitl/src/runtime/approvals.ts',
+  'packages/hitl/src/runtime/save-port.ts',
+  ...['authorize', 'parties', 'right-histories'].map(
+    (name) => `packages/hitl/test/acceptance/${name}.test.ts`,
+  ),
+  'packages/hitl/test/support/right-histories.ts',
+  'packages/hitl/test/support/rights.ts',
+  'packages/hitl/test/usage/keep-who-asked-and-who-approved.test.ts',
+  'packages/governance/src/domain/audit.ts',
+  'packages/governance/src/runtime/audited-agent.ts',
+  'packages/governance/src/runtime/audited-desk.ts',
+  'packages/governance/test/acceptance/parties.test.ts',
+  'packages/ag-ui/src/domain/mapping.ts',
+  'packages/elysia/src/runtime/router.ts',
+  'packages/elysia/test/acceptance/approver.test.ts',
+  'packages/testing/src/store-contracts.ts',
+  'packages/testing/test/contracts/party-fields.test.ts',
 ])
 
 const hasRow = (rows: string, date: string, decision: string) =>
@@ -213,12 +245,12 @@ describe('M24 evidence', () => {
     const entry = { task: 'M24 T1 (lugos-2gq.3)', ...APPROVED }
     const planned: PinWindow = {
       'packages/stores/src/index.ts': [entry, { ...entry, decision: '(agent) M24 proposed' }],
-      'packages/core/src/index.ts': [entry, { ...entry, task: 'lugos-126' }],
+      'packages/memory/src/index.ts': [entry, { ...entry, task: 'lugos-126' }],
       'scripts/test/size.test.ts': [entry, { ...entry, decision: SIZES }],
     }
     expect(windowProblems(planned, decisions, false)).toEqual([
       'packages/stores/src/index.ts: M24 T1 (lugos-2gq.3) cites "(agent) M24 proposed", not "Maintainer: M24 approved"',
-      'packages/core/src/index.ts: outside the files of M24',
+      'packages/memory/src/index.ts: outside the files of M24',
       'scripts/test/size.test.ts: M24 T1 (lugos-2gq.3) cites "Maintainer: M24 approved", not "Maintainer: M24 sizes of testing and core"',
     ])
     expect(windowProblems({ 'api/stores.d.ts': [entry] }, decisions, true)).toEqual([

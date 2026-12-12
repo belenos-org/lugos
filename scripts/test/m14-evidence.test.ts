@@ -59,9 +59,9 @@ const M20_AG_UI =
 /** The reason of the package-count changes of M24 T1, `@lugos/stores`. */
 const M24 =
   'one more package, `@lugos/stores` (M24 T1; decisions, 12 Dec, "Maintainer: M24 approved")'
-/** The reason of the raised testing target. */
+/** The reason of the raised testing and core targets. */
 const M24_SIZES =
-  'the testing target 3,200 (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core")'
+  'the testing target 3,200, and the core target 2,650 from T4 on (decisions, 12 Dec, "Maintainer: M24 sizes of testing and core")'
 
 /** Files whose change only adds lines: the lines at `badfabc` must still be there, in order. */
 const ADDED_ONLY: Record<string, string> = {
@@ -113,6 +113,10 @@ const RETRIED_CALLS =
 const HOOK_AT_RECOVERY =
   'lugos-hlq: a beforeTool hook asked again at recovery changes no saved outcome, and what it refuses of a begun call may have run (ADR 0008 §5, amendment of 12 December 2026); decisions, 12 Dec, "Maintainer: lugos-hlq, beforeTool after a crash"'
 
+/** The reason of the changes of M24 T4 to the core and its snapshot (ADR 0030 §5 and §13). */
+const M24_T4 =
+  'M24 T4 (lugos-2gq.8): the parties of a run, the approver and the authorization of an approval, `authorize` and `ctx.approval` (ADR 0030 §5 and §13, FR-STO16 and FR-STO17); decisions, 12 Dec, "Maintainer: M24 approved"'
+
 /**
  * FR-GOV1's amendment table (M16 T1; ADR 0020 §1; decisions, 7 Dec, "M16 evidence amendments"):
  * each core source file that may differ from `badfabc`, with its SHA-256 after the change and the
@@ -121,8 +125,8 @@ const HOOK_AT_RECOVERY =
  */
 const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
   'api/core.d.ts': {
-    sha256: '48e6cfece43beb95b0f5483c0db68fcb0a594151d7bf438c5b25a9c227a6c6c7',
-    decision: M20_T2,
+    sha256: '379091d875205c59f0ac312e7e927ad234f409d81698f6a4dcd5025083fc1ad7',
+    decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/budget.ts': {
     sha256: '394af41fc21136cf2ae8a674009c94416fa95664a7da05d22d0cc6f0043f918b',
@@ -141,34 +145,58 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: M20_T2,
   },
   'packages/core/src/domain/run-state.ts': {
-    sha256: '851592dd0fe66199034f6a2850128fbf20a779f985456eee5185be434be1764f',
-    decision: M20_T2,
+    sha256: '5c7ea668cd3d0f624c47652310783338e231f6f1c77f7d0a70c292550877c8f8',
+    decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/tool-call.ts': {
     sha256: 'af9940cb3522f7b22122a566068b7c2f16462c495682c771fd26338f5152f5e2',
     decision: M20_T2,
   },
   'packages/core/src/index.ts': {
-    sha256: 'cca7aaa1e33922d4d99bff71a7cbe21c56c30e54f3f88dc85c1078f4be291211',
-    decision: M20_T2,
+    sha256: '2b97a6677198d3ee133cdecd22cd1385280380d82d31457e2973a1978d061c1e',
+    decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/runtime/agent.ts': {
-    sha256: '69ab3e2928dce1be0a9d594c3a8174dea740418eab83ae0117842ed7a51f59c6',
-    decision: M20_T2,
+    sha256: 'c2e60e5c0b56c3d0122e2df0daf22e2cf7757e7e64bf8858aa4f33248a774059',
+    decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '121b59a5fa7c74964502cd7cf47dab0971c65f58e305d3baed7d521c9d44d140',
-    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}`,
+    sha256: '27bc9e83fa7cb29cbf7e5442c8bcab9933906796617b89a07e213178ff7d7fc8',
+    decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
   },
   'packages/core/src/runtime/loop.ts': {
-    sha256: 'fa4caff490e0f5e933898feb24db2ce722411662ab3fccb43f1cd43121564f8e',
-    decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}`,
+    sha256: 'c563a1ec9016fda2757ab08937019a4f77c0d7752825ed5f3e2300b901bfd328',
+    decision: `M16 J-1 correction, FR-FU3 (ADR 0020 §2): the pump hands settled tool calls to the core in the order they settled; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${M24_T4}`,
+  },
+  'packages/core/src/domain/decision.ts': {
+    sha256: '095a5b3a85a9463ffeb16e3bfeb64af9bd9b3a34f922a26e42cfba321fd1e953',
+    decision: M24_T4,
+  },
+  'packages/core/src/domain/events.ts': {
+    sha256: 'f3352b6d947eb913724dac345ab804074b540298864b4fec5dcfc23eb27fb5f5',
+    decision: M24_T4,
+  },
+  'packages/core/src/ports/approval-store.ts': {
+    sha256: '616a96846b3d42a22a5a9bcd81f013eadc1e0c663b53f3f4475d9ff969996425',
+    decision: M24_T4,
+  },
+  'packages/core/src/ports/middleware.ts': {
+    sha256: '251a4d716d1bbd9fdcb9941d035ef0a77f0e2ba91b731f7e6a3aa2df772906b9',
+    decision: M24_T4,
+  },
+  'packages/core/src/ports/run-store.ts': {
+    sha256: '155fb7685b8b80060d13b17e8c94a87428ea53512f3b91af761e98f9f347cb9c',
+    decision: M24_T4,
+  },
+  'packages/core/src/ports/tool.ts': {
+    sha256: '6b6b395c52b8c2cccc4e0484285a28ed85705a133d278144dbc4bcec28c2414b',
+    decision: M24_T4,
   },
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2414,
-  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}`,
+  lines: 2579,
+  decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */
 const CORE_LINES_BEFORE_M20 = 2229

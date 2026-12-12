@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 
-import type { Elicitation } from '../domain/decision.ts'
+import type { AuthorizationRef, Elicitation, PartyRef } from '../domain/decision.ts'
 import type { JsonValue } from '../domain/json.ts'
 import type { SerializedRunState } from '../domain/run-state.ts'
 import type { Effect } from '../domain/tool-call.ts'
@@ -26,6 +26,9 @@ export type ApprovalRecord = {
   readonly status: ApprovalStatus
   readonly answeredBy?: string
   readonly answeredAt?: number
+  /** Who answered, as a reference, and the reference of the grant behind an approval. */
+  readonly approver?: PartyRef
+  readonly authorization?: AuthorizationRef
   /** The answer's reason; `requestReason` is the request's own. */
   readonly reason?: string
   readonly requestReason?: string
@@ -45,7 +48,14 @@ export type ApprovalUpdate = Pick<ApprovalRecord, 'status'> &
   Partial<
     Pick<
       ApprovalRecord,
-      'answeredBy' | 'answeredAt' | 'reason' | 'editedInput' | 'content' | 'action'
+      | 'answeredBy'
+      | 'answeredAt'
+      | 'approver'
+      | 'authorization'
+      | 'reason'
+      | 'editedInput'
+      | 'content'
+      | 'action'
     >
   >
 

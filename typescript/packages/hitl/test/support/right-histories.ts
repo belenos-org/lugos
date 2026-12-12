@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// Random histories of one run (ADR 0030, section 5): crashes at any boundary, rights that change,
+// hooks that change their mind, edits, forms, denials and authorizations that lapse. Each history
+// is judged by a small model that reads the outside logs only: the effects, the answers of the
+// rights service, those of the hook and of the human, and what the model read.
+import type { ApprovalRecord, Decision, JsonValue } from '@lugos/core'
+import { seededRandom } from '@lugos/testing'
+import { type Call, type Given, LEASE, type Right, rightsLab, type ToolName } from './rights.ts'
+
+const TOOLS: readonly ToolName[] = ['ticket', 'pay', 'look', 'form', 'ask', 'free', 'again']
+const RIGHTS: readonly Right[] = ['allow', 'allow', 'refuse', 'down', 'odd']
+const REFUSALS: readonly unknown[] = ['denied', 'tool_outcome_unknown']
+
+/** What the human answered about one request of a call. */
+type Answered = {
+  readonly callId: string
+  readonly unknown: boolean
+  readonly given: Given
+}
+
+/** What a tool gave, without the edited input the model reads beside it. */
+const unwrapped = (value: unknown) =>
+  value !== null && typeof value === 'object' && 'output' in value ? value.output : value
+
+/** Plays the history of `seed` and returns the guarantees it breaks, none when all hold. */
+export async function rightHistory(seed: number): Promise<readonly string[]> {
+  const { next, int, pick } = seededRandom(seed)
+  const below = (n: number) => int(0, n - 1)
+  const often = (p: number) => next() < p
+  const calls = Array.from({ length: 1 + below(3) }, (_, at): Call => [`c${at + 1}`, pick(TOOLS)])
+  const durable = often(0.85)
+  const hooked = often(0.4)
+  let wild = true
+  const answers: Answered[] = []
+  /** The calls the hook refused. */
+  const refused = new Set<string>()
+  const late: string[] = []
+  const decide = (): Decision => {
+    if (!wild || often(0.5)) return { kind: 'proceed' }
+    if (often(0.5)) return { kind: 'interrupt', reason: 'quota' }
+    return { kind: 'deny', reason: 'quota' }
+  }
+  const lab = rightsLab({
+    calls,
+    durable,
+    parallel: 1 + below(3),
+    ...(often(0.2) && {
+      beforeModel: () =>
+        wild && often(0.4) ? { kind: 'interrupt', reason: 'look' } : { kind: 'proceed' },
+    }),
+    ...(hooked && {
+      beforeTool(callId) {
+        const decision = decide()
+        if (decision.kind === 'deny') refused.add(callId)
+        return decision
+      },
+    }),
+  })
+  lab.rights.all = async (): Promise<Right> => (wild ? pick(RIGHTS) : 'allow')
+
+  const given = (record: ApprovalRecord): Given => {
+    const { callId = '', elicitation, outcomeUnknown } = record
+    const unknown = outcomeUnknown !== undefined
+    const answer = ((): Given => {
+      if (wild && often(0.25)) return { answer: 'denied' }
+      const validUntil = lab.clock.now() + pick([LEASE / 2, 1e8])
+      const authorization = { type: 'grant', reference: `g-${answers.length}`, validUntil }
+      const by = wild && often(0.5) && { authorization }
+      if (elicitation) return { answer: 'approved', content: { n: below(9) }, ...by }
+      const edit = wild && !unknown && callId !== '' && often(0.4) && { input: { n: 2 + below(9) } }
+      return { answer: 'approved', ...edit, ...by }
+    })()
+    answers.push({ callId, unknown, given: answer })
+    return answer
+  }
+  /** What a call must run with: the last edit, whatever lapsed or crashed since. */
+  const inputOf = (callId: string): JsonValue =>
+    answers.reduce<JsonValue>(
+      (input, each) =>
+        each.callId === callId && each.given.answer === 'approved'
+          ? (each.given.input ?? input)
+          : input,
+      { n: 1 },
+    )
+  let seen = 0
+  const problems: string[] = []
+  const tell = (problem: string) => problems.push(`seed ${seed}: ${problem}`)
+  /** Judges the effects of the last process, while its clock still reads their time. */
+  const judge = () => {
+    for (const { callId, input, approval } of lab.effects.slice(seen)) {
+      const until = approval?.authorization?.validUntil
+      if (until !== undefined && until <= lab.clock.now()) late.push(callId)
+      if (JSON.stringify(input) !== JSON.stringify(inputOf(callId))) {
+        tell(`${callId} ran with ${JSON.stringify(input)}`)
+      }
+    }
+    seen = lab.effects.length
+  }
+  const boundary = () => (durable && often(0.6) ? below(14) : undefined)
+
+  let { end } = await lab.start(boundary())
+  judge()
+  for (let round = 0; round < 24 && lab.runId() !== ''; round++) {
+    if (['end', 'ended', 'denied', 'claimed', 'missing'].includes(end)) break
+    wild = round < 8 && wild && often(0.9)
+    await lab.answer(given)
+    end = (await lab.resume(wild ? boundary() : undefined)).end
+    judge()
+  }
+  // Without a run store, nothing recovers a killed run; a denied step ends the run.
+  const over = ['end', 'ended', 'denied'].includes(end) || lab.runId() === ''
+  if (!over) tell(`the run never ended: ${end}`)
+
+  const reads = lab.read.map((batch) => JSON.stringify(batch))
+  if (new Set(reads).size > 1) tell(`the model read two batches: ${reads.join(' ')}`)
+  const journal = (await lab.records.load(lab.runId()))?.journal ?? []
+  for (const [index, [callId, name]] of calls.entries()) {
+    const mine = lab.effects.filter((effect) => effect.callId === callId)
+    const checks = lab.checks.filter(({ request }) => request.callId === callId)
+    const human = answers.filter((each) => each.callId === callId)
+    const said = (answer: Given['answer']) => human.filter(({ given }) => given.answer === answer)
+    const result = unwrapped(lab.read[0]?.[index])
+    const what = `${callId} (${name})`
+
+    const retries = said('approved').filter(({ unknown }) => unknown).length
+    if (!['pay', 'again', 'look'].includes(name) && mine.length > 1 + retries) {
+      tell(`${what} had ${mine.length} effects with ${retries} approved retries`)
+    }
+    if (result === 'denied' && name !== 'look' && lab.passed.includes(`before effect ${callId}`)) {
+      tell(`the model read denied about ${what}, which had started`)
+    }
+    const outcome = journal.find(({ key }) => key.endsWith(`:1:${index}`))?.outcome
+    if (outcome !== undefined && result !== undefined && result !== `${name} done`) {
+      tell(`the model read ${result} about ${what}, whose outcome is saved`)
+    }
+    const allowed = new Map<string, number>()
+    for (const { right, request } of checks) {
+      const { requestId } = request.approval
+      if (right === 'allow') allowed.set(requestId, (allowed.get(requestId) ?? 0) + 1)
+    }
+    for (const { approval } of mine) {
+      if (approval === undefined) {
+        if (!['free', 'again'].includes(name)) tell(`${what} started with no approval`)
+        continue
+      }
+      const left = (allowed.get(approval.requestId) ?? 0) - 1
+      if (left < 0) tell(`${what} started with no check`)
+      allowed.set(approval.requestId, left)
+    }
+    const no = refused.has(callId) || said('denied').length > 0
+    const withdrawn = checks.some(({ right }) => right === 'refuse')
+    if (REFUSALS.includes(result) && !no && !withdrawn) {
+      tell(`the model read ${result} about ${what}, which nobody refused`)
+    }
+  }
+  if (late.length > 0) tell(`started under a past authorization: ${late.join(' ')}`)
+  return problems
+}

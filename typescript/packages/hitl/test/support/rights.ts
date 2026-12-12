@@ -1,0 +1,274 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// One run whose approved calls need a right (ADR 0030, section 5): process after process over the
+// same stores, each killed at a named boundary when asked, with a rights service that allows,
+// refuses or fails. The oracles are the log of the outside service (`effects`), the log of the
+// rights service (`checks`) and what the model reads (`read`), never the stores under test.
+import type {
+  AgentEvent,
+  ApprovalAnswer,
+  ApprovalRecord,
+  ApprovalRequest,
+  AuthorizationRef,
+  AuthorizeRequest,
+  CallApproval,
+  Decision,
+  JsonValue,
+  Message,
+  ModelPort,
+  PartyRef,
+  RunParties,
+  SavePort,
+  Tool,
+} from '@lugos/core'
+import { defineAgent, toolElicitation } from '@lugos/core'
+import { fixedClock, sequentialIds } from '@lugos/testing'
+import { createApprovals, memoryApprovalStore, memoryRunStore } from '../../src/index.ts'
+import { movableClock } from './runs.ts'
+
+/** What the rights service answers; `odd` is no decision, and `hang` never answers. */
+export type Right = 'allow' | 'refuse' | 'down' | 'odd' | 'hang'
+
+export type ToolName = 'ticket' | 'pay' | 'look' | 'form' | 'ask' | 'free' | 'again'
+export type Call = readonly [callId: string, tool: ToolName, input?: JsonValue]
+/** One execution that reached the outside service, with what the tool received. */
+export type Effect = {
+  readonly callId: string
+  readonly input: unknown
+  readonly answer: JsonValue | undefined
+  readonly carry: JsonValue | undefined
+  readonly approval: CallApproval | undefined
+}
+/** An answer, and the references that come with it. */
+export type Given = ApprovalAnswer & {
+  readonly approver?: PartyRef
+  readonly authorization?: AuthorizationRef
+}
+
+export const LEASE = 1_000
+const FORM = {
+  message: 'Which one?',
+  requestedSchema: { type: 'object', properties: { n: { type: 'integer' } }, required: ['n'] },
+}
+const TOOLS: Readonly<Record<ToolName, Partial<Tool>>> = {
+  ticket: { effect: 'external', needsApproval: true },
+  pay: { effect: 'external', needsApproval: true, idempotent: true },
+  look: { effect: 'read', needsApproval: true },
+  /** Asks its form before it starts. */
+  form: { effect: 'write', elicitation: () => FORM },
+  /** Asks its form while it runs, with a carry. */
+  ask: { effect: 'write' },
+  free: { effect: 'external' },
+  again: { effect: 'external', idempotent: true },
+}
+
+export type LabOptions = {
+  readonly calls: readonly Call[]
+  /** Runs in a run store, under leases (default true). */
+  readonly durable?: boolean
+  readonly parallel?: number
+  readonly beforeModel?: () => Decision
+  readonly beforeTool?: (callId: string) => Decision
+  readonly authorizes?: boolean
+  readonly timeoutMs?: number
+  readonly parties?: RunParties
+  readonly signal?: AbortSignal
+}
+
+/** What one process did: how its run ended, or why none ran. */
+export type Ended = { readonly end: string; readonly events: readonly AgentEvent[] }
+
+const outputsOf = (message: Message | undefined) =>
+  message?.role === 'tool'
+    ? message.content.map(({ output }) =>
+        output !== null && typeof output === 'object' && 'code' in output ? output.code : output,
+      )
+    : undefined
+
+export function rightsLab(options: LabOptions) {
+  const { calls, durable = true, parallel = 4, timeoutMs = 5_000 } = options
+  const clock = movableClock(1_000)
+  const approvals = memoryApprovalStore()
+  const records = memoryRunStore()
+  const runs = { store: records, ids: sequentialIds('lease-'), leaseMs: LEASE }
+  const kept = createApprovals({ store: approvals, clock, runs })
+  const desk = durable ? kept : createApprovals({ store: approvals, clock })
+  const ids = sequentialIds('id-')
+  const effects: Effect[] = []
+  const checks: { readonly right: Right; readonly request: AuthorizeRequest }[] = []
+  const rights: { [callId: string]: Right | (() => Promise<Right>) } = { all: 'allow' }
+  const passed: string[] = []
+  const read: (readonly unknown[])[] = []
+  let runId = ''
+
+  /** One process: it starts the run, or resumes it, and dies at the boundary `dies`, if any. */
+  async function process(resuming: boolean, dies?: string | number): Promise<Ended> {
+    const events: AgentEvent[] = []
+    let at = 0
+    let dead = false
+    let die = () => {}
+    const died = new Promise<'killed'>((resolve) => {
+      die = () => resolve('killed')
+    })
+    /** Passes a boundary, or never returns once the process is dead. */
+    const pass = async (name: string) => {
+      const mine = dies === name || dies === at++
+      if (mine && !dead) {
+        dead = true
+        die()
+      }
+      if (dead) return new Promise<void>(() => {})
+      passed.push(name)
+    }
+    const mortal = (port: SavePort): SavePort => ({
+      ...port,
+      async save(save) {
+        await pass(`before ${save.point}`)
+        const saved = await port.save(save)
+        await pass(`after ${save.point}`)
+        return saved
+      },
+    })
+    const model: ModelPort = {
+      id: 'fake:rights',
+      async *stream({ messages }) {
+        const results = outputsOf(messages.at(-1))
+        if (results) read.push(results)
+        const usage = { inputTokens: 1, outputTokens: 1 }
+        if (results) {
+          yield { type: 'text-delta', delta: 'ok' }
+          yield { type: 'finish', finishReason: { unified: 'stop' }, usage }
+          return
+        }
+        for (const [callId, name, input = { n: 1 }] of calls) {
+          yield { type: 'tool-call', callId, name, input: JSON.stringify(input) }
+        }
+        yield { type: 'finish', finishReason: { unified: 'tool-calls' }, usage }
+      },
+    }
+    const tools = [...new Set(calls.map(([, name]) => name))].map(
+      (name): Tool => ({
+        description: name,
+        inputSchema: { type: 'object' },
+        effect: 'external',
+        ...TOOLS[name],
+        name,
+        async execute(input, ctx) {
+          const { callId, answer, carry, approval } = ctx
+          if (name === 'ask' && answer === undefined) return toolElicitation(FORM, { round: 1 })
+          await pass(`before effect ${callId}`)
+          effects.push({ callId, input, answer, carry, approval })
+          await pass(`after effect ${callId}`)
+          return `${name} done`
+        },
+      }),
+    )
+    const { beforeModel, beforeTool } = options
+    const agent = defineAgent({
+      name: 'a',
+      model,
+      tools,
+      maxParallelTools: parallel,
+      middleware: [
+        {
+          ...(beforeModel && { beforeModel }),
+          ...(beforeTool && { beforeTool: (_, call) => beforeTool(call.callId) }),
+        },
+      ],
+      ...(options.authorizes !== false && {
+        authorizeTimeoutMs: timeoutMs,
+        authorize: async (request) => {
+          await pass(`before authorize ${request.callId}`)
+          const set = rights[request.callId] ?? rights.all ?? 'allow'
+          const right = typeof set === 'function' ? await set() : set
+          checks.push({ right, request })
+          await pass(`after authorize ${request.callId}`)
+          if (right === 'hang') return new Promise(() => {})
+          if (right === 'down') throw new Error('rights service down')
+          if (right === 'odd') return JSON.parse('{ "kind": "guide", "feedback": "ask later" }')
+          return right === 'allow'
+            ? { kind: 'proceed' }
+            : { kind: 'deny', reason: 'right withdrawn' }
+        },
+      }),
+      budget: { maxSteps: 4 },
+      clock: fixedClock(0),
+      ids,
+    })
+    const { parties, signal } = options
+    const live = async (): Promise<string> => {
+      let run: AsyncIterable<AgentEvent>
+      if (resuming) {
+        const ready = await desk.resumeOptions(runId)
+        if (!ready.ready) {
+          if (!('requests' in ready)) return 'reason' in ready ? ready.reason : 'pending'
+          await desk.record(ready.requests, { assignees: ['u'], ttlMs: 1e9, asker: 'u' })
+          return 'recorded'
+        }
+        await pass('after claim')
+        run = agent.run(undefined, {
+          resume: ready.resume,
+          approvals: ready.approvals,
+          ...(ready.durable && { durable: mortal(ready.durable) }),
+          ...(signal && { signal }),
+        })
+      } else {
+        const port = durable && kept.durableRun({ parties })
+        run = agent.run('go', port ? { durable: mortal(port) } : {})
+      }
+      let end = 'none'
+      for await (const event of run) {
+        events.push(event)
+        if (event.type === 'run.started') runId = event.runId
+        if (event.type === 'run.finished') end = event.stopReason
+        if (event.type === 'run.error') end = event.error.code ?? event.error.message
+      }
+      if (end === 'interrupted') {
+        await pass('before record')
+        await desk.record(events, { assignees: ['u'], ttlMs: 1e9, asker: 'u' })
+        await pass('after record')
+      }
+      return end
+    }
+    const end = await Promise.race([died, live()])
+    return { end, events }
+  }
+
+  const asked = ({ events }: Ended): ApprovalRequest[] =>
+    events.flatMap((event) => (event.type === 'interrupt' ? [event.request] : []))
+  return {
+    clock,
+    desk,
+    approvals,
+    records,
+    effects,
+    checks,
+    rights,
+    /** The boundaries the processes passed, in order. */
+    passed,
+    /** What the model read of the batch, once per model call that read it: values or codes. */
+    read,
+    asked,
+    runId: () => runId,
+    start: (dies?: string | number) => process(false, dies),
+    /** Resumes in a new process, once the last one's lease has expired. */
+    resume(dies?: string | number) {
+      clock.set(clock.now() + LEASE)
+      return process(true, dies)
+    },
+    /** Answers every pending request with `given`, or as `given` says for it. */
+    async answer(
+      given: Given | ((request: ApprovalRecord) => Given) = (record) => ({
+        answer: 'approved',
+        ...(record.elicitation !== undefined && { content: { n: 7 } }),
+      }),
+    ) {
+      const kinds: string[] = []
+      for (const record of await desk.queue({ assignee: 'u' })) {
+        const one = typeof given === 'function' ? given(record) : given
+        kinds.push((await desk.answer(record.requestId, { ...one, actor: 'u' })).kind)
+      }
+      return kinds
+    },
+  }
+}

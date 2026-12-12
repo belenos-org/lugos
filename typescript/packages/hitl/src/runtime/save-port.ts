@@ -6,6 +6,7 @@ import type {
   Clock,
   JournalEntry,
   Lease,
+  RunParties,
   RunRecord,
   RunStore,
   RunWrite,
@@ -17,18 +18,20 @@ const LOST = { kind: 'lost' } as const
 
 /**
  * The port of a run held under `lease`: a new run's port (no `runId`) takes its run from its
- * created save; a resumed run's port refuses a created save. A misused port answers `lost`.
+ * created save, and stores `parties` beside its state; a resumed run's port refuses a created
+ * save. A misused port answers `lost`.
  */
 export function savePort(
   runs: { readonly store: RunStore; readonly leaseMs: number },
   clock: Clock,
   lease: Omit<Lease, 'expiresAt'>,
   journal: readonly JournalEntry[],
-  runId?: string,
+  { runId, parties }: { readonly runId?: string; readonly parties?: RunParties | undefined },
 ): SavePort {
   let id = runId
   return {
     journal,
+    ...(parties && { parties }),
     async save(save) {
       const expiresAt = clock.now() + runs.leaseMs
       if (save.point !== 'created') {
@@ -38,6 +41,7 @@ export function savePort(
       id = save.state.runId
       const record: RunRecord = {
         runId: id,
+        ...(parties && { parties }),
         state: save.state,
         status: 'running',
         version: lease.version,

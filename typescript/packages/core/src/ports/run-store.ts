@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
+import type { RunParties } from '../domain/decision.ts'
 import type { SerializedRunState } from '../domain/run-state.ts'
 import type { JournalEntry, RunEnd, Save } from '../domain/transition.ts'
 
@@ -9,6 +10,8 @@ export type Lease = { readonly owner: string; readonly version: number; readonly
 /** What a run store holds for one run (ADR 0008, section 1). JSON-safe. */
 export type RunRecord = {
   readonly runId: string
+  /** Set by `create` and never changed: beside the state, so that no rewrite of it loses them. */
+  readonly parties?: RunParties
   readonly state: SerializedRunState
   readonly status: 'running' | 'interrupted' | 'ended'
   readonly end?: RunEnd
@@ -64,5 +67,7 @@ export interface RunStore {
 export interface SavePort {
   /** The journal the run starts with: empty for a new run, the record's for a resume. */
   readonly journal: readonly JournalEntry[]
+  /** The run's parties, given to `authorize` and to the tools with each approval. */
+  readonly parties?: RunParties
   save(save: Save): Promise<{ readonly kind: 'ok' | 'lost' }>
 }

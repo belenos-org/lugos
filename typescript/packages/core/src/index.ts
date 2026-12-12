@@ -8,9 +8,13 @@ export type {
   ApprovalAnswer,
   ApprovalRequest,
   Approvals,
+  AuthorizationRef,
+  CallApproval,
   Decision,
   Elicitation,
   HookName,
+  PartyRef,
+  RunParties,
 } from './domain/decision.ts'
 export type { SerializableError } from './domain/errors.ts'
 export { LugosConfigError, LugosError } from './domain/errors.ts'
@@ -82,7 +86,13 @@ export type {
 export type { Clock, IdGen } from './ports/clock.ts'
 export type { ConversationStore } from './ports/conversation-store.ts'
 export type { EmbeddingPort, EmbeddingRequest, EmbeddingResponse } from './ports/embedding.ts'
-export type { Middleware, PrepareContext, StepContext } from './ports/middleware.ts'
+export type {
+  Authorize,
+  AuthorizeRequest,
+  Middleware,
+  PrepareContext,
+  StepContext,
+} from './ports/middleware.ts'
 export type { ModelPort } from './ports/model.ts'
 export type { Lease, RunRecord, RunStore, RunWrite, SavePort } from './ports/run-store.ts'
 export type { ApprovalPredicate, Tool, ToolContext } from './ports/tool.ts'

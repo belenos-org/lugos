@@ -182,6 +182,11 @@
         "task": "lugos-hlq",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-hlq, beforeTool after a crash"
+      },
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ],
     "scripts/test/m16-recipes.test.ts": [
@@ -231,6 +236,11 @@
         "task": "M24 T1 (lugos-2gq.3)",
         "date": "12 Dec",
         "decision": "Maintainer: M24 sizes of testing and core"
+      },
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 sizes of testing and core"
       }
     ],
     "scripts/test/usage-docs.test.ts": [
@@ -262,6 +272,11 @@
         "task": "lugos-hlq",
         "date": "12 Dec",
         "decision": "Maintainer: lugos-hlq, beforeTool after a crash"
+      },
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ],
     "packages/hitl/test/acceptance/before-tool-after-crash.test.ts": [
@@ -281,6 +296,174 @@
         "task": "lugos-8d1",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      }
+    ],
+    "api/core.d.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/domain/decision.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/domain/events.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/domain/run-state.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/index.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/ports/approval-store.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/ports/middleware.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/ports/run-store.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/ports/tool.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/runtime/agent.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/src/runtime/loop.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/test/unit/authorize.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/core/test/usage/check-a-right-before-an-approved-call-starts.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/acceptance/authorize.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/acceptance/parties.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/acceptance/right-histories.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/support/right-histories.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/support/rights.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/test/usage/keep-who-asked-and-who-approved.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "api/hitl.d.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/src/domain/requests.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/src/domain/task-status.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/src/runtime/approvals.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/hitl/src/runtime/save-port.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
       }
     ]
   }

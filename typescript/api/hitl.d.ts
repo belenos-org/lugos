@@ -16,7 +16,7 @@ export declare function parseAsk(input: unknown): Parsed<Elicitation>;
  */
 export declare function checkElicitation(schema: JsonSchema, content: unknown): readonly string[];
 // domain/requests.d.ts
-import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate, SerializedRunState } from '@lugos/core';
+import type { AgentEvent, ApprovalAnswer, ApprovalRecord, ApprovalRequest, Approvals, ApprovalUpdate, AuthorizationRef, PartyRef, SerializedRunState } from '@lugos/core';
 /** An `interrupt` event: an approval request and the state to resume from. */
 export type InterruptEvent = Extract<AgentEvent, {
     readonly type: 'interrupt';
@@ -31,7 +31,10 @@ export type RecordOptions = {
     readonly ttlMs: number;
     readonly asker?: string;
 };
-/** A human's answer, with the actor recorded as `answeredBy`. */
+/**
+ * A human's answer, with the actor recorded as `answeredBy`; `approver` and `authorization` are
+ * stored as given, so they hold references, never tokens. Only the desk sets `lapsed`.
+ */
 export type AnswerInput = ApprovalAnswer & {
     readonly actor: string;
 };
@@ -44,7 +47,8 @@ export declare function readAt(record: ApprovalRecord, now: number): ApprovalRec
 /**
  * What an answer does to a record read at `now`: write an update, or return an outcome. An
  * elicitation answered by anyone but its assignees is `forbidden`; an answer that does not fit
- * its request (see `fits`) is `invalid`.
+ * its request (see `fits`), whose authorization is already past or that holds a signed token is
+ * `invalid`. A repeated answer keeps the references of the first one.
  */
 export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput, now: number): {
     readonly kind: 'write';
@@ -56,6 +60,11 @@ export declare function decideAnswer(record: ApprovalRecord, input: AnswerInput,
     readonly kind: 'invalid' | 'forbidden';
 };
 /**
+ * Whether a reference holds a signed token (a compact JWS or JWE): three parts or more, the first
+ * one a JSON object in base64url. An opaque token has no shape, so this helps and proves nothing.
+ */
+export declare function holdsToken(refs: readonly (PartyRef | AuthorizationRef | undefined)[]): boolean;
+/**
  * Whether a resume for `agent` may read the stored run state: always when no agent is named,
  * else only the state that agent recorded. Any other agent reads it as missing.
  */
@@ -64,9 +73,10 @@ export declare function resumableBy(state: SerializedRunState, agent: string | u
 export declare function recordsFor(runId: string, requests: readonly ApprovalRequest[], stored: readonly (ApprovalRecord | undefined)[]): (ApprovalRecord | undefined)[];
 /**
  * The answers a run resumes with, or the records still pending, from `recordsFor`'s records. A
- * request without a record, or with an expired one, resumes as denied.
+ * request without a record, or with an expired one, resumes as denied; an approval whose
+ * authorization is past at `now` says so, and the run asks again.
  */
-export declare function answersFor(requests: readonly ApprovalRequest[], records: readonly (ApprovalRecord | undefined)[]): {
+export declare function answersFor(requests: readonly ApprovalRequest[], records: readonly (ApprovalRecord | undefined)[], now: number): {
     readonly pending: readonly ApprovalRecord[];
 } | {
     readonly approvals: Approvals;
@@ -95,7 +105,8 @@ export type A2aTaskState = 'TASK_STATE_UNSPECIFIED' | 'TASK_STATE_SUBMITTED' | '
 /**
  * The status of a run as its record reads at `now`: `running` while its lease is live, `stranded`
  * once the lease is absent or `expiresAt ≤ now`, `interrupted`, `finished` with the stop reason and
- * output of its `RunEnd`, or `failed` with its error.
+ * output of its `RunEnd`, or `failed` with its error. An interrupted run whose every request is
+ * `held`, already answered, is `stranded`: it needs a resume and no human.
  */
 export declare function runStatus(record: RunRecord, now: number): RunStatus;
 /**
@@ -123,7 +134,7 @@ export { memoryRunStore } from './runtime/memory-run-store.ts';
 export type { ManagedMemoryApprovalStore, MemoryApprovalStore, MemoryApprovalStoreJSON, } from './runtime/memory-store.ts';
 export { memoryApprovalStore } from './runtime/memory-store.ts';
 // runtime/approvals.d.ts
-import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, IdGen, RunEnd, RunStore, SavePort, SerializedRunState } from '@lugos/core';
+import type { AgentEvent, ApprovalRecord, ApprovalStore, Approvals, ApprovalWrite, Clock, IdGen, RunEnd, RunParties, RunStore, SavePort, SerializedRunState } from '@lugos/core';
 import { type AnswerInput, type InterruptEvent, type RecordOptions } from '../domain/requests.ts';
 /**
  * The outcome of `answer`: `conflict` and `expired` carry the record as read. `invalid` and
@@ -213,8 +224,13 @@ export interface ApprovalDesk {
 }
 /** A desk created with `runs`: run state lives in its run store, under leases. */
 export interface DurableDesk extends ApprovalDesk {
-    /** The save port of a new run, to pass as `durable` to `agent.run`; one port per run. */
-    durableRun(): SavePort;
+    /**
+     * The save port of a new run, to pass as `durable` to `agent.run`; one port per run. The run
+     * record keeps `parties`, references and never tokens: a signed token is refused.
+     */
+    durableRun(options?: {
+        readonly parties?: RunParties | undefined;
+    }): SavePort;
     resumeOptions(runId: string, options?: {
         readonly agent?: string;
     }): Promise<DurableReadiness>;
@@ -422,12 +438,16 @@ export declare const memoryApprovalStore: {
     };
 };
 // runtime/save-port.d.ts
-import type { Clock, JournalEntry, Lease, RunStore, SavePort } from '@lugos/core';
+import type { Clock, JournalEntry, Lease, RunParties, RunStore, SavePort } from '@lugos/core';
 /**
  * The port of a run held under `lease`: a new run's port (no `runId`) takes its run from its
- * created save; a resumed run's port refuses a created save. A misused port answers `lost`.
+ * created save, and stores `parties` beside its state; a resumed run's port refuses a created
+ * save. A misused port answers `lost`.
  */
 export declare function savePort(runs: {
     readonly store: RunStore;
     readonly leaseMs: number;
-}, clock: Clock, lease: Omit<Lease, 'expiresAt'>, journal: readonly JournalEntry[], runId?: string): SavePort;
+}, clock: Clock, lease: Omit<Lease, 'expiresAt'>, journal: readonly JournalEntry[], { runId, parties }: {
+    readonly runId?: string;
+    readonly parties?: RunParties | undefined;
+}): SavePort;

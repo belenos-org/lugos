@@ -99,9 +99,36 @@ if (paid.length !== 1 || paid[0]?.amount !== 60) throw new Error('the refund mus
 2. **The interrupt.** When the model asks for a large refund, the tool does not run. The run emits an `interrupt` event per approval request, each with the run's serialized state, and ends with `interrupted`. Keep those events on your server: the state is sensitive and never goes to a browser as is.
 3. **Recording.** `desk.record(events, { assignees, ttlMs })` stores each request as `pending`, with the tool's name, input and `effect`, the request's reason, `createdAt` and `expiresAt` from the desk's clock, and stores the run's latest state. Who the assignees are is your rule; the desk only records them.
 4. **The restart.** Nothing lives in memory between the pause and the answer: `memoryApprovalStore` serializes to JSON for this demonstration, and your own `ApprovalStore` adapter (checked by `approvalStoreContract` from `@lugos/testing/contracts`) keeps it in your database.
-5. **The answer.** `desk.answer` moves the request from `pending` to exactly one terminal status: `approved`, `edited` when an `input` replaces the model's, or `denied`. It records `answeredBy` and `answeredAt`. The edited input is validated again by the tool's schema when the run resumes.
+5. **The answer.** `desk.answer` moves the request from `pending` to exactly one terminal status: `approved`, `edited` when an `input` replaces the model's, or `denied`. It records `answeredBy` and `answeredAt`. The edited input is validated again by the tool's schema when the run resumes. An answer may also say who decided (`approver`) and under which grant (`authorization`): see below.
 6. **The resume.** `desk.resumeOptions(runId, { agent })` returns `ready: true` once every request is answered or expired, and claims the run by compare-and-set; passing `agent` refuses a run that another agent recorded. `refunds.run(undefined, { resume, approvals })` continues the **same** run: the approved tool call runs with the edited input, the model receives `{ editedInput, output }`, and the run ends with `end`.
 7. **Exactly once.** The claim is taken once, so the second `resumeOptions` answers `claimed` and nothing runs twice. `ctx.idempotencyKey` (`runId:step:index`) is stable across the pause; forward it to the payment service as a second line of defence. For runs that must survive a crash *during* a tool call, the desk's `runs` option adds durable runs under leases (see the README).
+
+### Who asked, who acts, who approved
+
+Give the desk references to the parties, never tokens: `desk.durableRun({ parties: { agent, user } })` when the run starts, then `approver` and `authorization: { type, reference, validUntil? }` with the answer. The tool receives them as `ctx.approval` and can exchange the reference for a fresh credential. When `validUntil` has passed at the resume, nothing starts and the run asks again. The complete program is the usage test [`keep-who-asked-and-who-approved.test.ts`](../../typescript/packages/hitl/test/usage/keep-who-asked-and-who-approved.test.ts).
+
+### Rights asked again at the start
+
+Between the approval and the resume, the approver may lose the right to approve. `beforeTool` is not asked again about an approved call; set `authorize` on the agent instead:
+
+```ts
+import type { Authorize, PartyRef } from '@lugos/core'
+
+declare const rights: {
+  allows(who: PartyRef | undefined, tool: string, signal: AbortSignal): Promise<boolean>
+}
+
+// Give it to `defineAgent`, with `authorizeTimeoutMs: 2_000`: shorter than the lease.
+export const authorize: Authorize = async ({ name, approval }, { signal }) =>
+  (await rights.allows(approval.approver, name, signal))
+    ? { kind: 'proceed' }
+    : { kind: 'deny', reason: 'The approver no longer has this right.' }
+```
+
+- `deny`: the call does not start. The model reads `denied`, or `tool_outcome_unknown` when the call may have run before a crash.
+- A throw, the end of the time limit or any other answer **holds** the call: the run stops with the same request, already answered. Resume it later with the same answer; nobody has to approve twice.
+
+The [README](../../typescript/packages/hitl/README.md#rights-at-the-start-authorize-and-beforetool) has the table of `authorize` beside `beforeTool`. The complete program is [`check-a-right-before-an-approved-call-starts.test.ts`](../../typescript/packages/core/test/usage/check-a-right-before-an-approved-call-starts.test.ts).
 
 ### Keep runs and approvals per tenant
 
