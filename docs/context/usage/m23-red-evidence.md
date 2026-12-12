@@ -135,3 +135,18 @@ under `/lugos`, behind an authentication that reads `x-user`, with a body limit 
 | The editor approves and leaves, then the server gets SIGTERM | the tool ended, then the application's lifespan closed, after 2.2 s | the server stopped with one run left, the tool ended, then `TaskTracker::wait` returned, after 2.2 s |
 
 Outcome: passed.
+
+## Exit evidence (T8, `lugos-6dg.8`)
+
+With M23 *in exit*, `FR-PLG14:` requires a row for each criterion in each language it names, and
+`check-parity` requires that no Rust wave-5 gap is pending. Both passed at once: each task had
+written its rows before its code was merged, so nothing is reconstructed here. FR-PLG0 holds at
+this commit: no reference package changed, `uv.lock` gained the 11 distributions and `Cargo.lock`
+the ten crates ADR 0029 names, and the window holds the files it approves.
+
+- Parity: Python 1,064 of 1,071 entries, Rust 969 of 1,057, its `ag-ui` (44) and `elysia` (38)
+  complete, with no new divergence, and D-60 closed.
+- Counted lines: `lugos-fastapi` 98 (target 250), the Rust `lugos-ag-ui` 1,486 (2,100),
+  `lugos-axum` 77 (350).
+
+The pin moves in the next commit, as data.
