@@ -16,7 +16,7 @@ mod resume;
 
 use lugos_core::ApprovalRecord;
 use lugos_testing::seeded_random;
-use resume::{iso_time, plan_resume, request_of};
+use resume::{iso_time, request_of};
 use serde_json::{Value, json};
 
 fn record(fields: Value) -> ApprovalRecord {
@@ -46,33 +46,6 @@ fn a_request_is_rebuilt_from_its_record() {
     assert_eq!(json!(request_of(&tool)), expected);
     let middleware = request_of(&record(json!({})));
     assert_eq!(json!(middleware), json!({ "requestId": "q1", "reason": "" }));
-}
-
-/// Answers by a user who may not answer one question and contradicts another answer get 403, not
-/// 409, in either order: a stranger learns nothing of what was recorded.
-#[test]
-fn a_stranger_is_refused_before_a_contradiction_is_told() {
-    let elicitation = json!({ "message": "Which one?", "requestedSchema": { "type": "object" } });
-    let asked = record(json!({ "elicitation": elicitation }));
-    let denied = record(json!({
-        "requestId": "q2", "status": "denied", "answeredBy": "editor", "assignees": ["guest"],
-    }));
-    let entry = |id: &str, payload: Value| -> input::AguiResumeEntry {
-        let entry = json!({ "interruptId": id, "status": "resolved", "payload": payload });
-        serde_json::from_value(entry).expect("an entry")
-    };
-    let mut entries = vec![
-        entry("q1", json!({ "action": "decline" })),
-        entry("q2", json!({ "answer": "approved" })),
-    ];
-    let mut records = vec![Some(asked), Some(denied)];
-    for _ in 0..2 {
-        assert_eq!(plan_resume(&entries, records.clone(), "guest").err(), Some(403));
-        entries.reverse();
-        records.reverse();
-    }
-    // The asker is told of the contradiction.
-    assert_eq!(plan_resume(&entries, records, "editor").err(), Some(409));
 }
 
 /// The date `days` after 1970-01-01, counted year by year and month by month.

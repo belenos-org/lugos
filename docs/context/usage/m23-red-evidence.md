@@ -172,7 +172,7 @@ tests are beside the criteria's own, so they carry no ID. Each was run before it
   wave-5 thresholds and one for a wheel's third-party requirements. The rules were right, so each test
   passed at once and was seen red with its rule taken out.
 - **J5: 403 before 409 was untested in Rust.** `a_stranger_is_refused_before_a_contradiction_is_told`
-  (`rust/ag-ui/tests/unit_resume.rs`) passed at once, and was seen red with the two checks swapped.
+  (`rust/ag-ui/tests/unit_resume_order.rs`) passed at once, and was seen red with the two checks swapped.
 - **J6: Rust took `"status": { "resolved": null }` for `"resolved"`.** Red: `a_body_is_read_strictly`
   (`rust/ag-ui/tests/unit_handler.rs`), the resume hook reached by a body that must get 400. The
   crate's README now says that a byte-order mark and half of a surrogate pair get 400 too, unlike in
