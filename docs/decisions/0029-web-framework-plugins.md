@@ -55,6 +55,7 @@ The protocol package never depends on a web framework: only the plugin does. `lu
 - The handler is a function of an `HttpRequest` and an `AbortSignal`. Firing the signal, like dropping the response or its body, aborts a new run and leaves a resumed one alone.
 - It serves any `RunnableAgent`, whose `AguiRun` gives the events and the residual to drive after them. `AuditedAgent` (D-38) hands over no residual, so the tool calls still running when its run ends are dropped.
 - A panic in the caller's code ends the spawned work: 500 before the response, a body closed with no terminal event after it, and a claimed run stays claimed until its lease expires.
+- (T5; decisions, 12 Dec, "(agent) M23 T5") The router gives the handler its `resume` and `interrupts` hooks, so a resume's answers, claim and run all live in the spawned work; reading the queue writes nothing and runs in the returned future. An adapter passes the request's URL still encoded.
 
 ### 5. `lugos-axum`
 
