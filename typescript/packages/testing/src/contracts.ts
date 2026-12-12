@@ -180,6 +180,18 @@ export type {
 } from './managed.ts'
 export { promptSourceContract } from './prompt-contract.ts'
 export type { PromptEntry, PromptSourceShape } from './prompts.ts'
+export type {
+  ChangeOutcomeShape,
+  RecordIndexShape,
+  RecordKeyShape,
+  RecordPageOptionsShape,
+  RecordPageShape,
+  RecordQueryShape,
+  RecordStorageShape,
+  StoredRecordShape,
+} from './record-storage.ts'
+export { recordStorageContract } from './record-storage-contract.ts'
+export { type RecordStorageRace, recordStorageRace } from './record-storage-race.ts'
 export { type AgentWrapper, runHandleContract } from './run-handle-contract.ts'
 export {
   approvalStoreContract,

@@ -27,6 +27,9 @@ export { approvalStoreLifecycleContract, conversationStoreLifecycleContract, opa
 export type { LifecycleShape, ListQueryShape, ManagedApprovalStoreShape, ManagedConversationStoreShape, ManagedRunStoreShape, PruneQueryShape, ScopeShape, SummaryShape, } from './managed.ts';
 export { promptSourceContract } from './prompt-contract.ts';
 export type { PromptEntry, PromptSourceShape } from './prompts.ts';
+export type { ChangeOutcomeShape, RecordIndexShape, RecordKeyShape, RecordPageOptionsShape, RecordPageShape, RecordQueryShape, RecordStorageShape, StoredRecordShape, } from './record-storage.ts';
+export { recordStorageContract } from './record-storage-contract.ts';
+export { type RecordStorageRace, recordStorageRace } from './record-storage-race.ts';
 export { type AgentWrapper, runHandleContract } from './run-handle-contract.ts';
 export { approvalStoreContract, conversationStoreContract, listableVectorPortContract, runStoreContract, vectorPortContract, } from './store-contracts.ts';
 export type { ListableVectorPortShape } from './vectors.ts';
@@ -353,6 +356,89 @@ export type SeededRandom = {
 };
 /** A generator whose draws depend only on `seed`: the same seed gives the same sequence. */
 export declare function seededRandom(seed: number): SeededRandom;
+// record-storage-contract.d.ts
+import type { ContractCase } from './contracts.ts';
+import type { RecordStorageShape } from './record-storage.ts';
+/**
+ * The first part of the `RecordStorage` contract: its rules, in one process. `make()` returns a
+ * fresh, empty storage; each case calls it once. The second part, `recordStorageRace`, is for a
+ * storage that several processes share: this one does not see most of its faults.
+ */
+export declare function recordStorageContract(make: () => RecordStorageShape | Promise<RecordStorageShape>): ContractCase[];
+// record-storage-race.d.ts
+import type { RecordStorageShape } from './record-storage.ts';
+/** A race: what each process does over the storage it opened, and the check of their common log. */
+export type RecordStorageRace = {
+    /** How many processes run `work` at once, numbered from 0. */
+    readonly workers: number;
+    /**
+     * One process's part. `log` appends a line to one log that all processes share, and returns once
+     * it is there: the order of its lines is the clock of the check. A file opened for appending does.
+     */
+    work(storage: RecordStorageShape, worker: number, log: (line: string) => void | Promise<void>): Promise<void>;
+    /** Rejects with the rule that the storage broke. `lines` is the common log, in its order. */
+    check(storage: RecordStorageShape, lines: readonly string[]): Promise<void>;
+};
+/**
+ * The second part of the contract, for a storage that several processes, or several connections,
+ * share: one race over one record, drawn from `seed`. Give every race of a storage another seed;
+ * start `workers` processes, each with its own storage, and check the common log once they end.
+ */
+export declare function recordStorageRace(seed: number): RecordStorageRace;
+// record-storage.d.ts
+export type RecordKeyShape = {
+    readonly kind: string;
+    readonly tenant?: string;
+    readonly id: string;
+};
+export type RecordIndexShape = {
+    readonly status: string;
+    readonly group?: string;
+    readonly labels: Readonly<Record<string, string>>;
+    readonly createdAt: number;
+    readonly updatedAt: number;
+};
+export type StoredRecordShape = {
+    readonly revision: number;
+    readonly index: RecordIndexShape;
+    readonly body: string;
+} | {
+    readonly revision: number;
+    readonly deleted: true;
+};
+export type ChangeOutcomeShape = 'ok' | 'moved' | 'unknown';
+export type RecordQueryShape = {
+    readonly tenant?: string;
+    readonly status?: readonly string[];
+    readonly group?: string;
+    readonly labels?: Readonly<Record<string, string>>;
+    readonly updatedBefore?: number;
+    readonly updatedAfter?: number;
+};
+export type RecordPageOptionsShape = {
+    readonly limit: number;
+    readonly order?: 'created' | 'updated';
+    readonly cursor?: string;
+    readonly bodies?: boolean;
+};
+export type RecordPageShape = {
+    readonly found: readonly {
+        readonly key: RecordKeyShape;
+        readonly revision: number;
+        readonly index: RecordIndexShape;
+        readonly body?: string;
+    }[];
+    readonly cursor?: string;
+    readonly damaged: readonly string[];
+};
+/** `RecordStorage` of `@lugos/stores`. */
+export interface RecordStorageShape {
+    read(key: RecordKeyShape): Promise<StoredRecordShape | undefined>;
+    replace(key: RecordKeyShape, revision: number, body: string, index: RecordIndexShape): Promise<ChangeOutcomeShape>;
+    delete(key: RecordKeyShape, revision: number, at: number): Promise<ChangeOutcomeShape>;
+    find(kind: string, query: RecordQueryShape, options: RecordPageOptionsShape): Promise<RecordPageShape>;
+    purgeMarks(kind: string, before: number): Promise<number>;
+}
 // run-handle-contract.d.ts
 import { type Agent } from '@lugos/core';
 import type { ContractCase } from './contracts.ts';
