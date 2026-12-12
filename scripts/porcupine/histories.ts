@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Compares the check of `recordStorageRace` with Porcupine's, race by race (FR-STO1).
-// `histories.ts record <folder> <races>` races each test storage and writes what our check says;
+// `histories.ts record <folder> <races>` races each storage, shipped or for the tests, and writes what our check says;
 // `histories.ts compare <folder>` reads it beside the checker's `porcupine.jsonl`. Both judge the
 // same logs. Our check knows two things more, which a linearizability model does not see: the
 // index, and one read after the race. See scripts/porcupine/run.sh.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { FAULTS, type Variant } from '../../typescript/packages/stores/test/support/file-storage.ts'
+import { FAULTS } from '../../typescript/packages/stores/test/support/file-storage.ts'
 import { race, verdict } from '../../typescript/packages/stores/test/support/races.ts'
+import { SHIPPED } from '../../typescript/packages/stores/test/support/storages.ts'
 
 type Said = { readonly storage: string; readonly seed: string; readonly refused?: string }
 type Judged = { readonly storage: string; readonly seed: string; readonly linearizable: boolean }
 
-const RIGHT: readonly Variant[] = ['none', 'doubtful']
+const RIGHT: readonly string[] = [...SHIPPED, 'none', 'doubtful']
 /** The faults that no race over one record can show to the model. */
 const UNSEEN: readonly string[] = ['index not updated', 'order lost']
 const BATCH = 20
@@ -68,7 +69,7 @@ function compare(root: string): string[] {
     console.log(
       `${storage}: ${races.length} races, refused by our check ${refusedByOurs}, by Porcupine ${refusedByModel}`,
     )
-    const right = RIGHT.some((name) => name === storage)
+    const right = RIGHT.includes(storage)
     if (right && refusedByOurs + refusedByModel > 0) problems.push(`${storage}: a right storage`)
     if (!right && !UNSEEN.includes(storage) && refusedByModel === 0) {
       problems.push(`${storage}: no race shows its fault to Porcupine`)

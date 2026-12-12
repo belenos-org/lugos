@@ -23,6 +23,6 @@ bun() {
   -w /src "$GO_IMAGE" go build -mod=readonly -buildvcs=false -o /bin-out/judge .
 bun record /races "${1:-120}"
 "$CONTAINER" run --rm --network=none -v "$WORK/bin:/judge:ro,z" -v "$WORK/races:/races:ro,z" \
-  "$GO_IMAGE" /judge/judge /races >"$WORK/races.jsonl"
+  "$GO_IMAGE" /judge/judge storage /races >"$WORK/races.jsonl"
 mv "$WORK/races.jsonl" "$WORK/races/porcupine.jsonl"
 bun compare /races
