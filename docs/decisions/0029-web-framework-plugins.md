@@ -50,6 +50,12 @@ The protocol package never depends on a web framework: only the plugin does. `lu
 - The handler takes a `lugos_core::HttpRequest` and resolves to a `lugos_core::HttpResponse` with a streamed body. Edges: `lugos-core`, and `lugos-hitl` for the router, as `pythonLugos` allows in Python (a `rustLugos` key).
 - **The caller gives a `spawn` function**, required at construction: `tokio::spawn` in most applications. Each request's work runs in it from the start, the answers, the claim and the run included, and writes its frames to the response through an unbounded channel, as the reference pumps its stream. So a server that drops the request's future, or a client that stops reading, never leaves a claimed run behind or an approved tool half done. When the client leaves, a resumed run goes on to its end and a new run has its abort fired. Every run's remaining tool calls (`residual()`) are driven to their end too, so that they see the abort and finish. Waiting for this work at shutdown is the caller's, through what its `spawn` tracks. Dropping the run instead (fact 6) would break the reference's rule. lugos still depends on no runtime.
 
+*Amended on 12 December (T4; decisions, 12 Dec, "(agent) M23 T4"):*
+
+- The handler is a function of an `HttpRequest` and an `AbortSignal`. Firing the signal, like dropping the response or its body, aborts a new run and leaves a resumed one alone.
+- It serves any `RunnableAgent`, whose `AguiRun` gives the events and the residual to drive after them. `AuditedAgent` (D-38) hands over no residual, so the tool calls still running when its run ends are dropped.
+- A panic in the caller's code ends the spawned work: 500 before the response, a body closed with no terminal event after it, and a claimed run stays claimed until its lease expires.
+
 ### 5. `lugos-axum`
 
 - `lugos_router(options) -> Result<axum::Router, LugosError>`, to `merge` or `nest`. Two routes, over the router of `lugos-ag-ui`; the agent name is read from the request's path, not from `Path`, so that `%2F` and undecodable names answer as in the two other languages (fact 5).
