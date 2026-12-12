@@ -189,7 +189,7 @@
       "each": 9,
       "template": 0,
       "dynamic": 8,
-      "contract": 63,
+      "contract": 65,
       "plainText": {
         "each": 9,
         "template": 0,
@@ -5886,6 +5886,11 @@
         {
           "kind": "contract",
           "contract": "runStoreContract",
+          "title": "parties: the parties a record was created with survive every write and the next acquire"
+        },
+        {
+          "kind": "contract",
+          "contract": "runStoreContract",
           "title": "write: concurrent writes of distinct journal entries under one lease both persist"
         },
         {
@@ -6040,6 +6045,11 @@
           "kind": "contract",
           "contract": "approvalStoreContract",
           "title": "put: keeps outcomeUnknown, through answer and every read"
+        },
+        {
+          "kind": "contract",
+          "contract": "approvalStoreContract",
+          "title": "answer: keeps the approver and the authorization of the answer, through every read"
         },
         {
           "kind": "contract",

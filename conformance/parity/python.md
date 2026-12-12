@@ -300,10 +300,10 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/testing/test/usage/check-a-managed-store-with-the-lifecycle-contracts.test.ts` wave 2 | 13 / 13 | — |
 | `packages/testing/test/usage/check-a-model-port-with-the-contract.test.ts` wave 1 | 10 / 10 | — |
 | `packages/testing/test/usage/check-a-prompt-source-with-the-contract.test.ts` wave 2 | 10 / 10 | — |
-| `packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts` wave 1 | 11 / 11 | — |
+| `packages/testing/test/usage/check-a-run-store-with-the-contract.test.ts` wave 1 | 11 / 12 | "parties: the parties a record was created with survive every write and the next acquire": divergence D-61 |
 | `packages/testing/test/usage/check-a-vector-port-with-the-contract.test.ts` wave 2 | 11 / 11 | — |
 | `packages/testing/test/usage/check-an-agent-wrapper-with-the-run-handle-contract.test.ts` wave 2 | 11 / 11 | — |
-| `packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts` wave 2 | 18 / 18 | — |
+| `packages/testing/test/usage/check-an-approval-store-with-the-contract.test.ts` wave 2 | 18 / 19 | "answer: keeps the approver and the authorization of the answer, through every read": divergence D-61 |
 | `packages/testing/test/usage/draw-repeatable-random-values.test.ts` wave 1 | 3 / 3 | — |
 | `packages/testing/test/usage/forbid-network-access-in-tests.test.ts` wave 1 | 6 / 6 | — |
 | `packages/testing/test/usage/keep-conversations-per-tenant-in-memory.test.ts` wave 2 | 1 / 1 | — |

@@ -353,6 +353,23 @@ export function approvalStoreContract(
       },
     },
     {
+      name: 'answer: keeps the approver and the authorization of the answer, through every read',
+      async run() {
+        const store = await makeStore()
+        await putAll(store, [request()])
+        const update = {
+          status: 'approved',
+          answeredBy: 'ana',
+          approver: { kind: 'user', issuer: 'https://id.example.org', subject: 'u-2' },
+          authorization: { type: 'grant', reference: 'g-1', validUntil: 9_000 },
+        } as const
+        const record = { ...request(), ...update, version: 1 }
+        expectSame('answer', await store.answer('req-1', 0, update), { kind: 'ok', record })
+        expectSame('get', await store.get('req-1'), record)
+        expectSame('forRun', await store.forRun('run-1'), [record])
+      },
+    },
+    {
       name: 'answer: with the current version, applies the update and increments the version',
       async run() {
         const store = await makeStore()
@@ -727,6 +744,23 @@ export function runStoreContract(makeStore: () => RunStore | Promise<RunStore>):
         for (const entry of entries) await store.write('run-1', lease, { entry, expiresAt: 100 })
         expectSame('journal', await journal(store), entries.slice(1))
         expectSame('state', (await load(store))?.state, runState('run-1', 1))
+      },
+    },
+    {
+      name: 'parties: the parties a record was created with survive every write and the next acquire',
+      async run() {
+        const store = await makeStore()
+        const parties = {
+          agent: { kind: 'agent', subject: 'spiffe://example.org/agent' },
+          user: { kind: 'user', issuer: 'https://id.example.org', subject: 'u-1' },
+        } as const
+        await store.create(runRecord({ parties }))
+        await store.write('run-1', lease, { entry: returned('k1'), expiresAt: 100 })
+        const state = runState('run-1', 2)
+        await store.write('run-1', lease, { state, status: 'interrupted', expiresAt: null })
+        expectSame('load', (await load(store))?.parties, parties)
+        const taken = await store.acquire('run-1', 0, { owner: 'b', expiresAt: 300 }, 200)
+        expectSame('acquire', 'record' in taken && taken.record.parties, parties)
       },
     },
     {

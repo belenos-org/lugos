@@ -528,6 +528,20 @@
         "date": "12 Dec",
         "decision": "Maintainer: M24 approved"
       }
+    ],
+    "packages/testing/src/store-contracts.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
+    ],
+    "packages/testing/test/contracts/party-fields.test.ts": [
+      {
+        "task": "M24 T4 (lugos-2gq.8)",
+        "date": "12 Dec",
+        "decision": "Maintainer: M24 approved"
+      }
     ]
   }
 }
