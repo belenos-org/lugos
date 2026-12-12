@@ -2540,7 +2540,7 @@ T4 and T5 run in two worktrees outside the main checkout after T3; T2 and T3 may
 
 ## M23 — specification
 
-**Status:** in exit (2026-12-12: T1 to T8 done, the independent judgment T9 is next; approved the same day by the maintainer, Q1 to Q4 of [ADR 0029](../decisions/0029-web-framework-plugins.md) §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, revised after an independent review).
+**Status:** done (2026-12-12: accepted by the maintainer, "J'accepte M23 et j'autorise le push de main", after the independent judgment (T9, `lugos-6dg.9`): needs correction on `0cbacf6b` (58.75/100) and on `838e3b15` (68.75/100), its findings J1 to J10 fixed test-first (T10, `lugos-6dg.10`), then accepted on `d8d81a00`, weighted 75/100, no blocking finding; decisions, 12 Dec, "Maintainer: M23 accepted"). Before that: in exit (2026-12-12: T1 to T8 done; approved the same day by the maintainer, Q1 to Q4 of [ADR 0029](../decisions/0029-web-framework-plugins.md) §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, revised after an independent review).
 
 **Implementations:** python, rust
 
