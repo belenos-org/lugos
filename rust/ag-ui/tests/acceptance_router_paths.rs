@@ -143,7 +143,7 @@ fn a_router_that_misses_a_policy_is_never_built() {
     // `on_refusal` holds a function or nothing: anything else does not compile.
     let missing: [(&str, Remove); 3] = [
         ("actor", |hooks| hooks.actor = None),
-        ("canAnswer", |hooks| hooks.can_answer = None),
+        ("can_answer", |hooks| hooks.can_answer = None),
         ("assign", |hooks| hooks.assign = None),
     ];
     for (hook, remove) in missing {

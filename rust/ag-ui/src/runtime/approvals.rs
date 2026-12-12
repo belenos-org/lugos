@@ -220,7 +220,7 @@ impl AguiApprovals {
         Ok(Hooks {
             desk,
             actor: actor.ok_or_else(|| missing("actor"))?,
-            can_answer: can_answer.ok_or_else(|| missing("canAnswer"))?,
+            can_answer: can_answer.ok_or_else(|| missing("can_answer"))?,
             assign: assign.ok_or_else(|| missing("assign"))?,
             on_refusal,
         })

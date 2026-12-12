@@ -116,7 +116,7 @@ fn a_router_fails_closed() {
     // Approvals fail closed: each hook is required, and a router that misses one is never built.
     let desk = desk_over(&Arc::new(memory_approval_store()), &MovableClock::new(0));
     let mut hooks = AguiApprovals::new(desk.clone());
-    for missing in ["actor", "canAnswer", "assign"] {
+    for missing in ["actor", "can_answer", "assign"] {
         let mut options = options();
         options.approvals = Some(hooks.clone());
         let error = refused(options);
@@ -125,7 +125,7 @@ fn a_router_fails_closed() {
         let all = approvals(desk.clone());
         match missing {
             "actor" => hooks.actor = all.actor,
-            "canAnswer" => hooks.can_answer = all.can_answer,
+            "can_answer" => hooks.can_answer = all.can_answer,
             _ => hooks.assign = all.assign,
         }
     }
