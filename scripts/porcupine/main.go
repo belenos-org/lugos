@@ -1,0 +1,135 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+
+// Judges recorded storage races (FR-STO1) with Porcupine, as a second opinion on the check of
+// recordStorageRace. For each folder <root>/<storage>/ it reads <seed>.log and prints one line of
+// JSON per race: {"storage", "seed", "linearizable"}. It sees neither the index nor the last read
+// that the check adds after the race. Run it with scripts/porcupine/run.sh.
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/anishathalye/porcupine"
+)
+
+// One line of the log: the start of an operation, then its end, under the same `who`.
+type event struct {
+	Who      string `json:"who"`
+	Op       string `json:"op"`
+	Outcome  string `json:"outcome"`
+	Revision int    `json:"revision"`
+	Change   string `json:"change"`
+	Deleted  bool   `json:"deleted"`
+}
+
+// The record: its revision (0: no record) and the change its body holds, or a mark.
+type record struct {
+	Revision int
+	Change   string
+	Deleted  bool
+}
+
+var model = porcupine.NondeterministicModel{
+	Init: func() []interface{} { return []interface{}{record{}} },
+	Step: func(state, input, output interface{}) []interface{} {
+		held, asked, answer := state.(record), input.(event), output.(event)
+		if asked.Op == "read" {
+			// A read whose process died says nothing.
+			if answer.Who == "" || held == (record{answer.Revision, answer.Change, answer.Deleted}) {
+				return []interface{}{held}
+			}
+			return nil
+		}
+		moved := held.Revision != asked.Revision
+		done := record{asked.Revision + 1, asked.Change, asked.Op == "delete"}
+		if asked.Op == "delete" && (held.Deleted || held.Revision == 0) {
+			moved = true
+		}
+		switch {
+		case answer.Outcome == "ok" && !moved:
+			return []interface{}{done}
+		case answer.Outcome == "moved" && moved:
+			return []interface{}{held}
+		case answer.Outcome == "unknown" || answer.Who == "":
+			if moved {
+				return []interface{}{held}
+			}
+			return []interface{}{held, done}
+		}
+		return nil
+	},
+}
+
+func history(path string) ([]porcupine.Operation, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	var operations []porcupine.Operation
+	started, clients := map[string]int{}, map[string]int{}
+	line := int64(0)
+	for scanner := bufio.NewScanner(file); scanner.Scan(); line++ {
+		var read event
+		if err := json.Unmarshal(scanner.Bytes(), &read); err != nil {
+			return nil, fmt.Errorf("%s:%d: %w", path, line+1, err)
+		}
+		at, known := started[read.Who]
+		if !known {
+			worker, _, _ := strings.Cut(read.Who, ".")
+			if _, seen := clients[worker]; !seen {
+				clients[worker] = len(clients)
+			}
+			started[read.Who] = len(operations)
+			operations = append(operations, porcupine.Operation{
+				ClientId: clients[worker], Input: read, Call: line, Output: event{}, Return: -1,
+			})
+			continue
+		}
+		operations[at].Output = read
+		if read.Outcome != "unknown" {
+			operations[at].Return = line
+		}
+	}
+	// What nobody can vouch for may still happen after everything else.
+	for at := range operations {
+		if operations[at].Return < 0 {
+			operations[at].Return = line + int64(at)
+		}
+	}
+	return operations, nil
+}
+
+func main() {
+	logs, _ := filepath.Glob(filepath.Join(os.Args[1], "*", "*.log"))
+	if len(logs) == 0 {
+		fmt.Fprintln(os.Stderr, "porcupine: no race to judge")
+		os.Exit(1)
+	}
+	judge := model.ToModel()
+	for _, path := range logs {
+		operations, err := history(path)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "porcupine:", err)
+			os.Exit(1)
+		}
+		result := porcupine.CheckOperationsTimeout(judge, operations, time.Minute)
+		if result == porcupine.Unknown || len(operations) == 0 {
+			fmt.Fprintln(os.Stderr, "porcupine: no verdict on", path)
+			os.Exit(1)
+		}
+		said, _ := json.Marshal(map[string]any{
+			"storage":      filepath.Base(filepath.Dir(path)),
+			"seed":         strings.TrimSuffix(filepath.Base(path), ".log"),
+			"linearizable": result == porcupine.Ok,
+		})
+		fmt.Println(string(said))
+	}
+}
