@@ -64,7 +64,9 @@ export type LoopInput =
       readonly outcome: ToolOutcome
       /** The journal entry saved before the call executed. */
       readonly begun?: JournalEntry
-      /** The tool asks a form before it starts: a form asked alone does not say that it began. */
+      /** The question comes from the run of the tool: the call had begun. */
+      readonly returned?: boolean
+      /** The tool asks a form before it starts; see `hadBegun`. */
       readonly asksFirst?: boolean
     }
   | { readonly type: 'tool-checked'; readonly call: RunnableToolCall }
@@ -248,8 +250,8 @@ export function transition(state: RunState, input: LoopInput): Transition {
     case 'tool-checked':
       return begin(state, input.call)
     case 'tool-settled': {
-      const { index, outcome, begun, asksFirst } = input
-      const settled = settleTool(state, index, outcome, asksFirst)
+      const { outcome, begun } = input
+      const settled = settleTool(state, input)
       // A journaled outcome reaches the run only once its settle is saved.
       if (begun === undefined || !('value' in outcome || 'code' in outcome || 'error' in outcome)) {
         return settled
@@ -822,7 +824,7 @@ function gate(state: RunState): Transition {
   // to tell the requests raised while the tools run apart.
   let next = flushResults({ ...state, status: 'tools' })
   for (const [index, outcome] of journaled) {
-    const settled = settleTool(next.state, index, outcome)
+    const settled = settleTool(next.state, { index, outcome })
     next = { state: settled.state, commands: [...next.commands, ...settled.commands] }
   }
   const run: Command[] = calls.length === 0 ? [] : [{ type: 'run-tools', step: state.step, calls }]
@@ -856,32 +858,35 @@ function begin(state: RunState, call: RunnableToolCall): Transition {
   return saving({ point: 'begin', entry }, { state, commands: [execute] })
 }
 
+type Settled = Pick<
+  Extract<LoopInput, { readonly type: 'tool-settled' }>,
+  'index' | 'outcome' | 'returned' | 'asksFirst'
+>
+
 /** Settles a tool call, after charging its reported usage: a missing count is zero, its worst case. */
-function settleTool(
-  state: RunState,
-  index: number,
-  outcome: ToolOutcome,
-  asksFirst = false,
-): Transition {
-  if (outcome.usage === undefined || state.status !== 'tools')
-    return settle(state, index, outcome, asksFirst)
-  const charged = charging(state, { ...zeroUsage, ...outcome.usage }, zeroUsage)
-  const settled = settle(charged.state, index, outcome, asksFirst)
-  return { state: settled.state, commands: [...charged.commands, ...settled.commands] }
+function settleTool(state: RunState, settled: Settled): Transition {
+  const { usage } = settled.outcome
+  if (usage === undefined || state.status !== 'tools') return settle(state, settled)
+  const charged = charging(state, { ...zeroUsage, ...usage }, zeroUsage)
+  const next = settle(charged.state, settled)
+  return { state: next.state, commands: [...charged.commands, ...next.commands] }
 }
 
-/** The reason of a form that a tool which asks one before it starts returns once it has begun. */
-const anotherForm = (name: string) => `${name} needs another answer`
-
-/** Whether a request holds that form, which only its reason tells from the first one. */
-const isAnother = ({ reason }: ApprovalRequest, { name }: ToolCall) =>
-  reason.startsWith(anotherForm(name))
+/**
+ * Whether the call had begun before the question its grant answers. The request says so, as an
+ * unknown outcome or as a form the tool returned, with its `carry` or with `began`. A request saved
+ * before `began` existed says it by the begin in the journal, or by the form of a tool that asks
+ * none before it starts. A `read` tool has no effect to tell.
+ */
+function hadBegun({ request, begun }: Grant, asksFirst: boolean): boolean {
+  if (request.outcomeUnknown || request.began || begun) return true
+  if (request.elicitation === undefined || request.effect === 'read') return false
+  return request.carry !== undefined || !asksFirst
+}
 
 function settle(
   state: RunState,
-  index: number,
-  outcome: ToolOutcome,
-  asksFirst: boolean,
+  { index, outcome, returned, asksFirst = false }: Settled,
 ): Transition {
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
@@ -895,24 +900,25 @@ function settle(
   const ask = (
     { requestId, effect }: Extract<ToolOutcome, { readonly requestId: string }>,
     reason: string,
-    { elicitation, carry }: Pick<ApprovalRequest, 'elicitation' | 'carry'>,
+    { elicitation, carry, began }: Pick<ApprovalRequest, 'elicitation' | 'carry' | 'began'>,
   ) => {
     const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
     // A begin loaded from the journal may have run, whatever this attempt asks.
     const unknown = (entry || grant?.request.outcomeUnknown) && { outcomeUnknown: { key } }
-    const request = { requestId, reason, call: shown, effect, ...asked, ...unknown }
+    const ran = began && effect !== 'read' && { began }
+    const request = { requestId, reason, call: shown, effect, ...asked, ...unknown, ...ran }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'approval') {
-    // Such a tool starts only once its first form is approved, so this one comes from its run.
     const reason = `${name} needs ${outcome.elicitation ? 'an answer' : 'approval'}`
-    return ask(outcome, asksFirst && grant ? anotherForm(name) : reason, outcome)
+    return ask(outcome, reason, {
+      ...outcome,
+      ...(returned && outcome.carry === undefined && { began: true }),
+    })
   }
   if (outcome.type === 'unknown') {
     if (grant?.answer.lapsed) {
-      const another = isAnother(grant.request, call)
-      const lapsed = `the authorization of ${name} has lapsed`
-      return ask(outcome, another ? `${anotherForm(name)}: ${lapsed}` : lapsed, grant.request)
+      return ask(outcome, `the authorization of ${name} has lapsed`, grant.request)
     }
     if (!outcome.idempotent) return ask(outcome, `${name} may have run: its outcome is unknown`, {})
     // An idempotent tool runs again with the same key, as part of the attempt that began; any
@@ -923,16 +929,12 @@ function settle(
     return { state, commands: [{ type: 'run-tools', step: state.step, calls: [again] }] }
   }
   // `denied` would hide an effect: a call that may have run says so instead.
-  const mayHaveRun = entry ?? grant?.request.outcomeUnknown
+  const mayHaveRun = entry !== undefined || (grant !== undefined && hadBegun(grant, asksFirst))
   if (outcome.type === 'refused' || outcome.type === 'held') {
-    // A form the tool returned says that the call had begun, even when no journal does. A `read`
-    // tool has no effect to tell.
-    const { request, begun = false } = grant ?? {}
-    const form = request?.elicitation && request.effect !== 'read' && request
-    const returned = form && (!asksFirst || isAnother(form, call))
-    const began = mayHaveRun !== undefined || begun || returned === true
     const { reason } = outcome
-    const refused = began ? errorResult(call, 'tool_outcome_unknown', reason) : denied(call, reason)
+    const refused = mayHaveRun
+      ? errorResult(call, 'tool_outcome_unknown', reason)
+      : denied(call, reason)
     const held = outcome.type === 'held' && grant?.request
     // The stored answer of a held request serves the next resume.
     const then = held

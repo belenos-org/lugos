@@ -1,12 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
 // Random histories of one run (ADR 0030, section 5): crashes at any boundary, rights that change,
-// hooks that change their mind, edits, forms, denials and authorizations that lapse. Each history
-// is judged by a small model that reads the outside logs only: the effects, the answers of the
+// hooks that change their mind, edits, forms, denials, authorizations that lapse while a run waits
+// for its human, for another call or for the rights service, reasons rewritten by the application,
+// and tools that ask or validate more in a later deployment. Each history is judged by a small model that reads the outside logs only: the effects, the answers of the
 // rights service, those of the hook and of the human, and what the model read.
-import type { ApprovalRecord, Decision, JsonValue } from '@lugos/core'
+import type { ApprovalRecord, Decision, JsonValue, Tool } from '@lugos/core'
 import { seededRandom } from '@lugos/testing'
-import { type Call, type Given, LEASE, type Right, rightsLab, type ToolName } from './rights.ts'
+import {
+  type Call,
+  FORM,
+  type Given,
+  LEASE,
+  type Right,
+  rightsLab,
+  type ToolName,
+} from './rights.ts'
 
 const TOOLS: readonly ToolName[] = [
   ...(['ticket', 'pay', 'look', 'form', 'ask', 'twice', 'free', 'again'] as const),
@@ -17,6 +26,10 @@ const PARTIES = {
 } as const
 const RIGHTS: readonly Right[] = ['allow', 'allow', 'refuse', 'down', 'odd']
 const REFUSALS: readonly unknown[] = ['denied', 'tool_outcome_unknown']
+const issues = [{ message: 'no longer valid' }]
+const strict: NonNullable<Tool['validate']> = {
+  '~standard': { version: 1, vendor: 'test', validate: () => ({ issues }) },
+}
 
 /** What the human answered about one request of a call. */
 type Answered = {
@@ -50,11 +63,13 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     if (often(0.5)) return { kind: 'interrupt', reason: 'quota' }
     return { kind: 'deny', reason: 'quota' }
   }
+  const parallel = 1 + below(3)
   const lab = rightsLab({
     calls,
     durable,
     parties: PARTIES,
-    parallel: 1 + below(3),
+    parallel,
+    reworded: often(0.3),
     ...(often(0.2) && {
       beforeModel: () =>
         wild && often(0.4) ? { kind: 'interrupt', reason: 'look' } : { kind: 'proceed' },
@@ -67,14 +82,28 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
       },
     }),
   })
-  lab.rights.all = async (): Promise<Right> => (wild ? pick(RIGHTS) : 'allow')
+  lab.rights.all = async (): Promise<Right> => {
+    // One call at a time: another one that has started may well run past its own authorization.
+    if (wild && parallel === 1 && often(0.4)) lab.clock.set(lab.clock.now() + LEASE / 4)
+    return wild ? pick(RIGHTS) : 'allow'
+  }
+  /** The tools that validate more since a later deployment. */
+  const stricter = new Set<string>()
+  const deploy = () => {
+    if (often(0.3)) lab.deployed.ask = { elicitation: () => FORM }
+    const [, name] = pick(calls)
+    if (often(0.1) && !stricter.has(name)) {
+      stricter.add(name)
+      lab.deployed[name] = { ...lab.deployed[name], validate: strict }
+    }
+  }
 
   const given = (record: ApprovalRecord): Given => {
     const { requestId, callId = '', elicitation, outcomeUnknown } = record
     const unknown = outcomeUnknown !== undefined
     const answer = ((): Given => {
       if (wild && often(0.25)) return { answer: 'denied' }
-      const validUntil = lab.clock.now() + pick([LEASE / 2, 1e8])
+      const validUntil = lab.clock.now() + pick([LEASE / 2, LEASE + LEASE / 8, 1e8])
       const authorization = { type: 'grant', reference: `g-${answers.length}`, validUntil }
       const approver = { kind: 'user', subject: `approver-${answers.length}` } as const
       const by = wild && often(0.5) && { approver, authorization }
@@ -97,11 +126,11 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
   let seen = 0
   const problems: string[] = []
   const tell = (problem: string) => problems.push(`seed ${seed}: ${problem}`)
-  /** Judges the effects of the last process, while its clock still reads their time. */
+  /** Judges the effects of the last process. */
   const judge = () => {
-    for (const { callId, input, approval } of lab.effects.slice(seen)) {
+    for (const { callId, input, approval, at } of lab.effects.slice(seen)) {
       const until = approval?.authorization?.validUntil
-      if (until !== undefined && until <= lab.clock.now()) late.push(callId)
+      if (until !== undefined && until <= at) late.push(callId)
       if (approval !== undefined) {
         const { approver, authorization } =
           answers.find(({ requestId }) => requestId === approval.requestId)?.given ?? {}
@@ -125,6 +154,7 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     if (['end', 'ended', 'denied', 'claimed', 'missing'].includes(end)) break
     wild = round < 8 && wild && often(0.9)
     await lab.answer(given)
+    if (wild) deploy()
     end = (await lab.resume(wild ? boundary() : undefined)).end
     judge()
   }
@@ -154,6 +184,10 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     if (result === 'denied' && lab.forms.includes(callId) && said('denied').length === 0) {
       tell(`the model read denied about ${what}, which had returned a form`)
     }
+    const started = lab.forms.includes(callId) || lab.passed.includes(`before effect ${callId}`)
+    if (result === 'input_invalid' && (started || !stricter.has(name)) && name !== 'look') {
+      tell(`the model read input_invalid about ${what}, which had started or is valid`)
+    }
     const mayHaveBegun = durable && lab.passed.includes('before begin')
     if (result === 'tool_outcome_unknown' && !lab.forms.includes(callId) && !mayHaveBegun) {
       tell(`the model read that ${what} may have run, and nothing had begun`)
@@ -177,7 +211,8 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
       allowed.set(approval.requestId, left)
     }
     const no = refused.has(callId) || said('denied').length > 0
-    const withdrawn = checks.some(({ right }) => right === 'refuse')
+    // Refused by the rights service, or by a validation that a later deployment made stricter.
+    const withdrawn = checks.some(({ right }) => right === 'refuse') || stricter.has(name)
     if (REFUSALS.includes(result) && !no && !withdrawn) {
       tell(`the model read ${result} about ${what}, which nobody refused`)
     }

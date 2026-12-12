@@ -5,7 +5,7 @@
 import type { AgentEvent } from '@lugos/core'
 import { describe, expect, it } from 'vitest'
 import { runStatus } from '../../src/index.ts'
-import { LEASE, rightsLab } from '../support/rights.ts'
+import { FORM, LEASE, rightsLab } from '../support/rights.ts'
 
 const UNKNOWN = 'tool_outcome_unknown'
 const decisions = ({ events }: { readonly events: readonly AgentEvent[] }) =>
@@ -429,6 +429,57 @@ describe('authorize', () => {
             what,
           ).toEqual(['c1', 'c2'])
         }
+      }
+    }
+  })
+
+  it('given a form a running tool returned, when the application rewrites the reason of its request, or a later deployment makes the tool ask a form before it starts, then a refused start, after an outage and after a lapse too, still reads tool_outcome_unknown', async () => {
+    for (const durable of [true, false]) {
+      for (const before of ['nothing', 'outage', 'lapse'] as const) {
+        for (const [tool, reworded] of [
+          ['twice', true],
+          ['ask', false],
+        ] as const) {
+          const lab = rightsLab({ calls: [['c1', tool]], durable, reworded })
+          await lab.start()
+          if (tool === 'twice') {
+            await lab.answer()
+            await lab.resume()
+          } else lab.deployed.ask = { elicitation: () => FORM }
+          expect(lab.forms).toEqual(['c1'])
+          await lab.answer({
+            answer: 'approved',
+            content: { n: 7 },
+            ...(before === 'lapse' && { authorization: grant(lab.clock.now()) }),
+          })
+          if (before !== 'nothing') {
+            lab.rights.all = 'down'
+            expect((await lab.resume()).end).toBe('interrupted')
+            await lab.answer()
+          }
+          lab.rights.all = 'refuse'
+          await lab.resume()
+          expect(lab.read, `${tool}, ${before}, run store: ${durable}`).toEqual([[UNKNOWN]])
+        }
+      }
+    }
+  })
+
+  it('given a form a running tool returned, when its input no longer passes the validation at the next start, then the model reads tool_outcome_unknown, because the tool had run; input_invalid after a form asked before the start', async () => {
+    const issues = [{ message: 'n is too small' }]
+    const validate = () => ({ issues })
+    for (const durable of [true, false]) {
+      for (const [tool, code] of [
+        ['ask', UNKNOWN],
+        ['form', 'input_invalid'],
+      ] as const) {
+        const lab = rightsLab({ calls: [['c1', tool]], durable })
+        await lab.start()
+        await lab.answer()
+        lab.deployed[tool] = { validate: { '~standard': { version: 1, vendor: 'test', validate } } }
+        await lab.resume()
+        expect(lab.read, `${tool}, run store: ${durable}`).toEqual([[code]])
+        expect(lab.effects).toEqual([])
       }
     }
   })

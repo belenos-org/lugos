@@ -90,6 +90,12 @@ export type ApprovalRequest = {
         readonly key: string;
     };
     /**
+     * Set when a `write` or `external` tool returned this form while it ran, with no `carry`, which
+     * says as much: the call had begun, so a start refused later gives `tool_outcome_unknown`, never
+     * `denied`.
+     */
+    readonly began?: true;
+    /**
      * How many times the approved call was held, because `authorize` gave no decision or because the
      * authorization lapsed before the start: the request is already answered, and waits for the next
      * resume, not for a human.
@@ -677,7 +683,9 @@ export type LoopInput = {
     readonly outcome: ToolOutcome;
     /** The journal entry saved before the call executed. */
     readonly begun?: JournalEntry;
-    /** The tool asks a form before it starts: a form asked alone does not say that it began. */
+    /** The question comes from the run of the tool: the call had begun. */
+    readonly returned?: boolean;
+    /** The tool asks a form before it starts; see `hadBegun`. */
     readonly asksFirst?: boolean;
 } | {
     readonly type: 'tool-checked';

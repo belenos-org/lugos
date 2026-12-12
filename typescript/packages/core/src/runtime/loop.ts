@@ -322,7 +322,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
     const { index, begun } = call
     let usage: Partial<Usage> | undefined
     let open = true
-    const settled = (outcome: ToolOutcome): LoopInput => {
+    const settled = (outcome: ToolOutcome, returned = false): LoopInput => {
       open = false
       const used = usage && { usage }
       return {
@@ -330,6 +330,7 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         index,
         outcome: { ...outcome, ...used },
         ...(begun && { begun }),
+        ...(returned && { returned }),
         ...(tools.get(call.name)?.elicitation && { asksFirst: true }),
       }
     }
@@ -399,7 +400,8 @@ export function runLoop(setup: LoopSetup): AsyncGenerator<AgentEvent> {
         if (!isJsonValue({ elicitation, carry: carry ?? null }))
           throw new TypeError('the tool asked with a form or a carry JSON cannot carry')
         const asking = { requestId: setup.ids.next(), effect: tool.effect, elicitation }
-        return settled({ type: 'approval', ...asking, ...(carry !== undefined && { carry }) })
+        const form = { ...asking, ...(carry !== undefined && { carry }) }
+        return settled({ type: 'approval', ...form }, true)
       }
       if (isToolContent(value)) {
         const problem = partsProblem(value.content, 'tool content')

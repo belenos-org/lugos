@@ -18,7 +18,7 @@ import type {
   SerializedRunState,
   Tool,
 } from '../../src/index.ts'
-import { defineAgent, LugosConfigError } from '../../src/index.ts'
+import { defineAgent, LugosConfigError, toolElicitation } from '../../src/index.ts'
 import { savePort } from '../support/save-port.ts'
 
 const budget = { maxSteps: 2 }
@@ -26,6 +26,7 @@ const UNKNOWN = 'tool_outcome_unknown'
 const allow: Authorize = () => ({ kind: 'proceed' })
 const silent: ModelPort = { id: 'test:model', async *stream() {} }
 const elicitation = { message: 'Which day?', requestedSchema: { type: 'object' } }
+const KEY = 'r:1:0'
 
 /** Resumes a run stopped on one request about the call `c1`: its events and what the model reads. */
 async function resumed(options: {
@@ -173,69 +174,52 @@ describe('authorize in the core', () => {
     }
   })
 
-  it('given a form a running tool returned, saved before its reason could say so, when authorize refuses the next start, then the begin in the journal still says that the call may have run; with no begin, it reads denied unless the tool asks no form before its start, and always for a read tool, which has no effect', async () => {
-    const call = { callId: 'c1', name: 'book', input: '{}' }
-    for (const { journal, asksFirst, effect, code } of [
-      { journal: [{ key: 'r:1:0' }], asksFirst: true, effect: 'external', code: UNKNOWN },
-      { journal: [], asksFirst: true, effect: 'external', code: 'denied' },
-      { journal: [], asksFirst: false, effect: 'external', code: UNKNOWN },
-      { journal: [], asksFirst: false, effect: 'read', code: 'denied' },
+  it('given a form a running tool returned, when authorize refuses the next start, then the model reads tool_outcome_unknown when the request says that the call had begun, by began or by the carry of the form, whatever its reason and whatever the tool asks now; a request saved before the field existed says it by the begin in the journal or by a tool that asks no form before its start, and one about a read tool never does', async () => {
+    const early = { elicitation: () => elicitation }
+    for (const { journal = [], began, carry, reason, asks, effect = 'external', code } of [
+      { began: true, reason: 'votre tour', asks: early, code: UNKNOWN },
+      { began: true, reason: 'votre tour', code: UNKNOWN },
+      { carry: 0, asks: early, code: UNKNOWN },
+      { carry: 0, effect: 'read', code: 'denied' },
+      { reason: 'book needs another answer', asks: early, code: 'denied' },
+      { journal: [{ key: KEY }], asks: early, code: UNKNOWN },
+      { asks: early, code: 'denied' },
+      { code: UNKNOWN },
+      { effect: 'read', code: 'denied' },
     ] as const) {
-      const read: (Message | undefined)[] = []
-      const model: ModelPort = {
-        id: 'test:model',
-        async *stream({ messages }) {
-          read.push(messages.at(-1))
-          yield { type: 'finish', finishReason: { unified: 'stop' } }
+      const { read } = await resumed({
+        tool: { effect, ...asks },
+        journal,
+        request: {
+          effect,
+          elicitation,
+          ...(reason && { reason }),
+          ...(began && { began }),
+          ...(carry !== undefined && { carry }),
         },
-      }
-      const book: Tool = {
-        name: 'book',
-        description: 'Books.',
-        inputSchema: { type: 'object' },
-        effect,
-        ...(asksFirst && { elicitation: () => elicitation }),
-        execute: () => 'booked',
-      }
-      const resume: SerializedRunState = {
-        version: 1,
-        runId: 'r',
-        agent: 'a',
-        messages: [
-          { role: 'user', content: [{ type: 'text', text: 'book' }] },
-          { role: 'assistant', content: [{ type: 'tool-call', ...call }] },
-        ],
-        step: 1,
-        usage: { inputTokens: 0, outputTokens: 0 },
-        pendingToolCalls: [call],
-        toolResults: [],
-        approvals: [
-          {
-            requestId: 'q1',
-            reason: 'book needs an answer',
-            call,
-            effect,
-            elicitation,
-          },
-        ],
-      }
-      const agent = defineAgent({
-        name: 'a',
-        model,
-        budget,
-        tools: [book],
+        answer: { answer: 'approved', content: {} },
         authorize: () => ({ kind: 'deny', reason: 'no' }),
-        authorizeTimeoutMs: 100,
       })
-      for await (const _ of agent.run(undefined, {
-        resume,
-        approvals: { q1: { answer: 'approved', content: {} } },
-        durable: savePort({ journal }),
-      })) {
-      }
       expect(read).toMatchObject([{ content: [{ callId: 'c1', output: { code, message: 'no' } }] }])
     }
   })
+
+  it('given an external tool that returns a form while it runs, and a read tool that does, when the run is interrupted, then only the first request says that the call had begun; a form with a carry needs no more', async () => {
+    for (const { effect, carry, began } of [
+      { effect: 'external', carry: undefined, began: true },
+      { effect: 'external', carry: 0, began: undefined },
+      { effect: 'read', carry: undefined, began: undefined },
+    ] as const) {
+      const { events } = await resumed({
+        tool: { effect, execute: () => toolElicitation(elicitation, carry) },
+        request: { effect },
+      })
+      const asked = events.flatMap((event) => (event.type === 'interrupt' ? [event.request] : []))
+      expect(asked).toHaveLength(1)
+      expect(asked[0]?.began).toBe(began)
+    }
+  })
+
   it('given an approval whose authorization is past on the clock of the agent, when the run resumes without authorize and without the lapse being told, then the call is held and never starts; one millisecond earlier, it runs', async () => {
     for (const [now, ran] of [
       [1_000, 0],

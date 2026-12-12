@@ -57,6 +57,12 @@ export type ApprovalRequest = {
   /** Set when the call may have run: approving it runs it again with the same idempotency key. */
   readonly outcomeUnknown?: { readonly key: string }
   /**
+   * Set when a `write` or `external` tool returned this form while it ran, with no `carry`, which
+   * says as much: the call had begun, so a start refused later gives `tool_outcome_unknown`, never
+   * `denied`.
+   */
+  readonly began?: true
+  /**
    * How many times the approved call was held, because `authorize` gave no decision or because the
    * authorization lapsed before the start: the request is already answered, and waits for the next
    * resume, not for a human.
