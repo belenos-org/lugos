@@ -37,7 +37,8 @@ Read in the code at a fixed commit, then measured on the released package where 
 
 | | LangGraph 1.3.3 (Python) | LangSmith Agent Server | Mastra 1.89.0 | CrewAI 1.15.52 | Strands 1.69.0 (Python) | Harness² 0.1.0 |
 |---|---|---|---|---|---|---|
-| Written when | Each super-step, and each task's result ([loop][lg-loop]) | Same, in its PostgreSQL | Agent: at suspension. Workflow: each step. Durable agent: each step, opt-in ([docs][ma-dur]) | Flow: each persisted method and each pause ([runtime][cr-persist]). Checkpoints: opt-in | End of each invocation, or each message ([manager][st-snap]) | Each finished rollout ([marker][h2-mark]) |
+| Written when | Each super-step, and each task's result ([loop][lg-loop]) | Same, in its PostgreSQL | Agent: at suspension. Workflow: each step. Durable agent: each step, opt-in ([docs][ma-dur]) | Flow: each persisted method and each pause ([runtime][cr-persist]). Checkpoints: opt-in | Agent: end of each invocation, or each message ([manager][st-snap]). Graph or swarm: each node ([manager][st-node]) | Each finished rollout ([marker][h2-mark]) |
+| What decides the resume | Versions of the state each node has seen ([code][lg-seen]), and task results already saved | Same engine | Saved path, run status and step results; an answer saved with the claim | Crew: first task without output ([code][cr-index]). Flow: finished methods | Graph: saved next or interrupted nodes; without any, it starts again from the beginning ([code][st-graph]). Agent: the pending tool message | Requested modes, artefacts and fingerprints all valid ([code][h2-resume]) |
 | Stores shipped | Memory, SQLite, PostgreSQL | PostgreSQL, Redis | LibSQL, PostgreSQL and 17 others | SQLite, JSON files | Files, S3, memory | Files |
 | After a crash | The unfinished node runs again ([docs][lg-fault]) | Not established | The unfinished tool runs again; "Recovery does not guarantee exactly-once execution" ([docs][ma-rec]) | `resume` deletes the pending question before the step runs ([code][cr-clear]) | The state predates the answer: the human is asked again | The rollout restarts ([code][h2-roll]) |
 | Two simultaneous resumes | No lock, lease or version check found | A lease, and one run per thread ([docs][ls-server]) | Compare-and-set claim, 60 s lease, fencing ([code][ma-claim]); a warning only on stores without compare-and-set | No lease or version check found | "take no distributed lock" ([docs][st-lock]) | Lock on the summary file only |
@@ -50,6 +51,8 @@ Read in the code at a fixed commit, then measured on the released package where 
 
 Reading notes:
 
+- **Where the state is kept and what decides the resume are two separate choices.** A good database does not repair a resume rule that forgets an approval, and the reverse holds too. In lugos the rule is already in the core: the saved state, the journal and the approvals decide. This ADR changes only where they are kept, and adds the check of rights. The measured case is a tool approval in an agent; graphs and crews of several tasks were read, not measured.
+- Mastra also has an experimental second layout, present in the measured release but not measured: a run header, and separate rows for step results and state changes ([schema][ma-v2]). It answers the cost of rewriting the whole state, which T3 must measure for lugos.
 - Race rates are lower bounds and do not rank the projects: the fake tools take milliseconds, so a late process can find the run finished. What counts is that two tickets can occur.
 - **No project prevents the second effect after a crash, and lugos cannot either when the service ignores keys.** The difference is what the run knows. lugos writes "this call starts" before the tool runs; after a crash it stops and asks a human about an unknown outcome instead of running the tool again. In our 260 crashes per store, the simulated person looked at the ticket service before answering, and no ticket was written twice. A person who approves without looking would write the second one.
 - **The person behaves differently in two cells.** For lugos, the simulated person looks first. For Strands, the test answers again without looking; a person who looked would have avoided the second ticket there too. What lugos adds is the warning that the call may have run, not the count.
@@ -242,6 +245,7 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | Building on a workflow engine (Temporal, DBOS, Restate) | Each brings its own runtime or server, so it is a choice of architecture that belongs to the application, which can still call lugos from one |
 | Storing the event stream and rebuilding the state | Event sourcing would replace the state machine's save points without fixing a measured failure |
 | `jsonb` columns; a stored procedure per decision | Changes the data; or needs rights that applications often lack |
+| State kept as changes, not as a whole | Not rejected yet. It makes small writes of a long conversation, but each load must rebuild the state, and old changes must be merged. T3 measures it only if rewriting a state of 1 MB proves too slow |
 | Journal kept in the row of the run | Not rejected yet. It needs no fence column and no second read, but the merge must be computed inside the `UPDATE`, and it rewrites the whole journal at each entry. T3 measures both and keeps the better one |
 | Keeping a token with the approval, encrypted | The draft standards treat it as a secret with its own life; a run can outlive it |
 
@@ -284,19 +288,25 @@ A reviewer who did not write this ADR reopened the sources and replayed the meas
 - **Important, corrected:** final status of an approval; a check that could be forgotten; limits of the five rules; missing coverage; migration numbers; death of the database server; PostgreSQL conditions; SQLite settings; the Rust break; classification of personal data; test clients; fairness of section 2.
 - **Not replayed:** Mastra and CrewAI, a power cut, a failover, a read replica, SQLite's rollback-journal mode, a state of 1 MB.
 
-A second reading of the corrected text by the same reviewer gave *accept with changes*, with no blocking finding. Its nine points are applied above; the largest complete the table of section 5. Those last edits were not read again: T4's specification gets its own review before any code.
+A second reading of the corrected text by the same reviewer gave *accept with changes*, with no blocking finding. Its nine points are applied above; the largest complete the table of section 5. Those last edits were not read again: T4's specification gets its own review before any code. The row "What decides the resume" and its notes were added afterwards, from remarks the maintainer passed on, checked in the code at the same commits.
 
 [lg-loop]: https://github.com/langchain-ai/langgraph/blob/288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db/libs/langgraph/langgraph/pregel/_loop.py#L807-L808
+[lg-seen]: https://github.com/langchain-ai/langgraph/blob/288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db/libs/langgraph/langgraph/pregel/_algo.py#L608
 [lg-fault]: https://docs.langchain.com/oss/python/langgraph/fault-tolerance
 [lg-cli]: https://github.com/langchain-ai/langgraph/blob/288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db/libs/cli/langgraph_cli/cli.py#L371
 [ls-server]: https://docs.langchain.com/langsmith/agent-server
 [ma-dur]: https://github.com/mastra-ai/mastra/blob/ad04404ffd0ba9db63c76177d3ec53fc7d9ab422/docs/src/content/en/docs/harness/durable-agents.mdx#L305
+[ma-v2]: https://github.com/mastra-ai/mastra/blob/ad04404ffd0ba9db63c76177d3ec53fc7d9ab422/packages/core/src/storage/constants.ts#L1166
 [ma-rec]: https://github.com/mastra-ai/mastra/blob/ad04404ffd0ba9db63c76177d3ec53fc7d9ab422/packages/core/src/agent/durable/run-recovery.md#L56
 [ma-claim]: https://github.com/mastra-ai/mastra/blob/ad04404ffd0ba9db63c76177d3ec53fc7d9ab422/packages/core/src/agent/plain-execution-engine.ts#L339-L345
 [ma-lic]: https://github.com/mastra-ai/mastra/blob/ad04404ffd0ba9db63c76177d3ec53fc7d9ab422/docs/src/content/en/docs/license.mdx#L35-L37
 [cr-persist]: https://github.com/crewAIInc/crewAI/blob/a3bed5bab0c9905644b5e0bd63b1ab06cf0bb150/lib/crewai/src/crewai/flow/runtime/__init__.py#L3154
+[cr-index]: https://github.com/crewAIInc/crewAI/blob/a3bed5bab0c9905644b5e0bd63b1ab06cf0bb150/lib/crewai/src/crewai/crew.py#L1572-L1576
 [cr-clear]: https://github.com/crewAIInc/crewAI/blob/a3bed5bab0c9905644b5e0bd63b1ab06cf0bb150/lib/crewai/src/crewai/flow/runtime/__init__.py#L1577
 [st-snap]: https://github.com/strands-agents/harness-sdk/blob/2f6891528aec8376475ad3a1a7eed9cc0dacb97e/strands-py/src/strands/session/snapshot_session_manager.py#L62-L65
+[st-node]: https://github.com/strands-agents/harness-sdk/blob/2f6891528aec8376475ad3a1a7eed9cc0dacb97e/strands-py/src/strands/session/snapshot_session_manager.py#L91-L96
+[st-graph]: https://github.com/strands-agents/harness-sdk/blob/2f6891528aec8376475ad3a1a7eed9cc0dacb97e/strands-py/src/strands/multiagent/graph.py#L1444-L1472
 [st-lock]: https://github.com/strands-agents/harness-sdk/blob/2f6891528aec8376475ad3a1a7eed9cc0dacb97e/site/src/content/docs/user-guide/sdk/agents/session-management.mdx?plain=1#L846
 [h2-mark]: https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/runmark.py#L101
+[h2-resume]: https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/core/schedule.py#L380-L460
 [h2-roll]: https://github.com/google-research/harness2/blob/6868817518876de8fd170c6a8354daca273b6191/harness2/benchmarks/jobbench.py#L739-L742
