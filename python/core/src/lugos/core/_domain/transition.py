@@ -742,10 +742,24 @@ def _resume(state: RunState, approvals: Approvals) -> Transition:
         if request.outcome_unknown is not None or request.elicitation is not None:
             attempts[call.call_id] = request.request_id
         edits = next.edits
+        asked = request.call
         if answer.input is not UNSET:
             edits = {**edits, call.call_id: answer.input}
+        elif asked is not None and asked.input != call.input:
+            # A question about an edited call holds the edited input, and its retry keeps it.
+            edits = {**edits, call.call_id: _parse(asked.input)}
+        journal = next.journal
+        if request.elicitation is not None and request.outcome_unknown is None:
+            # The attempt that returned an answered form is over, so its begin hides no effect.
+            journal = tuple(
+                entry
+                for entry in journal
+                if entry.key != _key_of(next, index)
+                or entry.outcome is not None
+                or entry.attempt == request.request_id
+            )
         answers[call.call_id] = (answer.content, request.carry)
-        next = replace(next, cleared=(*next.cleared, index), edits=edits)
+        next = replace(next, cleared=(*next.cleared, index), edits=edits, journal=journal)
     return _gate(next, answers, attempts)
 
 
@@ -1204,15 +1218,22 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
     if state.status != "tools" or not 0 <= index < len(state.batch):
         return Transition(state, ())
     call = state.batch[index]
+    key = _key_of(state, index)
+    # A question about the call shows the input it runs with.
+    edited = call.call_id in state.edits
+    shown = replace(call, input=json_text(state.edits[call.call_id])) if edited else call
     if isinstance(outcome, ApprovalNeeded):
+        # A begin loaded from the journal may have run, whatever this attempt asks.
+        begun = any(entry.key == key for entry in state.journal)
         asked = "an answer" if outcome.elicitation is not None else "approval"
         request = ApprovalRequest(
             request_id=outcome.request_id,
             reason=f"{call.name} needs {asked}",
-            call=call,
+            call=shown,
             effect=outcome.effect,
             elicitation=outcome.elicitation,
             carry=outcome.carry,
+            outcome_unknown=OutcomeUnknown(key=key) if begun else None,
         )
         return _flush_results(replace(state, requests=(*state.requests, request)))
     if isinstance(outcome, UnknownOutcome):
@@ -1222,9 +1243,9 @@ def _settle(state: RunState, index: int, outcome: ToolOutcome) -> Transition:
         request = ApprovalRequest(
             request_id=outcome.request_id,
             reason=f"{call.name} may have run: its outcome is unknown",
-            call=call,
+            call=shown,
             effect=outcome.effect,
-            outcome_unknown=OutcomeUnknown(key=_key_of(state, index)),
+            outcome_unknown=OutcomeUnknown(key=key),
         )
         return _flush_results(replace(state, requests=(*state.requests, request)))
     end: JsonValue | Absent = UNSET

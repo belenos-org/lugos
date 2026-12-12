@@ -67,6 +67,8 @@ RUNS = Path(__file__).resolve().parents[4] / "conformance" / "fixtures" / "runs"
 """The run fixtures, one folder per case."""
 MEDIA_RUNS = RUNS.parent / "media" / "runs"
 """The two media cases in the run-fixture form (M21, ADR 0026 §6), outside the list of `RUNS`."""
+RETRIES = RUNS.parent / "retries"
+"""The calls that run again (ADR 0008 §4, amended on 12 December 2026), outside that list too."""
 
 
 def as_object(value: JsonValue) -> Mapping[str, JsonValue]:

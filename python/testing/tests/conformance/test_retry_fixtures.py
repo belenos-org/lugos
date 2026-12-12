@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+# Ports: none
+"""The retry fixtures, from the reference to Python (ADR 0008 §4, amended on 12 December 2026).
+
+Each case of `conformance/fixtures/retries/` is a run whose tool call runs again: after a crash,
+or because it returned a form. The record the reference wrote is loaded into a fresh run store and
+resumed with `resume.json`, as a second process would.
+"""
+
+from lugos.core import run_record_from_json, run_record_to_json
+from lugos.testing import OfflineAsyncTestCase, canonical
+
+from ..support.runs import RETRIES, as_object, read_json, resume_record
+from ..support.stores import MapRunStore
+
+CASES = sorted(path.name for path in RETRIES.iterdir() if path.is_dir())
+
+
+class RetryFixturesTest(OfflineAsyncTestCase):
+    """Python resumes the reference's retried calls."""
+
+    async def test_resumes_the_retried_calls(self) -> None:
+        """given the four retry cases, when Python resumes each record with resume.json, then the
+        events equal expected.jsonl and the record final-record.json canonically
+        """
+        self.assertEqual(
+            CASES,
+            [
+                "edited-after-begin",
+                "edited-then-form",
+                "idempotent-form-declined",
+                "retry-form-declined",
+            ],
+        )
+        for name in CASES:
+            with self.subTest(name):
+                case = RETRIES / name
+                setup = as_object(read_json(case / "resume.json"))
+                record = run_record_from_json(read_json(case / "record.json"))
+                store = MapRunStore()
+                self.assertEqual(await store.create(record), "ok")
+
+                resumed = await resume_record(setup, store, record.run_id)
+
+                expected = (case / "expected.jsonl").read_text("utf-8").splitlines()
+                self.assertEqual(resumed.lines, expected)
+                self.assertEqual(
+                    f"{canonical(run_record_to_json(resumed.record))}\n",
+                    (case / "final-record.json").read_text("utf-8"),
+                )
