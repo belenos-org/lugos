@@ -123,6 +123,7 @@ function lab(options: {
 const edit: ApprovalAnswer = { answer: 'approved', input: { n: 2 } }
 const approved: ApprovalAnswer = { answer: 'approved' }
 const filled: ApprovalAnswer = { answer: 'approved', content: { ok: true } }
+const declined: ApprovalAnswer = { answer: 'denied', action: 'decline' }
 
 describe('an edited input', () => {
   it('given a call approved with an edited input, when the process dies after the begin, once then twice, and each question about its unknown outcome is approved, then every question shows the edited input and the call runs with it, once', async () => {
@@ -171,5 +172,57 @@ describe('an edited input', () => {
       { durable: true, ...all },
       { durable: false, ...all },
     ])
+  })
+})
+
+describe('a possible earlier effect', () => {
+  it('given a call that may have run and runs again, after an approved question or because it is idempotent, when it returns a form and the human declines it, then the model reads tool_outcome_unknown', async () => {
+    const seen: unknown[] = []
+    for (const idempotent of [false, true]) {
+      const { process, answer, results } = lab({ idempotent, asks: 1, gated: false })
+      await process(true)
+      await process()
+      if (!idempotent) {
+        await answer(approved)
+        await process()
+      }
+      await answer(declined)
+      await process()
+      seen.push(results)
+    }
+    const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
+    expect(seen).toEqual([unknown, unknown])
+  })
+
+  it('given the same form, when the human fills it in, then the call runs again with the answer', async () => {
+    const { process, answer, question, ran, results } = lab({ asks: 1, gated: false })
+    await process(true)
+    await process()
+    await answer(approved)
+    await process()
+    const asked = await question()
+    expect(asked?.elicitation).toEqual(form)
+    expect(asked?.outcomeUnknown).toEqual({ key: 'id-1:1:0' })
+    await answer(filled)
+    await process()
+    expect(ran).toEqual([{ n: 1 }, { n: 1 }])
+    expect(results).toEqual(['paid'])
+  })
+
+  it('given a call that returned a form with no crash, once or twice, when the human declines the last form, then the model reads denied', async () => {
+    const seen: unknown[] = []
+    for (const forms of [1, 2]) {
+      const { process, answer, results } = lab({ asks: forms, gated: false })
+      await process()
+      for (let n = 1; n < forms; n++) {
+        await answer(filled)
+        await process()
+      }
+      await answer(declined)
+      await process()
+      seen.push(results)
+    }
+    const denied = [{ code: 'denied', message: 'declined' }]
+    expect(seen).toEqual([denied, denied])
   })
 })

@@ -380,8 +380,8 @@
   {
     "id": "approval-request-without-effect",
     "file": "packages/core/src/domain/transition.ts",
-    "find": "const request = { requestId, reason, call, effect, ...asked }",
-    "replace": "const request = { requestId, reason, call, ...asked }",
+    "find": "const request = { requestId, reason, call: shown, effect, ...asked, ...unknown }",
+    "replace": "const request = { requestId, reason, call: shown, ...asked, ...unknown }",
     "guarantee": "An approval request about a tool call carries the tool effect."
   },
   {

@@ -375,14 +375,19 @@ function resume(state: RunState, approvals: Approvals): Transition {
     }
     // An approved ask allows one attempt, as an approved retry does (ADR 0010, section 4).
     if (request.outcomeUnknown || request.elicitation) attempts[call.callId] = request.requestId
-    const { carry } = request
+    const { carry, requestId } = request
     // A question about an edited call holds the edited input, and its retry keeps it.
     const kept = request.call?.input === call.input ? undefined : request.call?.input
     const input = answer.input !== undefined || kept === undefined ? answer.input : JSON.parse(kept)
     const edits = input === undefined ? next.edits : { ...next.edits, [call.callId]: input }
+    // The attempt that returned an answered form is over, so its begin hides no earlier effect.
+    const over = request.elicitation && !request.outcomeUnknown && keyOf(next, index)
+    const journal = next.journal.filter(
+      ({ key, attempt, outcome }) => key !== over || outcome || attempt === requestId,
+    )
     const content = answer.content !== undefined && { answer: answer.content }
     answers[call.callId] = { ...content, ...(carry !== undefined && { carry }) }
-    next = { ...next, cleared: [...next.cleared, index], edits }
+    next = { ...next, cleared: [...next.cleared, index], edits, journal }
   }
   return gate(next, answers, attempts)
 }
@@ -822,13 +827,17 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
   const call = state.batch[index]
   if (state.status !== 'tools' || call === undefined) return { state, commands: [] }
   const editedInput = state.edits[call.callId]
+  const key = keyOf(state, index)
   // A question about the call shows the input it runs with.
   const shown = editedInput === undefined ? call : { ...call, input: JSON.stringify(editedInput) }
   if (outcome.type === 'approval') {
     const { requestId, effect, elicitation, carry } = outcome
     const reason = `${call.name} needs ${elicitation ? 'an answer' : 'approval'}`
     const asked = { ...(elicitation && { elicitation }), ...(carry !== undefined && { carry }) }
-    const request = { requestId, reason, call: shown, effect, ...asked }
+    // A begin loaded from the journal may have run, whatever this attempt asks.
+    const begun = state.journal.some((entry) => entry.key === key)
+    const unknown = begun && { outcomeUnknown: { key } }
+    const request = { requestId, reason, call: shown, effect, ...asked, ...unknown }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   if (outcome.type === 'unknown') {
@@ -836,8 +845,7 @@ function settle(state: RunState, index: number, outcome: ToolOutcome): Transitio
     if (outcome.idempotent) return begin(state, runnable(state, index, call))
     const { requestId, effect } = outcome
     const reason = `${call.name} may have run: its outcome is unknown`
-    const outcomeUnknown = { key: keyOf(state, index) }
-    const request = { requestId, reason, call: shown, effect, outcomeUnknown }
+    const request = { requestId, reason, call: shown, effect, outcomeUnknown: { key } }
     return flushResults({ ...state, requests: [...state.requests, request] })
   }
   const output = (value: JsonValue) =>

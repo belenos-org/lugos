@@ -172,6 +172,11 @@
         "task": "lugos-hkn",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      },
+      {
+        "task": "lugos-8d1",
+        "date": "12 Dec",
+        "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
       }
     ],
     "scripts/test/m16-recipes.test.ts": [
@@ -242,11 +247,21 @@
         "task": "lugos-hkn",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      },
+      {
+        "task": "lugos-8d1",
+        "date": "12 Dec",
+        "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
       }
     ],
     "packages/hitl/test/acceptance/retried-calls.test.ts": [
       {
         "task": "lugos-hkn",
+        "date": "12 Dec",
+        "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
+      },
+      {
+        "task": "lugos-8d1",
         "date": "12 Dec",
         "decision": "Maintainer: reference window for lugos-hkn and lugos-8d1, Rust core tripwire"
       }
