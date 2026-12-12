@@ -120,7 +120,7 @@ under `/lugos`, behind an authentication that reads `x-user`, with a body limit 
 - **Python:** FastAPI 0.168.0, Starlette 1.10.0, uvicorn 0.56.0 with `--lifespan on`, CPython
   3.14.10, on `8507714d`.
 - **Rust:** axum 0.8.9 and its `serve`, tokio 1.54.2, tokio-util 0.7.20, hyper 1.13.1, Rust 1.85.1,
-  on `05a8f51d`.
+  on the commit that adds `lugos-axum`.
 
 | Request | uvicorn | `axum::serve` |
 |---|---|---|

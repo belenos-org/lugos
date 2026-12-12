@@ -1,6 +1,6 @@
 # ADR 0029 — Web framework plugins for Python and Rust: FastAPI and axum (M23)
 
-- **Status:** approved (2026-12-12, by the maintainer: Q1 to Q4 of §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds the questions he answered, Q5 and Q6, which T1 and T2 raised and he approved.
+- **Status:** approved (2026-12-12, by the maintainer: Q1 to Q4 of §11 as recommended; decisions, 12 Dec, "Maintainer: M23 approved"). Before that: proposed (2026-12-12, by the agent; decisions, 12 Dec, "(agent) M23 proposed"), revised the same day after an independent review (verdict revise; last section). M23 is outside the delegated approval: the maintainer approves this ADR and the [M23 specification](../context/plan.md#m23--specification) himself. He has already granted the direction, the licence exception of §3 and the order of §1 (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Section 11 holds the questions he answered, with Q5, Q6 and Q7, which T1, T2 and T6 raised and he approved.
 - **Amends:** ADR 0024 §3 ("FastAPI, Starlette and anyio never enter `uv.lock`") and its rejected alternative "FastAPI or Starlette as a dependency"; ADR 0027 §12 and its follow-up on the Rust `ag-ui` port; ADR 0001 §6 (one licence exception). They keep their text and gain a dated note in T1.
 
 ## Context
@@ -62,6 +62,11 @@ The protocol package never depends on a web framework: only the plugin does. `lu
 - `lugos_router(options) -> Result<axum::Router, LugosError>`, to `merge` or `nest`. Two routes, over the router of `lugos-ag-ui`; the agent name is read from the request's path, not from `Path`, so that `%2F` and undecodable names answer as in the two other languages (fact 5).
 - axum's own answers stay axum's: 404, 405, and 413 by `DefaultBodyLimit` (2 MB by default, the application's to change).
 
+*Amended on 12 December (T6; decisions, 12 Dec, "(agent) M23 T6"):*
+
+- axum gives the URI below the nested prefix, still encoded. Dropping the response's body is the disconnect signal, and reaches the handler's own body. `HEAD` on the queue is answered as its `GET`.
+- A `prefix` in the options is a `config_invalid` error: `nest` gives one.
+
 ### 6. D-60 and the parity maps
 
 The two entries D-60 covers are ported: the comparison with the plugin compares `agui_router` with `lugos_router` under FastAPI, and the import check proves that `lugos.ag_ui` never imports `fastapi`. D-60 is closed when T3 merges; it was never ratified. In Rust the same two entries compare with `lugos-axum`. Both maps count `ag-ui` and `elysia` entries; Rust's two `out-of-scope` rows become one row per reference file, and `a2ui`'s stays.
@@ -122,6 +127,7 @@ None in M23. Each README uses its language's existing wording for a package that
 - **Q4.** The rule changes of §9's table.
 - **Q5** (raised by T1, approved the same day; decisions, 12 Dec, "Maintainer: M23 Q5 approved"). The changes of the second table of §9; and FR-PLG1's test stays in `m23-evidence.test.ts`, where it is, since `licences.test.ts` is pinned.
 - **Q6** (raised by T2, approved the same day; decisions, 12 Dec, "Maintainer: M23 Q6 approved"). `py-check` runs `pyright --verifytypes` on each distribution and refuses a public function whose types are partially unknown. `lugos_router` returns FastAPI's `APIRouter`, and pyright finds 128 symbols without a complete type behind it, in FastAPI and the packages it brings; no honest annotation of ours avoids it. *Approved:* for a distribution whose graph entry lists a third-party package under `python` (today `fastapi` alone), `--ignoreexternal` is added, which judges only the distribution's own symbols; the fifteen other distributions are checked as before. Measured on a planted package with that option: an unannotated parameter, a partially unknown return type and an unannotated method of a class derived from `APIRouter` are still reported, and a function returning `APIRouter` passes. It also cuts that check from 106 s to 9 s in the pinned image. The planted test is in `scripts/test/python-tools.check.ts`.
+- **Q7** (raised by T6, approved the same day; decisions, 12 Dec, "Maintainer: M23 Q7 approved"). `check-deps` read every Rust name `lugos_*` as a crate, so `lugos_router` (§5) counted as an edge to `@lugos/router`, which does not exist. *Approved:* the name is accepted in the crate whose own `src/` declares it as a `pub fn`, when no package of `dependency-graph.json` has that name. A use from another crate, a private function and a function named as a package still fail; the planted test is `scripts/test/deps-rust-functions.test.ts`, and the pinned tests of the rule pass unchanged. A real dependency is also read from `Cargo.toml`, whose rule does not change.
 
 ## Consequences
 
