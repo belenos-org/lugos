@@ -9,6 +9,7 @@ mappings of `str` to `object`, so that a server's own types, such as Starlette's
 
 import asyncio
 import contextlib
+import ipaddress
 import math
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
@@ -40,7 +41,7 @@ _PATH_SAFE = "/!$&'()*+,;=:@[]|"
 
 # A name, an IPv4 address or a bracketed IPv6 one, with or without a port. The client writes `Host`
 # and it goes into the URL before the path, so nothing that could end the authority is let in.
-_AUTHORITY = re.compile(r"(?:[A-Za-z0-9._~%-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]*)?")
+_AUTHORITY = re.compile(r"(?:[A-Za-z0-9._~%-]+|\[([0-9A-Fa-f:.]+)\])(?::[0-9]*)?")
 
 
 def _route_path(scope: Scope) -> str:
@@ -83,6 +84,17 @@ def _headers(scope: Scope) -> dict[str, str]:
     return headers
 
 
+def _is_authority(host: str) -> bool:
+    found = _AUTHORITY.fullmatch(host)
+    if found is None or found[1] is None:
+        return found is not None
+    try:
+        ipaddress.IPv6Address(found[1])
+    except ValueError:
+        return False
+    return True
+
+
 def _authority(scope: Scope, headers: Mapping[str, str]) -> str:
     """Return the host of the request's URL: the `Host` header, else the server's address.
 
@@ -93,7 +105,7 @@ def _authority(scope: Scope, headers: Mapping[str, str]) -> str:
     name, port = server if len(server) == 2 else ("", "")
     address = f"[{name}]:{port}" if ":" in str(name) else f"{name}:{port}"
     given = (headers.get("host", ""), address)
-    return next((host for host in given if _AUTHORITY.fullmatch(host)), "localhost")
+    return next((host for host in given if _is_authority(host)), "localhost")
 
 
 def _request(scope: Scope, body: bytes) -> HttpRequest:

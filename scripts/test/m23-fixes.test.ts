@@ -23,7 +23,7 @@ const MAP = 'conformance/parity/rust.md'
 const IN_EXIT = 'in exit (2026-12-30)'
 
 describe('M23 T10 fixes', () => {
-  it('J4: given a Rust map whose ag-ui and elysia entries are all pending, when check-parity runs with M23 in progress, then in exit, then no wave-5 threshold is read before the exit, and each package then fails its own', async () => {
+  it('J4: given a Rust map whose ag-ui and elysia entries are all pending, when check-parity runs with M23 in progress, then in exit, then nothing is refused before the exit, and each pending entry and each package’s threshold fails at it', async () => {
     const suite: SuiteFile[] = JSON.parse(read('conformance/spec-suite.json')).files
     const guarded: GuardedEntry[] = JSON.parse(read('conformance/guarded.json')).entries
     const wave5 = (path: string) => RUST_WAVE_5.some((name) => path.startsWith(`packages/${name}/`))
@@ -41,7 +41,7 @@ describe('M23 T10 fixes', () => {
     const modules = (await readTestModules(REPOSITORY, 'rust')).filter(
       (module) => !module.ports.some(wave5),
     )
-    const thresholds = (status: string) =>
+    const problemsAt = (status: string) =>
       checkParity({
         mapPath: MAP,
         map,
@@ -56,13 +56,25 @@ describe('M23 T10 fixes', () => {
         wave4Status: 'done (2026-12-11)',
         wave5Status: status,
         language: 'rust',
-      }).filter((problem) => problem.includes(': wave 5: '))
+      })
+    const thresholds = (status: string) =>
+      problemsAt(status).filter((problem) => problem.includes(': wave 5: '))
+    const pending = (status: string) =>
+      problemsAt(status).filter((problem) =>
+        problem.endsWith(`is pending while the milestone is ${status}`),
+      )
     const counted = (name: string) =>
       suite
         .filter(({ path }) => path.startsWith(`packages/${name}/test/usage/`))
         .reduce((sum, { entries }) => sum + entries.length, 0)
 
     expect(thresholds('in progress')).toEqual([])
+    expect(pending('in progress')).toEqual([])
+    for (const name of RUST_WAVE_5) {
+      expect(
+        pending(IN_EXIT).filter((problem) => problem.includes(`packages/${name}/`)),
+      ).not.toEqual([])
+    }
     const atExit = thresholds(IN_EXIT)
     for (const name of RUST_WAVE_5) {
       expect(counted(name), name).toBeGreaterThan(0)

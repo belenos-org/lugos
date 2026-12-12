@@ -179,3 +179,13 @@ tests are beside the criteria's own, so they carry no ID. Each was run before it
   the other two languages.
 - **J7: `root_path` was untested, and a README was late.** `test_mounted_at_agents` was seen red with
   the line taken out, 404 against 200. `rust/README.md` no longer says that wave 5 is in progress.
+
+The second judgment, of `838e3b15`, found J1 to J3 and J5 to J7 closed and returned "needs
+correction", 68.75 of 100, for one blocking finding (J9): `check-parity` refused the J5 test, which
+stood in a file that ports a reference test. `b063e8e0` had already moved it, and
+`scripts/ci-local.sh all` passed there. Its two minor findings:
+
+- **J8: a bracketed `Host` that is no IPv6 address, such as `[dead]`, gave a 500.** Red:
+  `test_host_is_never_a_path`, the `ValueError` of `urlsplit`. Such a host is now passed over too.
+- **J10: nothing failed when a pending wave-5 gap was let through at the exit.** The J4 case now
+  asserts that refusal, and was seen red with `wave5Status` taken out of it.
