@@ -1,6 +1,6 @@
 # ADR 0030 — Persistent stores for runs and approvals, and the identities they record
 
-- **Status:** proposed (2026-12-12, by the agent, at the maintainer's request; `lugos-dfo.10`). Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
+- **Status:** accepted (2026-12-12, by the maintainer: "Oui pour q1 a q7", the recommended answers of section 11), then **amended the same day** on his proposal: JSON files become a product store, and one set of rules serves every storage (section 12, which prevails over sections 4, 8 and 10 where they differ; its questions Q8 and Q9 wait for him). Before that: proposed the same day, by the agent, at his request; `lugos-dfo.10`. Nothing here is built. Revised the same day after an independent review (verdict *revise*, then *accept with changes* on the corrected text; last section). Section 11 holds the questions only the maintainer can answer. Code starts after he approves this ADR and a specification drawn from section 10.
 - **Amends, once accepted:** the rows of [ADR 0008](0008-durable-runs.md) §1 ("A durable store (a database adapter) is the application's") and the `@lugos/hitl` README sentence "No storage engine". They keep their text and gain a dated note.
 
 ## Context
@@ -219,7 +219,7 @@ lugos stays a library: it gives surfaces, and provides neither a control plane n
 
 ## 7. Positioning texts
 
-The maintainer removed the promise "a small core" and asked that lugos stop calling itself small (decisions, 12 Dec). These are proposals: nothing below is changed yet.
+The maintainer removed the promise "a small core" and asked that lugos stop calling itself small (decisions, 12 Dec). These were proposals; he approved them (Q5), and they are applied except where the table says *unchanged*.
 
 | Where | Today | Proposed |
 |---|---|---|
@@ -227,7 +227,7 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | `rust/README.md` | "lugos is a small SDK…" | "lugos is a library for building AI agents and agentic systems…" |
 | `docs/comparison.md`, "What this means" | "**lugos is small on purpose.** Its core has one runtime dependency. You add packages one by one, and every outside service is an adapter you write or pick." | "**You install only what you use.** The core has one runtime dependency. You add packages one by one, and every outside service is an adapter you write or pick." |
 | GitHub repository description | "A small, free (CeCILL-C) TypeScript SDK for predictable, testable and cheap AI agents. No premium tier, no toll, vendor-neutral." | "Library for AI agents and agentic systems in TypeScript, Python and Rust: durable runs, human approval, budgets, offline tests. Free software (CeCILL-C), vendor-neutral, no telemetry." |
-| Test data in the three languages | "lugos is a small TypeScript SDK" as sample text | Changed with `AGENTS.md`, if no recorded cassette holds it |
+| Test data in the three languages | "lugos is a small TypeScript SDK" as sample text | Unchanged: the pin record freezes that reference test, and the sentence describes nothing to a reader |
 | ADR 0001, 0008, 0009, 0014, 0018, review of 11 December | "small" as a reason | Unchanged: they are dated records. ADR 0002 and 0009 already carry the note of 12 December |
 
 "State of the art" is written as an aim, not as a claim: section 2 shows that others have part of it.
@@ -239,7 +239,7 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | Option | Why not |
 |---|---|
 | Ship nothing, document the port | Section 3: the shipped contracts accept broken stores, and a careful author got PostgreSQL wrong. The multi-process contract alone (T1) would be the honest minimum if the package is refused |
-| File store as a product | It passed every test. But old revisions must stay for the compare-and-set to hold, so folders grow; hard links fail on some file systems; a scan replaces every query. SQLite gives more with no dependency |
+| ~~File store as a product~~ (adopted: section 12) | It passed every test. But old revisions must stay for the compare-and-set to hold, so folders grow; hard links fail on some file systems; a scan replaces every query. SQLite gives more with no dependency |
 | A database client, an ORM, a migration tool | Dependencies heavier than the feature, and the application already has its own |
 | Redis or an object store first | Each needs another way to compare and set, and Redis can lose recent writes with its usual settings ([persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/), read 2026-12-12). The contract lets anyone add one |
 | Building on a workflow engine (Temporal, DBOS, Restate) | Each brings its own runtime or server, so it is a choice of architecture that belongs to the application, which can still call lugos from one |
@@ -279,6 +279,81 @@ The maintainer removed the promise "a small core" and asked that lugos stop call
 | Q5 | Positioning texts of section 7, with the public GitHub description? | Yes, as written |
 | Q6 | Size thresholds, failing tripwires in Python and Rust included? | Keep all of them as an engineering rule. `@lugos/sql` starts with a target of 700 lines in TypeScript, set again after T3; Python and Rust get theirs in the specification |
 | Q7 | Which clients may the tests use? They are development tools, never installed with lugos | TypeScript: none, Bun's built-in client passes the 20 contract cases; its concurrent use and Node stay to be tested, the latter with `pg` (MIT) if needed. Python: `asyncpg` (Apache-2.0); `psycopg` is LGPL and excluded. Rust: `psql` from the PostgreSQL container, whose `\bind` takes parameters, and `rusqlite` (MIT) for SQLite, without its default features, which bring a crate under Zlib, outside the allowed list. Each one's dependency tree is checked against the allowed licences before it enters |
+
+## 12. Amendment: one set of rules, three storages (2026-12-12)
+
+The maintainer asked whether dependency inversion could let each user choose their store: JSON by default, SQLite or PostgreSQL. It can, and the result is simpler than section 4.
+
+**The idea.** `RunStore` and `ApprovalStore` mix two things: rules (versions, leases, fencing, one final answer) and storage. Section 3 showed that the rules are what an author gets wrong. So lugos writes them once, over a much smaller port that knows no rule:
+
+```ts
+interface RecordStorage {
+  read(kind, id): Promise<{ revision, body } | undefined>
+  replace(kind, id, revision, body, index): Promise<boolean>   // false if the record moved since `revision`
+  find(kind, { status?, group? }): Promise<body[]>
+}
+```
+
+```mermaid
+flowchart TD
+  A[Agent and approval desk] --> P[RunStore and ApprovalStore ports]
+  P --> R[Rules: versions, leases, fencing, answers. Written once]
+  R --> S[RecordStorage port: read, replace, find]
+  S --> J[JSON files]
+  S --> L[SQLite]
+  S --> G[PostgreSQL]
+  S --> X[The application's own storage]
+```
+
+An application with another database writes these three functions, not eleven methods with their races. It can still implement the two ports directly, as today.
+
+**Measured** with throwaway code and the thresholds of section 3: 62 lines of rules, 47 for JSON, and 27 for SQL, where SQLite and PostgreSQL share every statement.
+
+| | JSON files | SQLite | PostgreSQL 17 |
+|---|---|---|---|
+| Shipped contracts | 20/20 | 20/20 | 20/20 |
+| 220 crashes: second ticket, lost approval, unreadable store | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| 100 races of eight, one winner | 100 | 100 | 100 |
+| 120 histories, linearizable (Porcupine) | 120 | 120 | 120 |
+| 40 requests answered by six processes, one answer kept | 40 | 40 | 40 |
+| One save of 20 KB, p50 / p99 | 1.1 / 2.1 ms | 2.1 / 3.4 ms | 0.9 / 1.4 ms |
+| One save of 1 MB, p50 / p99 | 4.7 / 7.0 ms | 4.1 / 6.9 ms | 7.0 / 10.1 ms |
+
+**What it simplifies.**
+
+- The stale read of section 3 cannot happen: a run and its journal are one record, replaced as a whole. The fence column, the second read of `acquire` and the question of where to keep the journal disappear.
+- Each change of SQLite is one statement: no `BEGIN IMMEDIATE`. It was measured here **without WAL**, in SQLite's default journal mode, so the corruption bug of section 4 does not apply; that is why a small save is slower than in section 3.
+- JSON files need only the standard library, in the three languages. **Rust gets a persistent store with no new crate.**
+- Rules to keep equal across languages: one set, not two dialects of it.
+
+**What it costs.** The whole record is written at each save, even for one journal entry. That is the measured 4 to 10 ms for 1 MB. A busy record makes a writer decide again; a lease leaves one writer in practice.
+
+**The JSON store.** One folder per record; each revision is a file whose name is taken with a hard link, which fails if the name exists. Section 8 rejected files because old revisions had to stay; they no longer do: a revision is removed once enough newer ones exist, and a writer so late that its name was removed sees a much newer revision and gives up. Measured again keeping 4 revisions, to make removals frequent: 20/20, 100 crashes, 50 races and 120 histories, all correct.
+
+| Fits | Does not fit |
+|---|---|
+| Development, command-line tools, one machine, a few thousand records | Several machines, network folders, file systems without hard links: the store checks at its creation and refuses |
+| Reading the state by eye, or with any tool | Searches over many records: listing pending approvals reads every record |
+
+Files are created readable by their owner only. They hold the conversation: the README says to encrypt them with the wrappers of `@lugos/governance` when it matters, and never to commit the folder.
+
+**JSON as the default.** Guides and examples start with it, and the short form `openStores('./data')` gives it. One limit is kept: **the application names the folder.** lugos never writes to disk a conversation that nobody asked to keep.
+
+```ts
+const stores = openStores('./data')                    // JSON files
+const stores = openStores(sqliteStorage(database))     // SQLite
+const stores = openStores(postgresStorage(query))      // PostgreSQL
+const stores = openStores(myStorage)                   // anything with read, replace and find
+```
+
+**Still true from section 4:** guarantees and their conditions, managed stores (tenant, labels, purge; `RecordStorage` gains what they need), migration, encryption, and the multi-process contract, which now also tests a `RecordStorage` alone. **Tasks:** T2 becomes the rules, the JSON storage and the contract of `RecordStorage`; T3 becomes SQLite and PostgreSQL; the others stand.
+
+**Not done:** this amendment was measured by its author only; no independent review yet. Windows and macOS were not tested. The histories still do not cover releases and the state.
+
+| # | Question for the maintainer | Recommendation |
+|---|---|---|
+| Q8 | JSON by default, with a folder the application names? | Yes |
+| Q9 | The package now holds more than SQL: `@lugos/stores` instead of `@lugos/sql`? | Yes; no name is reserved yet |
 
 ## Independent review, 2026-12-12
 

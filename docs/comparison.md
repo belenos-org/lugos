@@ -23,7 +23,7 @@ Other agent frameworks are good at many things lugos does not try to do. This pa
 
 - **Most frameworks now cover the basics.** Budgets, human approval and resumable state exist almost everywhere. lugos does not claim to be the only one with them.
 - **The differences are in what comes with the library.** Several frameworks send telemetry by default, pick a vendor's model when you give none, or keep features behind a licence key or a hosted service. lugos does none of these, and its CI proves it on every commit: the dependency tree may not contain a hosted gateway client, tests run with the network denied, and no package has a default endpoint.
-- **lugos is small on purpose.** Its core has one runtime dependency. You add packages one by one, and every outside service is an adapter you write or pick.
+- **You install only what you use.** The core has one runtime dependency. You add packages one by one, and every outside service is an adapter you write or pick.
 - **Choose something else when** you want hundreds of ready-made integrations, a hosted studio or console, a Python-first framework today, or a large community. Those are real strengths of the projects above.
 
 ## Harness²

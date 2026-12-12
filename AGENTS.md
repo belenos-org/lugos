@@ -17,7 +17,7 @@ This file holds what applies everywhere. Rules that concern one folder live in t
 
 ## What lugos promises
 
-lugos is a small TypeScript SDK for AI agents that are predictable, testable and cheap to run. What sets it apart is that it has **no premium tier and no toll**, and it is **vendor-neutral**: every provider, store and service is an adapter that the calling application constructs and passes in. Every change keeps three promises: free software (CeCILL-C), no telemetry, no implicit network call.
+lugos is a library for building AI agents and agentic systems in TypeScript, Python and Rust. Its aim is the state of the art in what makes an agent dependable: runs that survive a crash, approvals that cannot be answered twice, enforced budgets, and tests without a network. It integrates with control planes and AI gateways; it does not provide them. What sets it apart is that it has **no premium tier and no toll**, and it is **vendor-neutral**: every provider, store and service is an adapter that the calling application constructs and passes in. Every change keeps three promises: free software (CeCILL-C), no telemetry, no implicit network call.
 
 In practice:
 
