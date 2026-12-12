@@ -2538,6 +2538,90 @@ Independent review 1 (11 Dec, of `39447a1d`), verdict revise: B1, B2, I1 to I5 a
 
 T4 and T5 run in two worktrees outside the main checkout after T3; T2 and T3 may run in parallel; `lugos-mcp` merges first (the maintainer's order, item 3). T1 alone writes `conformance/unpinned.json` before T7; any later window entry waits for the task holding it. Each task names its criteria's failing check first.
 
+## M23 — specification
+
+**Status:** proposed (2026-12-12, revised after an independent review; [ADR 0029](../decisions/0029-web-framework-plugins.md); outside the delegated approval: the maintainer approves it himself; decisions, 12 Dec, "(agent) M23 proposed").
+
+**Implementations:** python, rust
+
+### Context
+
+An Elysia application plugs lugos in with `app.use(lugos(...))`. A FastAPI application can only mount an ASGI application, which its authentication dependencies, its OpenAPI document and its shutdown do not reach; a Rust application has nothing, since the AG-UI handler is not ported. The maintainer asked for the equivalent of the plugin in both languages (decisions, 12 Dec, "Maintainer: FastAPI and axum as the equivalents of Elysia"). Facts and design: ADR 0029.
+
+### Goals
+
+- **G1.** `lugos-fastapi`: agents, approvals and the queue as a FastAPI router, guarded by the application's dependencies and drained at its shutdown.
+- **G2.** `lugos-ag-ui` in Rust: the reference's mapping, handler and router, with no async runtime and no web framework.
+- **G3.** `lugos-axum`: the same routes as an `axum::Router`.
+- **G4.** The three plugins answer alike, judged by the exchanges recorded from the reference's plugin; D-60 is closed.
+
+### Non-goals
+
+- **NG1.** Rust `a2ui`; a web framework in `lugos-ag-ui`, in either language; other frameworks.
+- **NG2.** A server, uvicorn or tokio in a lockfile; authentication, CORS or rate limits of lugos's own.
+- **NG3.** Publication, or a change of the reference or of the published APIs of Python.
+- **NG4.** A licence exception beyond `typing-extensions`.
+
+### Stories
+
+- **S1.** As a FastAPI developer, I include one router and my agents, their approvals and the queue are served behind my own authentication.
+- **S2.** As an operator, I stop a FastAPI application and the approved runs it serves finish first.
+- **S3.** As a Rust developer, I serve an agent to an AG-UI client from any server, and nothing approved is cut off when the client leaves.
+- **S4.** As an axum developer, I nest one router and get the same routes.
+- **S5.** As the maintainer, I see every new dependency named, every entry ported or justified, and red evidence for every criterion.
+
+### Criteria
+
+| ID | Story | Given | When | Then | Check and seam | Task |
+|---|---|---|---|---|---|---|
+| FR-PLG0 | S5 | The tree at each M23 commit | `m23-evidence.test.ts` | No reference package differs from M23's base; the pinned files in the window are those ADR 0029 §9 names; `uv.lock` gains the 11 distributions of ADR 0029 fact 2 and `rust/Cargo.lock` the ten crates of fact 4, and nothing else but lugos's own | `m23-evidence.test.ts` | T1 |
+| FR-PLG1 | S5 | `typing-extensions` under PSF-2.0 in the Python environment; another package under PSF-2.0; `typing-extensions` under an unlisted licence; a crate named `typing-extensions` under PSF-2.0 | `check-licences` | The first passes, the three others fail naming the package and the licence | `licences.test.ts` | T1 |
+| FR-PLG2 | S5 | A planted `import fastapi` in `python/ag-ui/src`, a planted `fastapi` requirement in another distribution, a planted `axum` in `rust/ag-ui` | `check-deps` | Each fails naming the file and the rule | `m23-evidence.test.ts` | T1 |
+| FR-PLG3 | S1 | The exchanges of `conformance/fixtures/ag-ui/router.json`, a prefix on `include_router` | They are replayed through a FastAPI application | Statuses, content types and bodies equal the recorded ones, but for the paths and methods FastAPI answers itself (404, 405) | `python/fastapi/tests/conformance/` | T2 |
+| FR-PLG4 | S1 | A `Depends` that refuses a caller; one that accepts; one that reads the request body and one that declares `Body()` | A run, a resume and a queue read are sent through each | The refused caller gets the dependency's answer, no lugos hook is called and no request body is read; the others are served once, with the same body, and a disconnect still stops a new run | `python/fastapi/tests/acceptance/` | T2 |
+| FR-PLG5 | S1 | An application given hand-written OpenTelemetry tracer and logger providers (no SDK enters the lock), and a run whose message holds a planted text; a hook that raises with the planted text | The run, a malformed body and the failing hook are sent | No span attribute and no log record holds the planted text; with no provider set, importing and serving opens no connection | `python/fastapi/tests/acceptance/` | T2 |
+| FR-PLG6 | S2 | A resumed run whose approved tool waits, its client gone; the router included directly, and nested in another router of an application with its own lifespan | The application's lifespan shuts down | The tool returns, the run ends, then the application's lifespan closes; a new run whose client left is cancelled | `python/fastapi/tests/acceptance/` | T2 |
+| FR-PLG7 | S1 | A body above `max_body_size`; the agent names `x%3Fy`, `a%2Fb`, `%zz`, `%ff` and the path `a/b`; the OpenAPI document | They are sent under a prefix that itself contains `/agents/`; the document is read | 413 with nothing run; each answers as `agui_router` does, `a/b` with 404 and never agent `b`; the document holds both routes, and no queue without `approvals` | `python/fastapi/tests/acceptance/` | T2 |
+| FR-PLG8 | S5 | The two entries of `router.test.ts` that D-60 covers | Python runs them | The answers of `agui_router` and of the FastAPI router are equal over one approval's life, and no module of `lugos.ag_ui` imports `fastapi`; D-60 is closed and the map has no gap citing it | parity map | T3 |
+| FR-PLG9 | S3 | The 44 `ag-ui` entries and the fixtures `events.json` and `handler.json` | Rust runs them | Strict entries ported or divergences, usage at least 90 %; every stream equals the recorded frames and passes the AG-UI 1.0 schema | parity map; `rust/ag-ui/tests/` | T4 |
+| FR-PLG10 | S3 | A new run and a resumed run whose approved tool is running, each durable; a handler future dropped just after the claim; a response body never read; a resumed batch where one tool call ends the run while an approved one still runs | The client leaves, or stops reading | The new run's tool sees the abort and finishes its clean-up, and the run's record ends as aborted; every resumed run reaches its end, its approved tools ran once to their end, and no claim stays held; the response body runs nothing itself | `rust/ag-ui/tests/acceptance_*.rs` | T4 |
+| FR-PLG11 | S3 | The `elysia` entries, `router.json`, and the run the reference interrupted in `conformance/fixtures/ag-ui/runs/approval/` | Rust's router serves them | Statuses, content types and bodies equal; the reference's run resumes to the reference's events; a refused resume writes and runs nothing | parity map; `rust/ag-ui/tests/` | T5 |
+| FR-PLG12 | S4 | The exchanges of `router.json`, nested under a prefix; names holding `%2F`, `%zz` and `%ff`; a body above axum's limit | They are replayed through an `axum::Router` | Equal to the recorded ones, but for the paths and methods axum answers itself; the names answer as in `lugos-ag-ui`; 413 with nothing run | `rust/axum/tests/` | T6 |
+| FR-PLG13 | S1, S3, S4 | The public items of the three packages, their READMEs and the Elysia and AG-UI guides | The usage, API, README, coverage and size gates | Each item is used by a usage test and is in its snapshot; each README runs offline, says that the package is not published and, for FastAPI, what FastAPI records by itself; coverage and the sizes of ADR 0029 §8 hold | the existing gates | T2, T4, T6 |
+| FR-PLG14 | S5 | `docs/context/usage/m23-red-evidence.md` | `m23-evidence.test.ts` | One row per criterion, naming a test that exists and was observed red on its assertion before its code; complete once M23 is in exit | `m23-evidence.test.ts` | T1, T8 |
+
+### Errors and boundaries
+
+The refusals are the reference's, with their texts (400, 401, 403, 404, 409, 415, 500). What differs is the framework's own: FastAPI and axum answer 404 for another path and 405 for another method in their own words, and axum writes its own 413. A missing approvals hook or two agents with one name fail when the router is built, not at the first request.
+
+### Non-functional requirements
+
+- **NFR-PLG1.** No network in the gates: in-process ASGI and `Service` calls; containers `--network=none` once installed.
+- **NFR-PLG2.** No telemetry of lugos's own, no server, no runtime and no default URL.
+- **NFR-PLG3.** The public APIs of the published packages do not change.
+
+### Test approach
+
+Test first, each criterion red on its assertion before its code (FR-PLG14). T2 starts with FR-PLG3 (S1) and T4 with one recorded stream of FR-PLG9 (S3), the thinnest paths; FR-PLG12 is S4's outer check. The oracles are the recordings of the reference and the vendored schema, never the code under test. One check by hand per framework, with a real server, outside the gates (T7).
+
+### Assumptions
+
+- **A1.** The compiled `pydantic-core` wheel installs offline in both uv images, and in `py-pack`'s clean environment from wheels that `install` fetched (ADR 0029 §9); T1's plant confirms it.
+- **A2.** pyright strict and `--verifytypes` accept `lugos.fastapi`'s signatures although FastAPI's use `Any`; otherwise T2 narrows them in lugos's own types, with no ignore.
+- **A3.** `check-parity` accepts one reference file ported by two distributions; otherwise T3 extends `parity.ts`, which is not pinned.
+
+### Tasks
+
+- **T1** gates: the plant, the window entries, the licence exception, the import rule of `deps-python.ts`, the pack stage, wave 5 in `parity.ts`, the graph keys, the size rows, `m23-evidence.test.ts` and the dated notes of ADR 0001, 0024 and 0027.
+- **T2** `lugos-fastapi` (after T1).
+- **T3** the two D-60 entries in Python, D-60 closed (after T2). Python is complete here.
+- **T4** Rust `lugos-ag-ui`: mapping and handler (after T1).
+- **T5** Rust `lugos-ag-ui`: approvals and router (after T4).
+- **T6** `lugos-axum` (after T5).
+- **T7** guides, `python/README.md`, `rust/README.md`, the glossary (each `AGENTS.md` changes with the package that changes its rule, in T2, T4 and T6), and the two checks by hand (after T3 and T6).
+- **T8** exit evidence, then the pin move as data (after T7).
+- **T9** independent judgment (after T8), then the maintainer's acceptance.
+
 ## Way of working
 
 - **One milestone at a time.** Each milestone ends with a short report to the maintainer: evidence for every exit criterion, what changed in the design, and the next milestone.
