@@ -447,14 +447,14 @@ Three cases of the list above gave the model a wrong word about a possible effec
 
 | Case | Before | Now |
 |---|---|---|
-| A call that may have run runs again, alone because it is idempotent or after an approved question, and throws | `tool_failed` | **`tool_outcome_unknown`**, with the words of the error, in the journal too |
+| A call that may have run runs again, alone because it is idempotent or after an approved question, and throws or returns an error that says that nothing happened | `tool_failed`, or the tool's code | **`tool_outcome_unknown`**, with the words of the error, in the journal too |
 | A begun call whose tool is now `read`, retried after an approval | no begin was saved: a second crash ran it again under the same approval | **the begin is saved**: a second crash asks a human again |
 | A saved tool content whose tool is now the end tool | `tool_failed` | **the saved content** |
 
-- **What a failure is:** an error thrown, a `toolError('tool_failed', …)`, as the MCP and A2A adapters report one, or tool content that the end tool returned. Any other code of `toolError` is the tool's own word and stays: `tool_timeout`, for example, already leaves the outcome open.
-- **A first attempt that fails still reads `tool_failed`**, also when its failure was saved before a crash. So does the attempt that follows an answered form: the attempt before it had stopped to ask.
+- **What a failure is:** an error thrown, tool content that the end tool returned, or a `toolError` whose code says that nothing happened: `tool_failed`, `denied`, `input_invalid`, `unknown_tool` or `tool_not_offered`. Such a code speaks of the last attempt only, and the MCP and A2A adapters return `input_invalid` from inside `execute`. The three other codes stay, since none says that nothing happened: `tool_timeout`, `output_invalid` and `tool_outcome_unknown`. *(Corrected the same day, after the review: the first version of this amendment kept every code but `tool_failed`.)*
+- **A first attempt that fails still reads `tool_failed`**, or the code its tool returned, also when its failure was saved before a crash. So does the attempt that follows an answered form: the attempt before it had stopped to ask.
 - **The journal keeps what the model reads.** The outcome of such a rerun is saved as `coded`, `tool_outcome_unknown`, a form that every version reads. The refusal of an end tool's content is saved as `coded`, `tool_failed`. So a saved content always comes from a time when its tool was not the end tool, or from a version before this amendment: it is then used too.
 - **A `read` tool that never began saves no begin**, as before, even when its call was approved or answered a form.
 - **A saved value whose tool is now the end tool** ends the run with this value, as before.
 - **Not corrected: a tool that becomes `idempotent`.** A call that began before the change runs again with no human. To know it, the begin would have to say how the tool was declared, a new saved field in three languages. The advice above is the answer: keep the declaration of a tool until no saved run can still call it.
-- **Shared cases:** `rerun-throws`, `retry-throws`, `tool-now-read` and `tool-now-end` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now name its end tool, `endOn`.
+- **Shared cases:** `rerun-refuses`, `rerun-throws`, `retry-throws`, `tool-now-read` and `tool-now-end` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now name its end tool, `endOn`.

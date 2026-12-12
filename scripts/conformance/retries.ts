@@ -3,7 +3,7 @@
 // The retry fixtures (ADR 0008 §4, amended on 12 December 2026; `lugos-hkn`, `lugos-8d1`): durable
 // runs whose tool call runs again, under `conformance/fixtures/retries/<case>/` in the form of the
 // run fixtures, with those whose `beforeTool` hook is asked again at recovery (§5; `lugos-hlq`) and
-// those whose tool a later deployment removed (§5; `lugos-k8d`), and those whose rerun throws, or
+// those whose tool a later deployment removed (§5; `lugos-k8d`), and those whose rerun fails, or
 // whose tool a later deployment declares otherwise (`lugos-5is`).
 // They are outside the closed list of `fixtures/runs/`, whose cases run each write
 // call at most once per key. `edited-after-begin` starts from a record that no writing process of
@@ -45,6 +45,9 @@ const EDITED = { c1: { answer: 'approved', input: EDIT } } as const
 const APPROVED = { c1: { answer: 'approved' } } as const
 const FILLED = { c1: { answer: 'approved', content: { front: true } } } as const
 const USED_KEY = { c1: { throw: 'key already used' } } as const
+const REFUSED = {
+  c1: { error: { code: 'input_invalid', message: 'the service knows no such draft' } },
+} as const
 const DENY: Decision = { kind: 'deny', reason: 'quota' }
 const ASK: Decision = { kind: 'interrupt', reason: 'quota' }
 const DECLINED = { c1: { answer: 'denied', action: 'decline', reason: 'declined' } } as const
@@ -108,6 +111,8 @@ const GONE_APPROVED =
   'given an approved call whose tool is gone, when the run resumes, then the model reads tool_outcome_unknown when the call may have run: a begun call, an approved retry, an idempotent rerun, an answered form the tool had returned, with or without a run store, after a lapse too; a call that had not begun reads tool_failed, and a saved outcome is used'
 const RERUN_THROWS =
   'given a call that may have run, when its idempotent rerun or its approved retry throws, or reports tool_failed, then the model reads tool_outcome_unknown with the words of the error, and the journal keeps it so, with the usage the tool reported, for the next recovery'
+const RERUN_REFUSES =
+  'given a call that may have run, when its idempotent rerun or its approved retry returns a code that says that nothing happened, then the model reads tool_outcome_unknown with the message of the tool, and the journal keeps it so; a code that leaves the outcome open stays'
 const NOW_READ =
   'given a call that may have run, when its tool becomes read, then its approved retry saves its begin: after a second crash a human is asked again, and nothing runs twice under one approval'
 const NOW_END =
@@ -186,6 +191,17 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       publish({ idempotent: true }),
       { calls: PUBLISHED, kill: 'begin' },
       { calls: FORM, answers: [{}, DECLINED] },
+    ),
+  },
+  // An idempotent call runs again alone and its tool refuses the input, as a remote server may: the
+  // first attempt may have had its effect.
+  'rerun-refuses': {
+    source: CHANGED_SOURCE,
+    title: RERUN_REFUSES,
+    setup: setup(
+      publish({ idempotent: true }),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: REFUSED, answers: [{}] },
     ),
   },
   // An idempotent call runs again alone and throws: the first attempt may have had its effect.

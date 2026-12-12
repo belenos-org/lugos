@@ -7,6 +7,7 @@ import {
   defineAgent,
   type SerializedRunState,
   type ToolContext,
+  type ToolErrorCode,
   toolContent,
   toolError,
 } from '@lugos/core'
@@ -85,6 +86,50 @@ describe('a call that runs again after a possible effect', () => {
         if (dies) await lab.resume()
         expect(lab.read, `${tool}, run store: ${durable}, died ${dies}`).toEqual([['tool_failed']])
         expect(lab.effects).toHaveLength(1)
+      }
+    }
+  })
+})
+
+describe('a tool that refuses the call it runs again', () => {
+  const codes: readonly ToolErrorCode[] = [
+    ...(['denied', 'input_invalid', 'unknown_tool', 'tool_not_offered', 'tool_failed'] as const),
+    ...(['tool_timeout', 'output_invalid', UNKNOWN] as const),
+  ]
+  const open: readonly ToolErrorCode[] = ['tool_timeout', 'output_invalid', UNKNOWN]
+  const gives = (code: ToolErrorCode) => () => toolError(code, 'said the service')
+
+  it('given a call that may have run, when its idempotent rerun or its approved retry returns a code that says that nothing happened, then the model reads tool_outcome_unknown with the message of the tool, and the journal keeps it so; a code that leaves the outcome open stays', async () => {
+    for (const code of codes) {
+      for (const tool of ['again', 'free'] as const) {
+        const lab = rightsLab({ calls: [['c1', tool]] })
+        await lab.start('after effect c1')
+        if (tool === 'free') {
+          await lab.resume()
+          await lab.answer()
+        }
+        lab.gives[tool] = gives(code)
+        await lab.resume()
+        const told = open.includes(code) ? code : UNKNOWN
+        expect({ tool, code, read: lab.read }).toEqual({ tool, code, read: [[told]] })
+        expect(await outcomes(lab)).toEqual([
+          { type: 'coded', code: told, message: 'said the service' },
+        ])
+      }
+    }
+  })
+
+  it('given a first attempt, or the one that follows an answered form, when the tool returns any code, then the model reads this code', async () => {
+    for (const code of codes) {
+      for (const tool of ['free', 'form', 'ask'] as const) {
+        const lab = rightsLab({ calls: [['c1', tool]] })
+        lab.gives[tool] = gives(code)
+        await lab.start()
+        if (tool !== 'free') {
+          await lab.answer()
+          await lab.resume()
+        }
+        expect({ tool, code, read: lab.read }).toEqual({ tool, code, read: [[code]] })
       }
     }
   })

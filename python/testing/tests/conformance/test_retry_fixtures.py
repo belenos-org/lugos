@@ -18,6 +18,7 @@ from ..support.stores import MapRunStore
 # `lugos-5is`). Each must still differ from the reference: the port that corrects one takes it out
 # of this list.
 PENDING = [
+    "rerun-refuses",
     "rerun-throws",
     "retry-throws",
     "tool-gone-approved",
@@ -46,9 +47,9 @@ class RetryFixturesTest(OfflineAsyncTestCase):
                 "hook-denies-settled",
                 "idempotent-form-answered",
                 "idempotent-form-declined",
-                *PENDING[:1],
+                *PENDING[:2],
                 "retry-form-declined",
-                *PENDING[1:],
+                *PENDING[2:],
             ],
         )
         for name in CASES:

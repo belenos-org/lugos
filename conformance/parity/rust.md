@@ -2,7 +2,7 @@
 
 One row per reference test file of the waves at the spec pin, and one per package outside them ([ADR 0018](../../docs/decisions/0018-multi-language-ports.md), section 4): waves 1 and 2 are M15's, wave 3 (`context`, `models`, `governance`) is M18's ([ADR 0021](../../docs/decisions/0021-models-context-governance-ports.md), section 2), wave 4 (`mcp`, `a2a`) is M22's ([ADR 0027](../../docs/decisions/0027-rust-protocol-ports.md), section 7), and wave 5 (`ag-ui`, `elysia`) is M23's ([ADR 0029](../../docs/decisions/0029-web-framework-plugins.md), section 6). `check-parity` counts the entries the Rust implementation tests carry, from each test module's `Ports:` line and each test's title; every entry not ported has one gap, its title as a JSON string, then its reason: `ts-only: <why>`, `divergence D-n` or `pending T-n`.
 
-Divergences that no entry shows: D-62, the cases `tool-gone-approved`, `tool-gone-begun` and `tool-gone-settled` of `conformance/fixtures/retries/`, and D-63, the cases `rerun-throws`, `retry-throws`, `tool-now-read` and `tool-now-end`, which are recorded from the reference and which Rust does not resume like it yet ([divergences](../divergences.md)).
+Divergences that no entry shows: D-62, the cases `tool-gone-approved`, `tool-gone-begun` and `tool-gone-settled` of `conformance/fixtures/retries/`, and D-63, the cases `rerun-refuses`, `rerun-throws`, `retry-throws`, `tool-now-read` and `tool-now-end`, which are recorded from the reference and which Rust does not resume like it yet ([divergences](../divergences.md)).
 
 | Reference file | Ported | Gaps |
 |---|---|---|

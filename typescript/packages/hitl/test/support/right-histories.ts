@@ -56,16 +56,24 @@ const broken: NonNullable<Tool['validate']> = {
     },
   },
 }
+/** The codes a tool may return itself; the last two leave the outcome open. */
+const CODES = [
+  ...(['denied', 'input_invalid', 'unknown_tool', 'tool_not_offered'] as const),
+  ...(['tool_timeout', 'output_invalid'] as const),
+]
 /** What a tool may give after its effect, in place of its usual value. */
 const GIVES: readonly (() => unknown)[] = [
   () => {
     throw new Error('key already used')
   },
   () => toolError('tool_failed', 'key already used'),
+  ...CODES.map((code) => () => toolError(code, 'said the service')),
   () => toolContent([{ type: 'image', data: 'aGk=', mediaType: 'image/png' }], 'shown'),
 ]
 /** The words about a call that says nothing of an earlier start: it never had one. */
-const EARLY: readonly unknown[] = ['input_invalid', 'unknown_tool', 'tool_failed']
+const EARLY: readonly unknown[] = [
+  ...(['input_invalid', 'unknown_tool', 'tool_not_offered', 'tool_failed'] as const),
+]
 
 /** What the human answered about one request of a call. */
 type Answered = {
@@ -233,26 +241,37 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     if (!['pay', 'again'].includes(name) && !harmless && runs > 1 + retries) {
       tell(`${what} had ${runs} effects with ${retries} approved retries`)
     }
-    if (result === 'denied' && !harmless && lab.passed.includes(`before effect ${callId}`)) {
+    // What a tool itself says of its first attempt is its word.
+    const own = giving.has(name) && mine.length > 0
+    if (
+      result === 'denied' &&
+      !harmless &&
+      !own &&
+      lab.passed.includes(`before effect ${callId}`)
+    ) {
       tell(`the model read denied about ${what}, which had started`)
     }
     // A form the tool returned is declined with no effect to hide; anything else must not say so.
-    if (result === 'denied' && lab.stoppedWrites.has(callId) && said('denied').length === 0) {
+    if (
+      result === 'denied' &&
+      !own &&
+      lab.stoppedWrites.has(callId) &&
+      said('denied').length === 0
+    ) {
       tell(`the model read denied about ${what}, which had returned a form`)
     }
     const started = lab.stoppedWrites.has(callId) || lab.passed.includes(`before effect ${callId}`)
     const changed = stricter.has(name) || lab.gone.has(name)
-    const failed = result === 'tool_failed' && mine.length > 0 && giving.has(name)
-    if (EARLY.includes(result) && (started || !changed) && !harmless && !failed) {
+    if (EARLY.includes(result) && (started || !changed) && !harmless && !own) {
       tell(`the model read ${String(result)} about ${what}, which had started or is valid`)
     }
-    if (EARLY.includes(result) && lab.doubtful.has(callId)) {
+    if ([...EARLY, 'denied'].includes(result) && lab.doubtful.has(callId)) {
       tell(`the model read ${String(result)} about ${what}, which an earlier process may have run`)
     }
     // A human who declines the form of a running tool stops a call that had no effect yet.
     const declined = lab.forms.includes(callId) && said('denied').length > 0
     const hides = EARLY.includes(result) || (result === 'denied' && !declined)
-    if (lab.begun.has(callId) && hides && !failed) {
+    if (lab.begun.has(callId) && hides && !own) {
       tell(`the model read ${String(result)} about ${what}, whose begin is saved`)
     }
     if (result === UNKNOWN && !lab.stoppedWrites.has(callId) && !lab.doubtful.has(callId)) {
@@ -278,8 +297,7 @@ export async function rightHistory(seed: number): Promise<readonly string[]> {
     }
     const no = refused.has(callId) || said('denied').length > 0
     // Refused by the rights service, or stopped by what a later deployment changed.
-    const thrown = giving.has(name) && mine.length > 0
-    const withdrawn = checks.some(({ right }) => right === 'refuse') || changed || thrown
+    const withdrawn = checks.some(({ right }) => right === 'refuse') || changed || own
     if (REFUSALS.includes(result) && !no && !withdrawn) {
       tell(`the model read ${result} about ${what}, which nobody refused`)
     }

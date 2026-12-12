@@ -15,7 +15,8 @@ use support::runs;
 /// The cases Rust does not resume as the reference yet (divergences D-62, `lugos-k8d`, and D-63,
 /// `lugos-5is`). Each must still differ from the reference: the port that corrects one takes it out
 /// of this list.
-const PENDING: [&str; 7] = [
+const PENDING: [&str; 8] = [
+    "rerun-refuses",
     "rerun-throws",
     "retry-throws",
     "tool-gone-approved",
@@ -42,13 +43,14 @@ fn each_retried_call_resumes_in_rust() {
             "idempotent-form-answered",
             "idempotent-form-declined",
             PENDING[0],
-            "retry-form-declined",
             PENDING[1],
+            "retry-form-declined",
             PENDING[2],
             PENDING[3],
             PENDING[4],
             PENDING[5],
-            PENDING[6]
+            PENDING[6],
+            PENDING[7]
         ]
     );
     for case in &cases {

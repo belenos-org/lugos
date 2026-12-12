@@ -18,7 +18,10 @@ const EDIT_TEXT = '{"post":"édité","views":1e+21,"weight":0.5}'
 const DRAFT = '{"post":"draft"}'
 
 /** The cases that state the journal the resumed process leaves. */
-const LAST = ['idempotent-form-answered', 'rerun-throws', 'retry-throws', 'tool-now-read']
+const LAST = [
+  ...['idempotent-form-answered', 'rerun-refuses', 'rerun-throws', 'retry-throws'],
+  'tool-now-read',
+]
 
 /** What one case gives once resumed: its questions, the inputs that ran and the last result. */
 async function resumed(name: string) {
@@ -50,7 +53,7 @@ async function resumed(name: string) {
 }
 
 describe('the retry fixtures', () => {
-  it('given the fifteen retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, a declined form gives tool_outcome_unknown only after a possible earlier effect, a missing tool hides neither a begin nor a saved outcome, a rerun that throws gives tool_outcome_unknown, and a tool declared otherwise keeps the begin of a retry and a saved content', async () => {
+  it('given the sixteen retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, a declined form gives tool_outcome_unknown only after a possible earlier effect, a missing tool hides neither a begin nor a saved outcome, a rerun that fails or refuses gives tool_outcome_unknown, and a tool declared otherwise keeps the begin of a retry and a saved content', async () => {
     expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
     const begun = [{ key: 'w-1:1:0' }]
     expect(await resumed('edited-after-begin')).toEqual({
@@ -126,6 +129,14 @@ describe('the retry fixtures', () => {
     const message = 'Error: key already used'
     const code = 'tool_outcome_unknown'
     const asked = { input: DRAFT, form: false, unknown: true }
+    const refused = { code, message: 'the service knows no such draft' }
+    expect(await resumed('rerun-refuses')).toEqual({
+      journal: begun,
+      last: [{ key: 'w-1:1:0', outcome: { type: 'coded', ...refused } }],
+      questions: [],
+      inputs: [{ post: 'draft' }],
+      output: [refused],
+    })
     expect(await resumed('rerun-throws')).toEqual({
       journal: begun,
       last: [{ key: 'w-1:1:0', outcome: { type: 'coded', code, message } }],

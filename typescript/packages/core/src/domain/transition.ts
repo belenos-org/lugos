@@ -909,11 +909,14 @@ export function mayHaveRun(
   return entryOf(state, index) !== undefined || (grant !== undefined && hadBegun(grant, asksFirst))
 }
 
+/** The codes that do not say that nothing happened. */
+const openCodes: readonly string[] = ['tool_timeout', 'output_invalid', 'tool_outcome_unknown']
+
 /**
- * The outcome in the words that the model reads and the journal keeps. `tool_failed` would hide the
- * possible effect of an earlier attempt, so that an error says it instead; a tool that had only
- * stopped to ask its form, and now runs on, has none to tell. The end tool gives the run's output,
- * which is JSON: tool content cannot be one.
+ * The outcome in the words that the model reads and the journal keeps. Any other code than those of
+ * `openCodes` would hide the possible effect of an earlier attempt, so that the result says it
+ * instead, with the same message; a tool that had only stopped to ask its form, and now runs on, has
+ * none to tell. The end tool gives the run's output, which is JSON: tool content cannot be one.
  */
 function worded(state: RunState, settled: Settled): ToolOutcome {
   const { index, outcome, early } = settled
@@ -922,7 +925,7 @@ function worded(state: RunState, settled: Settled): ToolOutcome {
     ? 'the end tool cannot return tool content: the run output is JSON'
     : outcome.type === 'threw'
       ? `${outcome.error.name}: ${outcome.error.message}`
-      : outcome.type === 'coded' && outcome.code === 'tool_failed' && outcome.message
+      : outcome.type === 'coded' && !openCodes.includes(outcome.code) && outcome.message
   if (failure === false) return outcome
   const { usage } = outcome
   const failed = { type: 'coded', message: failure, ...(usage && { usage }) } as const
