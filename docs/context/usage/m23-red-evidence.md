@@ -150,3 +150,32 @@ the ten crates ADR 0029 names, and the window holds the files it approves.
   `lugos-axum` 77 (350).
 
 The pin moves in the next commit, as data.
+
+## Findings of the independent judgment (T9 and T10, `lugos-6dg.10`)
+
+The judgment of `0cbacf6b` returned "needs correction", 58.75 of 100, with seven findings. These
+tests are beside the criteria's own, so they carry no ID. Each was run before its fix.
+
+- **J1, blocking: a `Host` header chose the agent.** `asgi_app` put the header in the URL as sent, so
+  a run for `public` with `Host: shop.test/agents/payroll/runs?` ran `payroll`, past a FastAPI
+  dependency on its path. Red: `test_host_is_never_a_path` (`python/ag-ui/tests/acceptance/test_asgi.py`)
+  and `test_host` (`python/fastapi/tests/acceptance/test_paths.py`), `assertEqual` on the URL the
+  hook read. The host must now be a name or an address with an optional port, else the server's
+  address is used. Beyond the finding, a target with no leading `/` (`x/agents/payroll/runs`) did the
+  same: it now gets 404, seen red with that line taken out.
+- **J2, blocking: time grew with the square of the path.** Red: `test_long_paths`, an encoded path of
+  60 KB not answered within 5 s. The end of the raw path is now found by its decoded length,
+  counted back once; the whole suite of `lugos-fastapi` then takes 0.3 s.
+- **J3: a dependency's background tasks were dropped.** Red: `test_background_tasks`, `(200, [])`
+  against `(200, ['RUN_FINISHED'])`.
+- **J4: two gate rules had no failing case.** `scripts/test/m23-fixes.test.ts` plants one for Rust's
+  wave-5 thresholds and one for a wheel's third-party requirements. The rules were right, so each test
+  passed at once and was seen red with its rule taken out.
+- **J5: 403 before 409 was untested in Rust.** `a_stranger_is_refused_before_a_contradiction_is_told`
+  (`rust/ag-ui/tests/unit_resume.rs`) passed at once, and was seen red with the two checks swapped.
+- **J6: Rust took `"status": { "resolved": null }` for `"resolved"`.** Red: `a_body_is_read_strictly`
+  (`rust/ag-ui/tests/unit_handler.rs`), the resume hook reached by a body that must get 400. The
+  crate's README now says that a byte-order mark and half of a surrogate pair get 400 too, unlike in
+  the other two languages.
+- **J7: `root_path` was untested, and a README was late.** `test_mounted_at_agents` was seen red with
+  the line taken out, 404 against 200. `rust/README.md` no longer says that wave 5 is in progress.

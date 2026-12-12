@@ -26,8 +26,9 @@ fn two_content_types_get_415() {
     assert_eq!(tasks.block_on(serve(request, Default::default())).status, 415);
 }
 
-/// A body is read strictly: invalid UTF-8, a `null` resume and a nesting deeper than the reader's
-/// limit are invalid, and no hook sees them.
+/// A body is read strictly: invalid UTF-8, a byte-order mark, half a surrogate pair, a `null`
+/// resume, a resume status that is not a string and a nesting deeper than the reader's limit are
+/// invalid, and no hook sees them.
 #[test]
 fn a_body_is_read_strictly() {
     let mut not_text = run_body("r1").to_string().into_bytes();
@@ -36,11 +37,21 @@ fn a_body_is_read_strictly() {
     no_resume["resume"] = json!(null);
     let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
     let deep = run_body("r1").to_string().replace("\"state\":{}", &format!("\"state\":{deep}"));
-    for body in [not_text, no_resume.to_string().into_bytes(), deep.into_bytes()] {
+    let marked = format!("\u{feff}{}", run_body("r1"));
+    let half = run_body("r1").to_string().replace("\"r1\"", "\"\\ud800\"");
+    assert!(half.contains("\\ud800"));
+    let mut keyed = run_body("r1");
+    keyed["resume"] = json!([{
+        "interruptId": "q1", "status": { "resolved": null }, "payload": { "answer": "approved" },
+    }]);
+    let texts = [marked, half, no_resume.to_string(), keyed.to_string(), deep];
+    for body in texts.map(String::into_bytes).into_iter().chain([not_text]) {
         let tasks = Tasks::default();
         let agent = scripted(Vec::new(), Vec::new()).0;
         let start = |_| panic!("the body is invalid");
-        let serve = agui_handler(AguiHandlerOptions::new(agent, start, tasks.spawn()));
+        let mut options = AguiHandlerOptions::new(agent, start, tasks.spawn());
+        options.resume = Some(Arc::new(|_| panic!("the body is invalid")));
+        let serve = agui_handler(options);
         let mut request = posted(&run_body("r1"));
         request.body = body;
         assert_eq!(tasks.block_on(serve(request, Default::default())).status, 400);

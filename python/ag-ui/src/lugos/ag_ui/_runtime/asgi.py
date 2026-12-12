@@ -10,6 +10,7 @@ mappings of `str` to `object`, so that a server's own types, such as Starlette's
 import asyncio
 import contextlib
 import math
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
 from typing import TypeAlias
 from urllib.parse import quote
@@ -37,19 +38,26 @@ AsgiApp: TypeAlias = Callable[
 # What a WHATWG URL keeps unencoded in a path, besides ASCII letters, digits and `-._~`.
 _PATH_SAFE = "/!$&'()*+,;=:@[]|"
 
+# A name, an IPv4 address or a bracketed IPv6 one, with or without a port. The client writes `Host`
+# and it goes into the URL before the path, so nothing that could end the authority is let in.
+_AUTHORITY = re.compile(r"(?:[A-Za-z0-9._~%-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]*)?")
+
 
 def _route_path(scope: Scope) -> str:
     """Return the percent-encoded path below `root_path`, as the reference's `Request.url` has it.
 
     It is `raw_path` when the server gives one, else `path` encoded again, so that the router
     decodes each name once. Servers that keep the mount in `path` or `raw_path` and those that
-    strip it both route alike.
+    strip it both route alike. It starts with `/` even when the client's target does not, so that
+    the host before it in the URL always ends there.
     """
     raw = scope.get("raw_path")
     if isinstance(raw, bytes):
         path = quote(raw.split(b"?", 1)[0], safe=_PATH_SAFE + "%")
     else:
         path = quote(str(scope.get("path", "/")), safe=_PATH_SAFE)
+    if not path.startswith("/"):
+        path = f"/{path}"
     root = quote(str(scope.get("root_path", "")), safe=_PATH_SAFE)
     if root and path.startswith(root) and path[len(root) : len(root) + 1] in ("", "/"):
         return path[len(root) :] or "/"
@@ -75,12 +83,24 @@ def _headers(scope: Scope) -> dict[str, str]:
     return headers
 
 
+def _authority(scope: Scope, headers: Mapping[str, str]) -> str:
+    """Return the host of the request's URL: the `Host` header, else the server's address.
+
+    One that is no authority is passed over, such as `shop.test/agents/other/runs?` or the path of
+    a Unix socket: read as part of the URL, it would choose the route.
+    """
+    server = _items(scope.get("server"))
+    name, port = server if len(server) == 2 else ("", "")
+    address = f"[{name}]:{port}" if ":" in str(name) else f"{name}:{port}"
+    given = (headers.get("host", ""), address)
+    return next((host for host in given if _AUTHORITY.fullmatch(host)), "localhost")
+
+
 def _request(scope: Scope, body: bytes) -> HttpRequest:
     headers = _headers(scope)
-    server = _items(scope.get("server"))
-    host = headers.get("host") or (f"{server[0]}:{server[1]}" if len(server) == 2 else "localhost")
     query = scope.get("query_string", b"")
     tail = f"?{query.decode('latin-1')}" if isinstance(query, bytes) and query else ""
+    host = _authority(scope, headers)
     url = f"{scope.get('scheme', 'http')}://{host}{_route_path(scope)}{tail}"
     return HttpRequest(url=url, method=str(scope.get("method", "GET")), headers=headers, body=body)
 

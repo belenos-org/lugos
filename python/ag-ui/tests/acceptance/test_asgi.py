@@ -230,6 +230,53 @@ class AsgiTest(OfflineAsyncTestCase):
         unknown = (404, "Unknown agent.")
         self.assertEqual(answers, [(200, "served"), unknown, unknown, unknown])
 
+    async def test_host_is_never_a_path(self) -> None:
+        """given agents `public` and `payroll`, when a run for `public` carries a `Host` that is no
+        authority, or a target with no leading `/`, as some servers pass on, then the path alone
+        picks the agent, and the URL the hook reads takes the server's address instead
+        """
+        seen: list[str] = []
+
+        def start(ctx: AguiStartContext) -> HttpResponse:
+            seen.append(ctx.request.url)
+            return HttpResponse(status=200, headers={}, body=served())
+
+        async def served() -> AsyncIterator[bytes]:
+            yield b"served"
+
+        def agent(name: str) -> Agent:
+            return define_agent(name=name, model=fake_model([]), budget=Budget(max_steps=1))
+
+        app = asgi_app(
+            agui_router(agents={name: agent(name) for name in ("public", "payroll")}, start=start)
+        )
+        public, payroll = "/agents/public/runs", "/agents/payroll/runs"
+        address = ("lugos.test", 80)
+        socket = ("/run/agents/payroll/runs?", None)
+        cases: list[tuple[str, str, tuple[str, int | None] | None, list[str]]] = [
+            (f"shop.test{payroll}?", public, address, ["http://lugos.test:80" + public]),
+            (f"shop.test{payroll}#", public, address, ["http://lugos.test:80" + public]),
+            (f"shop.test\\{payroll}?", public, address, ["http://lugos.test:80" + public]),
+            ("[shop.test", public, address, ["http://lugos.test:80" + public]),
+            ("shop.test, other.test", public, address, ["http://lugos.test:80" + public]),
+            ("shop\xe9.test", public, address, ["http://lugos.test:80" + public]),
+            ("shop.test:8080", public, address, ["http://shop.test:8080" + public]),
+            ("[::1]:8080", public, address, ["http://[::1]:8080" + public]),
+            ("", public, ("::1", 80), ["http://[::1]:80" + public]),
+            ("", public, socket, ["http://localhost" + public]),
+            ("", public, None, ["http://localhost" + public]),
+            ("shop.test", f"x{payroll}", address, []),
+            ("shop.test", f"http://other.test{payroll}", address, []),
+        ]
+        for host, path, server, urls in cases:
+            headers = [(b"host", host.encode("latin-1")), (b"content-type", b"application/json")]
+            scope = {**http_scope(path), "headers": headers, "server": server}
+            driver = Driver(requests_of(new_run_body("r1")))
+            seen.clear()
+            await within(app(scope, driver.receive, driver.send), "the answer")
+            status = 200 if urls else 404
+            self.assertEqual((driver.sent[0]["status"], seen), (status, urls), (host, path))
+
     async def test_new_run(self) -> None:
         """FR-PRO10: given a new run whose tool takes time, served by asgi_app, when the client
         disconnects mid-run (http.disconnect, or a send that fails), then the run ends aborted,

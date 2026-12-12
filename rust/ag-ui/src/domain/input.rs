@@ -3,7 +3,7 @@
 //! lugos's own structural check of a `RunAgentInput` body (ADR 0006, section 4): only what the
 //! handler relies on is checked, and the other keys are kept as sent, for forward compatibility.
 
-use serde::de::{Deserializer, Error};
+use serde::de::{Deserializer, Error, IntoDeserializer};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -34,6 +34,7 @@ pub struct AguiResumeEntry {
     /// The interrupt's id: the request id of an approval.
     pub interrupt_id: String,
     /// How it was settled.
+    #[serde(deserialize_with = "named")]
     pub status: AguiResumeStatus,
     /// The answer, untrusted and unchecked; `Some(Value::Null)` for JSON `null`.
     #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
@@ -68,6 +69,11 @@ pub struct AguiRunInput {
 fn non_empty<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
     let text = String::deserialize(deserializer)?;
     if text.is_empty() { Err(D::Error::custom("an empty id")) } else { Ok(text) }
+}
+
+/// Reads a status from its name alone: serde would also take a variant as an object's one key.
+fn named<'de, D: Deserializer<'de>>(deserializer: D) -> Result<AguiResumeStatus, D::Error> {
+    AguiResumeStatus::deserialize(String::deserialize(deserializer)?.into_deserializer())
 }
 
 /// Reads a field that is there: a `null` is a value like any other, never an absence.

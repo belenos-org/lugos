@@ -104,7 +104,7 @@ assert!(text.contains("TEXT_MESSAGE_CONTENT") && text.contains("RUN_FINISHED"));
 
 **An audited agent.** `AuditedAgent` of `lugos-governance` is a type of its own (divergence D-38) and does not implement `RunnableAgent`. A wrapper can implement it, but its run handle hands over no residual: the tool calls still running when such a run ends are dropped with it.
 
-**Limits.** The handler receives a body that your server has read: cap its size there. A body that is not UTF-8, or nests deeper than 128 levels, gets 400.
+**Limits.** The handler receives a body that your server has read: cap its size there. A body that is not UTF-8, starts with a byte-order mark, holds half of a surrogate pair (`"\ud800"`) or nests deeper than 128 levels gets 400, where the TypeScript and Python handlers read the second and the third.
 
 ## Non-goals
 

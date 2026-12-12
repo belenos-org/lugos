@@ -4,6 +4,7 @@
 """Paths, the body limit and the OpenAPI document (ADR 0029, section 2): FR-PLG7."""
 
 import json
+import time
 
 from fastapi import FastAPI
 from lugos.ag_ui import AguiStart, AguiStartContext
@@ -60,6 +61,55 @@ class PathsTest(OfflineAsyncTestCase):
                         self.assertEqual(
                             got.text, "Unknown agent." if "/" not in sent else "Not found."
                         )
+
+    async def test_host(self) -> None:
+        """given a `Host` that holds the path of another agent, when a run is sent, then the agent
+        FastAPI matched runs, so that a dependency on its path cannot be bypassed
+        """
+        served = Served()
+        urls: list[str] = []
+
+        def start(ctx: AguiStartContext) -> AguiStart:
+            urls.append(ctx.request.url)
+            return AguiStart(input="Hello", model=fake_model([text_turn("Hello.")]))
+
+        app = FastAPI()
+        agents = {name: served.agent(name) for name in ("public", "payroll")}
+        app.include_router(lugos_router(agents=agents, start=start), prefix=PREFIX)
+        headers = {"content-type": "application/json", "host": "shop.test/agents/payroll/runs?"}
+        got = await request(app, f"{PREFIX}/agents/public/runs", run_body("r1"), headers=headers)
+        self.assertEqual((got.status, urls), (200, ["http://lugos.test:80/agents/public/runs"]))
+
+    async def test_mounted_at_agents(self) -> None:
+        """given an application that a server mounts at `/agents`, when a run is sent, then the
+        mount is not taken off the route below it
+        """
+        served = Served()
+        served.models = [fake_model([text_turn("Hello.")])]
+        app = FastAPI()
+        app.include_router(served.router())
+        path = "/agents/agents/writer/runs"
+        got = await request(app, path, run_body("r1"), root_path="/agents")
+        self.assertEqual((got.status, served.bodies), (200, ["r1"]))
+
+    async def test_long_paths(self) -> None:
+        """given paths of 60 KB with many encoded characters, when runs are sent, then each is
+        refused in time that grows with its length, not with its square: no client holds the
+        event loop
+        """
+        served = Served()
+        app = FastAPI()
+        app.include_router(served.router(), prefix="/open")
+        for path in (
+            "/open%2Fagents" + "/%41" * 15_000 + "/runs",
+            "/open/agents" + "/%41" * 15_000 + "/runs",
+            "/open/agents" + "/a" * 15_000 + "%41" * 10_000 + "/runs",
+        ):
+            with self.subTest(path[:24]):
+                before = time.process_time()
+                got = await request(app, path, run_body("r1"))
+                self.assertEqual((got.status, served.log), (404, []))
+                self.assertLess(time.process_time() - before, 1)
 
     async def test_no_raw_path(self) -> None:
         """given a server that gives no raw path, when a run is sent to `b`, then it is served"""

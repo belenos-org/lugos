@@ -27,21 +27,29 @@ from lugos.core import AgentEvent, ConversationStore, HttpResponse, RunnableAgen
 def _encoded(raw_path: object, path: str) -> bytes | None:
     """Return the end of `raw_path` that decodes to `path`: the path below the prefix, as sent.
 
-    The prefix may itself hold `/agents/`, so every `/` is tried. None when the server gives no
-    raw path, or when the client encoded the `/` that starts the route.
+    The prefix may itself hold `/agents/`, so the end is found by its decoded length, counted back
+    one `/` at a time: the client chooses the path, and the time must not grow with its square.
+    None when the server gives no raw path, or when the client encoded the `/` that starts the
+    route.
     """
     if not isinstance(raw_path, bytes):
         return None
     raw = raw_path.split(b"?", 1)[0].decode("latin-1")
-    ends = (raw[index:] for index, char in enumerate(raw) if char == "/")
-    return next((end.encode("latin-1") for end in ends if unquote(end) == path), None)
+    start, left = len(raw), len(path)
+    for segment in reversed(raw.split("/")[1:]):
+        start -= len(segment) + 1
+        left -= len(unquote(segment)) + 1
+        if left <= 0:
+            break
+    return raw[start:].encode("latin-1") if unquote(raw[start:]) == path else None
 
 
 class _Exchange(Response):
     """Hands the exchange to `app`, at `path` below the prefix.
 
     A dependency may have read the request body already. It is read through the request that
-    FastAPI gave the dependencies, which keeps it, and replayed.
+    FastAPI gave the dependencies, which keeps it, and replayed. The background tasks that they
+    added, which FastAPI puts on the response, run once the exchange has ended.
     """
 
     def __init__(self, app: AsgiApp, request: Request, path: str) -> None:
@@ -75,6 +83,8 @@ class _Exchange(Response):
         raw = _encoded(scope.get("raw_path"), self._path)
         below = {**scope, "path": self._path, "raw_path": raw, "root_path": ""}
         await self._app(below, replay, send)
+        if self.background is not None:
+            await self.background()
 
 
 def lugos_router(

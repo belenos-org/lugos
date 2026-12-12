@@ -7,7 +7,7 @@ import json
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from fastapi import Body, Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request
 from lugos.testing import OfflineAsyncTestCase, fake_model
 
 from ..support.agents import (
@@ -93,6 +93,21 @@ class DependenciesTest(OfflineAsyncTestCase):
                 self.assertEqual(served.bodies, ["r1", "r2"])
                 self.assertEqual(served.log.count("published"), 1)
                 self.assertEqual(len(seen), 3)
+
+    async def test_background_tasks(self) -> None:
+        """given a dependency that adds a background task, when a run is sent, then the task runs
+        once, after the whole answer, as on any FastAPI route
+        """
+        served = Served()
+        served.models = [fake_model([text_turn("Hello.")])]
+        seen: list[object] = []
+
+        async def audit(tasks: BackgroundTasks) -> None:
+            tasks.add_task(lambda: seen.append(exchange.types[-1]))
+
+        exchange, answered = open_exchange(application(served, audit), RUNS, run_body("r1"))
+        await within(answered, "the end of the exchange")
+        self.assertEqual((exchange.status, seen), (200, ["RUN_FINISHED"]))
 
     async def test_disconnect(self) -> None:
         """FR-PLG4: given a dependency that read the request body, when the client of a new run
