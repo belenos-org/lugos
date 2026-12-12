@@ -18,3 +18,48 @@ only with the JSON storage of T2, which must pass both parts.
 | FR-STO1 | `typescript/packages/stores/test/acceptance/record-storage-contract.test.ts` "FR-STO1: …", first part (one process) | The cases of `recordStorageContract` | `13d13985` | `toContain('replace: of eight changes at once from one revision, one is accepted')`: received `[]` for the storage that looks, then writes |
 | FR-STO1 | `typescript/packages/stores/test/acceptance/record-storage-contract.test.ts` "FR-STO1: …", second part (several processes) | The work and the check of `recordStorageRace` | `13d13985` | `toContain('one change per revision')`: received `[]` for the storage that looks, then writes |
 | FR-STO20 | `scripts/test/m24-evidence.test.ts` "FR-STO20: given the red-evidence record, …" | This record | `13d13985` | `expect(exists(RECORD)).toBe(true)`: received `false` |
+
+## Parties, approver and `authorize` in TypeScript (T4, `lugos-2gq.8`)
+
+`bun test` in the pinned Bun image, on the sources of the base commit and before any source of T4
+was written. The 25 tests of `typescript/packages/hitl/test/acceptance/` `authorize.test.ts`, `parties.test.ts` and
+`right-histories.test.ts` failed, each on an assertion.
+
+| Criterion | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|
+| FR-STO16 | `typescript/packages/hitl/test/acceptance/parties.test.ts` "FR-STO16: given a run with parties, …" | `parties` on the run record, `approver` and `authorization` on an answer, `ctx.approval` | `82f9c87e` | `expect(stored?.parties).toEqual(PARTIES)`: received `undefined` |
+| FR-STO16 | `typescript/packages/governance/test/acceptance/parties.test.ts` "FR-STO16: given a run with parties whose call is approved …" | The three fields on `AuditEntry` (the core and the desk had theirs by then) | `82f9c87e` | The entries of the agent lack `parties` |
+| FR-STO17 | `typescript/packages/hitl/test/acceptance/authorize.test.ts` "FR-STO17: given an approved call that had its effect before its process was killed, …" | `authorize` on the agent | `82f9c87e` | `expect(effects).toHaveLength(1)`: received 2; the retried call ran again with the right withdrawn |
+
+FR-STO2 (T2, T3) also asks for the cases of the new fields in the store contracts. They are here:
+`typescript/packages/testing/test/contracts/party-fields.test.ts` failed because a store that drops
+the fields passed every case (received `[]`, not the case that names them).
+
+The other rows of the two tables of ADR 0030 (sections 5 and 13), in `authorize.test.ts` unless
+another file is named:
+
+| Row | First failing assertion at the base |
+|---|---|
+| Allowed: asked once, before the begin | The order has no `authorize c1` before the begin |
+| Never started, refused | The model reads the result `ticket done`, not `denied` |
+| Idempotent rerun; journal holds the outcome | No check was recorded (`[]`) |
+| Unknown outcome, no approved retry | The check of the approved retry: 0, not 1 |
+| Form before the start; returned form | No check was recorded (length 0) |
+| `beforeModel` approved | No check of the tool call of the same run (`[]`) |
+| `beforeTool` and `authorize` together | No check of the approved call (0) |
+| Lapsed authorization, on a call, a form, an unknown outcome, a hook | The run ends (`end`), not `interrupted` |
+| Outage for one call of two; outage, then each answer | No `decision` event of the other call (`[]`); the call ran |
+| Desk without `runs` | The record stays `claimed`, not `interrupted` |
+| Two held calls in reverse order, and a third | The ids of the requests are `undefined` |
+| Status of a held run | `finished`, not `stranded` |
+| Time limit, late answer | `end`, not `interrupted` |
+| Lease lost, or signal fired, during the check | The effect happened |
+| Two processes at once | Both ended the run |
+| Signed token (`parties.test.ts`) | The promise did not reject |
+| `validUntil` already past (`parties.test.ts`) | `ok`, not `invalid` |
+| `identify` of the Elysia plugin (`elysia/test/acceptance/approver.test.ts`) | Never called (`[]`); 200, not 500; no `metadata.lugos.held` |
+
+Two tests did not go red this way. `typescript/packages/core/test/unit/authorize.test.ts` was
+written after its code, and seen failing with the two checks removed: `did not throw`, and
+`input_invalid` instead of `tool_outcome_unknown`. The governance test of a refused signed token
+passed from the start: it guards the audit, which copied no refused value before T4 either.

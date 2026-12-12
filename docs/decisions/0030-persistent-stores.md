@@ -445,6 +445,42 @@ Also observed:
 - **An edited input is lost after a crash.** A human approves a call with an edited input, the process dies after the begin, and the human approves the retry: the tool runs with the model's input, under the same key. [ADR 0008](0008-durable-runs.md) §4 says that the retry has the same input. `editedInput` corrects it. It deserves its own fix and test, without waiting for T4.
 - **A question can hide an earlier effect.** When an approved retry returns a form and the human declines it, the model reads "denied", although the first attempt may have run.
 
+### Built in TypeScript (M24 T4, 2026-12-12)
+
+Every row of the two tables above has its test, and all hold (`packages/hitl/test/acceptance/authorize.test.ts`). The core had changed since the prototype: the question about an edited call now holds the edited input (`lugos-hkn`), a form can carry a possible effect (`lugos-8d1`), and `beforeTool` keeps what the journal says (`lugos-hlq`). What differs from the plan above:
+
+- **No `editedInput`.** The request's `call.input` already holds the edit, and a held request goes back unchanged.
+- **`held` is on the request, not on the run state.** It says which call waits, and a reader of one request knows that it is already answered. It also makes each saved state differ from the one before, which a desk without `runs` needs.
+- **`parties` is on the run record, beside the state.** An older core rewrites the state and would drop a field it does not know. The save port carries them, so `authorize` and the tool receive them at each resume. Section 5 placed them in the state; that sentence is replaced.
+- **`authorizeTimeoutMs` is required with `authorize`** and has no default, like `leaseMs`: the right value depends on the lease. The timer also fires the `signal` that `authorize` receives. A late answer starts nothing.
+- **A held run reads `stranded`**, so `working` for MCP and A2A, when every request is held. This needs no new status and is true: no human is expected, and a resume continues the run. With one request that waits for a human, it reads `interrupted`.
+- **An approval of a `beforeModel` interrupt that has lapsed** asks the hook again, since no tool call is there to ask about.
+- **Invalid input.** When an approved retry or an idempotent rerun no longer passes the tool's validation, the model reads `tool_outcome_unknown`, not `input_invalid`.
+- **Signed tokens.** The desk looks for a JOSE header (base64url JSON, then two dots) anywhere in a reference, `Bearer` values included.
+- **Elysia** takes the approver from a new optional hook, `identify`; AG-UI only marks a held interrupt.
+
+`authorize` and `beforeTool` are never asked about the same start:
+
+| When | `beforeTool` | `authorize` |
+|---|---|---|
+| First start, no approval | Asked | Not asked |
+| Start that an approval allows, at the resume and at each recovery after it | Not asked again | Asked |
+| Recovery before any approval | Asked again | Not asked |
+| The journal holds the outcome | Cannot change it | Not asked |
+| Refused, the call never started | `denied` | `denied` |
+| Refused, the call may have run | `tool_outcome_unknown` | `tool_outcome_unknown` |
+| The function fails | The run ends with an error | The call is held |
+
+**Random histories.** 400,000 runs with crashes at any boundary, changing rights, hooks that change their mind, edits, forms, denials and lapsing authorizations, each brought to its end and judged by a small model that reads the outside logs only: no guarantee broken. 1,500 of them run in the gate. Twelve faults planted in the code were each caught, eleven of them by 4,000 such histories and all twelve by the cases.
+
+**Rust will break** (T6), in these public types that can be built field by field: `ApprovalRecord`, `ApprovalUpdate`, `ApprovalRequest` (`held`), `ApprovalAnswer`, `RunRecord`, `AgentConfig`, `ToolContext`, `AuditEntry`, `AnswerInput`, the `Decision` event, and the options of the router's approvals; in the enums `HookName` and `ToolOutcome`, for an exhaustive `match`; in the `SavePort` trait, unless `parties` has a default body; and in the signature of `durable_run`. `StoredRun` and `SerializedRunState`, listed in section 5, do not change.
+
+**Known limits.**
+
+- Without a run store there is no journal: a tool that returned a form and is then refused reads `denied`, although it had begun. With a run store it reads `tool_outcome_unknown`.
+- An idempotent call that had begun with the answer of a form runs again without that answer, so it asks its form again. This is older than T4.
+- A signal that fires while `authorize` is asked ends the run as aborted, for good.
+
 ### Limits
 
 - `authorize` needs its own time limit: the lease is not renewed while it waits. If the run's signal fires during the wait, the run ends as aborted, for good.

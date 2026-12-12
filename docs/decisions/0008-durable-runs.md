@@ -403,3 +403,12 @@ Section 5 runs the hooks again at recovery. `beforeTool` was then asked about a 
 - **`afterTool` is not concerned:** it decides on the result of a call that ran, and may still replace it with a denial.
 - **Saved runs.** Both directions load. An earlier version keeps its former behaviour when it recovers a run, and reads correctly a question saved by this one.
 - **Shared cases:** `hook-denies-begun`, `hook-asks-begun` and `hook-denies-settled` in `conformance/fixtures/retries/`. The resumed process of a run fixture may now state its hook's decisions (`beforeTool`), and the writing process may die after a settle.
+
+## Amendment of 2026-12-12: `authorize` at the resume and at recovery (M24 T4)
+
+[ADR 0030](0030-persistent-stores.md), section 5 and "Built in TypeScript" in section 13, adds `authorize`, asked before each start that an approval allows. It changes this ADR in four points, in TypeScript first.
+
+- **Section 5.** An idempotent call that had begun under an approval no longer starts at once at recovery: its input is validated and `authorize` is asked first. Without an approval, nothing changes.
+- **Section 4.** When the input of a call that may have run no longer passes the tool's validation, the model reads `tool_outcome_unknown`, not `input_invalid`.
+- **Section 7.** An interrupted run whose every request is held, and so already answered, reads `stranded` and maps to `working` and `TASK_STATE_WORKING`: it needs a resume, not a human.
+- **Sections 2 and 3.** A run record may hold `parties`, written by `create` only. No save point, status or port method is added.
