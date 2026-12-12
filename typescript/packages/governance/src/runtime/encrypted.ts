@@ -200,9 +200,9 @@ function encryptedRuns(store: ManagedRunStore<JsonValue>, keys: KeyRing): Manage
   const opened = async (record: RunRecordOf<JsonValue>, scope?: Scope): Promise<RunRecord> => {
     const box = sealer(keys, 'run', scope)
     const [change, text, parts] = opening(box, record.runId)
-    const agent = record.parties?.agent
+    const { agent, user } = record.parties ?? {}
     const parties: RunParties | undefined =
-      agent && (await box.opened(record.runId, 'parties', agent.subject))
+      record.parties && (await box.opened(record.runId, 'parties', user ?? agent?.subject))
     return {
       ...record,
       ...(parties && { parties }),

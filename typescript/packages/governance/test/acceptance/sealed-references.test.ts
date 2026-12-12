@@ -176,10 +176,19 @@ describe('the parties, the approver and the authorization in encrypted stores', 
       await raw.approvals.answer(requestId, 0, { ...answer, ...references })
       await expect(approvals.get(requestId)).rejects.toMatchObject({ code })
     }
-    await runs.create(run)
-    const { state: sealed } = (await raw.runs.load('r1')) ?? { state: null }
-    await raw.runs.delete('r1')
-    await raw.runs.create({ ...run, state: sealed, parties })
-    await expect(runs.load('r1')).rejects.toMatchObject({ code })
+    await runs.create({ ...run, parties })
+    const stored = await raw.runs.load('r1')
+    if (!stored) return expect.fail('no raw run')
+    // All in clear, then a clear user alone, then one beside the sealed parties of the same run.
+    const { user } = parties
+    for (const clear of [
+      parties,
+      JSON.parse(JSON.stringify({ user })),
+      { agent: stored.parties?.agent ?? parties.agent, user },
+    ]) {
+      await raw.runs.delete('r1')
+      await raw.runs.create({ ...stored, parties: clear })
+      await expect(runs.load('r1')).rejects.toMatchObject({ code })
+    }
   })
 })
