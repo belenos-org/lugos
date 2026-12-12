@@ -191,4 +191,24 @@ describe('the parties, the approver and the authorization in encrypted stores', 
       await expect(runs.load('r1')).rejects.toMatchObject({ code })
     }
   })
+
+  it('given a reference sealed for one field, when its envelope is moved into another field of the same record, then opening the record is refused with store_decrypt_failed: the grant of an approval cannot stand for its approver', async () => {
+    const { raw, approvals } = await sealedStores()
+    const answer = { status: 'approved', answeredBy: 'ana', answeredAt: 2_000 } as const
+    await approvals.put(pending)
+    await approvals.answer('q1', 0, { ...answer, approver, authorization })
+    const stored = await raw.approvals.get('q1')
+    if (!stored?.approver || !stored.authorization) return expect.fail('no sealed reference')
+    for (const moved of [
+      { approver: { ...stored.approver, subject: stored.authorization.reference } },
+      { authorization: { ...stored.authorization, reference: stored.approver.subject } },
+    ]) {
+      await raw.approvals.delete('r1')
+      expect((await raw.approvals.put({ ...stored, ...moved })).kind).toBe('ok')
+      await expect(approvals.get('q1')).rejects.toMatchObject({ code: 'store_decrypt_failed' })
+    }
+    await raw.approvals.delete('r1')
+    await raw.approvals.put(stored)
+    expect(await approvals.get('q1')).toMatchObject({ approver, authorization })
+  })
 })
