@@ -1,0 +1,11 @@
+{"agent":"publisher","model":"test:scripted","runId":"w-1","type":"run.started"}
+{"call":{"callId":"c1","input":"{\"post\":\"draft\"}","name":"publish"},"type":"tool.call"}
+{"request":{"call":{"callId":"c1","input":"{\"post\":\"draft\"}","name":"publish"},"effect":"write","outcomeUnknown":{"key":"w-1:1:0"},"reason":"publish may have run: its outcome is unknown","requestId":"r-2"},"state":{"agent":"publisher","approvals":[{"call":{"callId":"c1","input":"{\"post\":\"draft\"}","name":"publish"},"effect":"write","outcomeUnknown":{"key":"w-1:1:0"},"reason":"publish may have run: its outcome is unknown","requestId":"r-2"}],"messages":[{"content":[{"text":"Publish my draft.","type":"text"}],"role":"user"},{"content":[{"callId":"c1","input":"{\"post\":\"draft\"}","name":"publish","type":"tool-call"}],"role":"assistant"}],"pendingToolCalls":[{"callId":"c1","input":"{\"post\":\"draft\"}","name":"publish"}],"runId":"w-1","step":1,"toolResults":[],"usage":{"inputTokens":10,"outputTokens":5},"version":1},"type":"interrupt"}
+{"stopReason":"interrupted","type":"run.finished"}
+{"agent":"publisher","model":"test:scripted","runId":"w-1","type":"run.started"}
+{"result":{"callId":"c1","kind":"error","name":"publish","output":{"code":"tool_outcome_unknown","message":"Error: key already used"}},"type":"tool.result"}
+{"step":2,"type":"step.started"}
+{"delta":"Done.","messageId":"r-3","type":"text.delta"}
+{"type":"usage","usage":{"inputTokens":10,"outputTokens":5}}
+{"output":"Done.","stopReason":"end","type":"run.finished"}
+{"result":{"output":"Done.","stopReason":"end","usage":{"inputTokens":10,"outputTokens":5}}}

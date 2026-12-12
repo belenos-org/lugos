@@ -14,9 +14,18 @@ from lugos.testing import OfflineAsyncTestCase, canonical
 from ..support.runs import RETRIES, as_object, read_json, resume_record
 from ..support.stores import MapRunStore
 
-# The cases Python does not resume as the reference yet (divergence D-62, `lugos-k8d`). Each must
-# still differ from the reference: the port that corrects one takes it out of this list.
-PENDING = ["tool-gone-approved", "tool-gone-begun", "tool-gone-settled"]
+# The cases Python does not resume as the reference yet (divergences D-62, `lugos-k8d`, and D-63,
+# `lugos-5is`). Each must still differ from the reference: the port that corrects one takes it out
+# of this list.
+PENDING = [
+    "rerun-throws",
+    "retry-throws",
+    "tool-gone-approved",
+    "tool-gone-begun",
+    "tool-gone-settled",
+    "tool-now-end",
+    "tool-now-read",
+]
 CASES = sorted(path.name for path in RETRIES.iterdir() if path.is_dir())
 
 
@@ -37,8 +46,9 @@ class RetryFixturesTest(OfflineAsyncTestCase):
                 "hook-denies-settled",
                 "idempotent-form-answered",
                 "idempotent-form-declined",
+                *PENDING[:1],
                 "retry-form-declined",
-                *PENDING,
+                *PENDING[1:],
             ],
         )
         for name in CASES:
@@ -51,12 +61,10 @@ class RetryFixturesTest(OfflineAsyncTestCase):
 
                 resumed = await resume_record(setup, store, record.run_id)
 
-                expected = (case / "expected.jsonl").read_text("utf-8").splitlines()
+                lines = (case / "expected.jsonl").read_text("utf-8").splitlines()
+                expected = (lines, (case / "final-record.json").read_text("utf-8"))
+                final = f"{canonical(run_record_to_json(resumed.record))}\n"
                 if name in PENDING:
-                    self.assertNotEqual(resumed.lines, expected, "corrected: no longer pending")
-                    continue
-                self.assertEqual(resumed.lines, expected)
-                self.assertEqual(
-                    f"{canonical(run_record_to_json(resumed.record))}\n",
-                    (case / "final-record.json").read_text("utf-8"),
-                )
+                    self.assertNotEqual((resumed.lines, final), expected, "no longer pending")
+                else:
+                    self.assertEqual((resumed.lines, final), expected)

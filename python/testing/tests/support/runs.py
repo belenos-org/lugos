@@ -173,6 +173,10 @@ class Scripted:
             yield part
 
 
+class Error(Exception):
+    """A scripted error: its name, which the model reads, is that of the reference."""
+
+
 def stub_tools(
     setup: Mapping[str, JsonValue],
     segment: Mapping[str, JsonValue],
@@ -229,7 +233,7 @@ def stub_tools(
                     ),
                     carry=call["carry"] if "carry" in call else None,
                 )
-            raise RuntimeError(as_str(call["throw"]))
+            raise Error(as_str(call["throw"]))
 
         match tool["effect"]:
             case "read" | "write" | "external" as effect:
@@ -274,6 +278,7 @@ def agent_of(
         call_id: _decision(as_object(decision))
         for call_id, decision in as_object(segment.get("beforeTool", {})).items()
     }
+    end_on = segment.get("endOn")
     hook = Middleware(before_tool=lambda _ctx, call: decisions.get(call.call_id, Proceed()))
     return define_agent(
         middleware=[hook] if decisions else [],
@@ -281,6 +286,7 @@ def agent_of(
         instructions=None if instructions is None else as_str(instructions),
         model=Scripted(as_str(setup["model"]), turns),
         tools=tools,
+        end_on=None if end_on is None else as_str(end_on),
         max_parallel_tools=as_int(agent.get("maxParallelTools", 4)),
         budget=Budget(max_steps=as_int(budget["maxSteps"])),
         clock=fixed_clock(as_int(clock["start"]), as_int(clock["step"])),

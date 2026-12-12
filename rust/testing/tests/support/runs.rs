@@ -405,6 +405,7 @@ fn agent_of(setup: &Value, segment: &Value, hooks: &Arc<Hooks>) -> lugos_core::A
     if let Some(most) = agent["maxParallelTools"].as_u64() {
         options.max_parallel_tools = usize::try_from(most).expect("a small number");
     }
+    options.end_on = segment.get("endOn").and_then(Value::as_str).map(str::to_owned);
     let clock = &segment["clock"];
     options.clock = Some(Arc::new(fixed_clock(number(&clock["start"]), number(&clock["step"]))));
     let prefix = segment["ids"]["prefix"].as_str().expect("an id prefix");

@@ -194,6 +194,10 @@
           "description": "This process's own tools, when a deployment removed or changed some. Without it, it has the case's tools.",
           "$ref": "#/$defs/tools"
         },
+        "endOn": {
+          "description": "This process's end tool, when a deployment made one of its tools the end tool. Without it, it has none.",
+          "type": "string"
+        },
         "answers": {
           "type": "array",
           "minItems": 1,
@@ -216,11 +220,13 @@
       }
     },
     "runCall": {
-      "description": "One call's outcome: a value, an error result made with toolError, an error thrown with this message, or a toolElicitation with its optional carry. With abort, the call fires the run's signal when it starts executing and settles with its outcome on a later macrotask, by which the run's result must have resolved (the run ends at once); the run discards that late outcome.",
+      "description": "One call's outcome: a value, tool content with its JSON output, an error result made with toolError, an error thrown with this message, or a toolElicitation with its optional carry. With abort, the call fires the run's signal when it starts executing and settles with its outcome on a later macrotask, by which the run's result must have resolved (the run ends at once); the run discards that late outcome.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "value": {},
+        "content": { "type": "array", "items": { "type": "object", "required": ["type"] } },
+        "output": {},
         "error": {
           "type": "object",
           "required": ["code", "message"],
@@ -242,6 +248,7 @@
       },
       "oneOf": [
         { "required": ["value"] },
+        { "required": ["content", "output"] },
         { "required": ["error"] },
         { "required": ["throw"] },
         { "required": ["elicitation"] }

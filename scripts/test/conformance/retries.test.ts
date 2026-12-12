@@ -17,6 +17,9 @@ const EDIT = { post: 'édité', views: 1e21, weight: 0.5 }
 const EDIT_TEXT = '{"post":"édité","views":1e+21,"weight":0.5}'
 const DRAFT = '{"post":"draft"}'
 
+/** The cases that state the journal the resumed process leaves. */
+const LAST = ['idempotent-form-answered', 'rerun-throws', 'retry-throws', 'tool-now-read']
+
 /** What one case gives once resumed: its questions, the inputs that ran and the last result. */
 async function resumed(name: string) {
   const read = (file: string) => readFileSync(join(RETRIES, name, file), 'utf8')
@@ -29,7 +32,7 @@ async function resumed(name: string) {
   const final: RunRecord = JSON.parse(read('final-record.json'))
   return {
     journal: record.journal,
-    ...(name === 'idempotent-form-answered' && { last: final.journal }),
+    ...(LAST.includes(name) && { last: final.journal }),
     questions: events.flatMap((event) =>
       event.type === 'interrupt'
         ? [
@@ -47,7 +50,7 @@ async function resumed(name: string) {
 }
 
 describe('the retry fixtures', () => {
-  it('given the eleven retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, a declined form gives tool_outcome_unknown only after a possible earlier effect, and a missing tool hides neither a begin nor a saved outcome', async () => {
+  it('given the fifteen retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, a declined form gives tool_outcome_unknown only after a possible earlier effect, a missing tool hides neither a begin nor a saved outcome, a rerun that throws gives tool_outcome_unknown, and a tool declared otherwise keeps the begin of a retry and a saved content', async () => {
     expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
     const begun = [{ key: 'w-1:1:0' }]
     expect(await resumed('edited-after-begin')).toEqual({
@@ -119,6 +122,37 @@ describe('the retry fixtures', () => {
       ...gone,
       journal: [{ key: 'w-1:1:0', outcome: { type: 'returned', value: published } }],
       output: [published],
+    })
+    const message = 'Error: key already used'
+    const code = 'tool_outcome_unknown'
+    const asked = { input: DRAFT, form: false, unknown: true }
+    expect(await resumed('rerun-throws')).toEqual({
+      journal: begun,
+      last: [{ key: 'w-1:1:0', outcome: { type: 'coded', code, message } }],
+      questions: [],
+      inputs: [{ post: 'draft' }],
+      output: [{ code, message }],
+    })
+    expect(await resumed('retry-throws')).toEqual({
+      journal: begun,
+      last: [{ key: 'w-1:1:0', attempt: 'r-2', outcome: { type: 'coded', code, message } }],
+      questions: [asked],
+      inputs: [{ post: 'draft' }],
+      output: [{ code, message }],
+    })
+    expect(await resumed('tool-now-read')).toEqual({
+      journal: begun,
+      last: [{ key: 'w-1:1:0', attempt: 'r-2', outcome: { type: 'returned', value: published } }],
+      questions: [asked],
+      inputs: [{ post: 'draft' }],
+      output: [published],
+    })
+    const content = [{ type: 'text', text: 'Page 1' }]
+    expect(await resumed('tool-now-end')).toEqual({
+      journal: [{ key: 'w-1:1:0', outcome: { type: 'attached', value: 1, content } }],
+      questions: [],
+      inputs: [{ post: 'final' }],
+      output: [1, 'done'],
     })
   })
 })

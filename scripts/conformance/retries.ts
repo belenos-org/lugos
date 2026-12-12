@@ -3,7 +3,8 @@
 // The retry fixtures (ADR 0008 §4, amended on 12 December 2026; `lugos-hkn`, `lugos-8d1`): durable
 // runs whose tool call runs again, under `conformance/fixtures/retries/<case>/` in the form of the
 // run fixtures, with those whose `beforeTool` hook is asked again at recovery (§5; `lugos-hlq`) and
-// those whose tool a later deployment removed (§5; `lugos-k8d`).
+// those whose tool a later deployment removed (§5; `lugos-k8d`), and those whose rerun throws, or
+// whose tool a later deployment declares otherwise (`lugos-5is`).
 // They are outside the closed list of `fixtures/runs/`, whose cases run each write
 // call at most once per key. `edited-after-begin` starts from a record that no writing process of
 // `runs.ts` leaves: the one of a process killed after it resumed and saved its begin.
@@ -18,6 +19,7 @@ const RETRIES = 'conformance/fixtures/retries'
 const SOURCE = 'packages/hitl/test/acceptance/retried-calls.test.ts'
 const HOOK_SOURCE = 'packages/hitl/test/acceptance/before-tool-after-crash.test.ts'
 const GONE_SOURCE = 'packages/hitl/test/acceptance/missing-tool.test.ts'
+const CHANGED_SOURCE = 'packages/hitl/test/acceptance/changed-tool.test.ts'
 
 const publish = (options: Pick<RunTool, 'idempotent' | 'needsApproval'> = {}): RunTool => ({
   name: 'publish',
@@ -42,6 +44,7 @@ const EDIT = { post: 'édité', views: 1e21, weight: 0.5 }
 const EDITED = { c1: { answer: 'approved', input: EDIT } } as const
 const APPROVED = { c1: { answer: 'approved' } } as const
 const FILLED = { c1: { answer: 'approved', content: { front: true } } } as const
+const USED_KEY = { c1: { throw: 'key already used' } } as const
 const DENY: Decision = { kind: 'deny', reason: 'quota' }
 const ASK: Decision = { kind: 'interrupt', reason: 'quota' }
 const DECLINED = { c1: { answer: 'denied', action: 'decline', reason: 'declined' } } as const
@@ -50,7 +53,8 @@ const DECLINED = { c1: { answer: 'denied', action: 'decline', reason: 'declined'
 function setup(
   tool: RunTool,
   write: Pick<RunSetup['write'], 'calls' | 'kill'>,
-  resume: Pick<RunSetup['resume'], 'calls' | 'answers' | 'beforeTool' | 'tools'>,
+  resume: Pick<RunSetup['resume'], 'calls' | 'answers' | 'beforeTool' | 'tools' | 'endOn'> &
+    Partial<Pick<RunSetup['resume'], 'turns'>>,
 ): RunSetup {
   return {
     agent: { name: 'publisher', budget: { maxSteps: 4 } },
@@ -102,6 +106,12 @@ const GONE =
   'given a call whose tool the recovering process no longer has, when the run recovers, then a saved outcome is used as it is, a begun call reads tool_outcome_unknown with no question, idempotent or not, and a call that had not begun reads unknown_tool; nothing runs again'
 const GONE_APPROVED =
   'given an approved call whose tool is gone, when the run resumes, then the model reads tool_outcome_unknown when the call may have run: a begun call, an approved retry, an idempotent rerun, an answered form the tool had returned, with or without a run store, after a lapse too; a call that had not begun reads tool_failed, and a saved outcome is used'
+const RERUN_THROWS =
+  'given a call that may have run, when its idempotent rerun or its approved retry throws, or reports tool_failed, then the model reads tool_outcome_unknown with the words of the error, and the journal keeps it so, with the usage the tool reported, for the next recovery'
+const NOW_READ =
+  'given a call that may have run, when its tool becomes read, then its approved retry saves its begin: after a second crash a human is asked again, and nothing runs twice under one approval'
+const NOW_END =
+  'given a saved outcome, when its tool becomes the end tool, then the outcome is used: the model reads a saved tool content, and a saved value ends the run; content that the end tool itself returned reads tool_failed, also after a crash, and tool_outcome_unknown on an approved retry'
 
 /** The retry cases, by folder name. */
 export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
@@ -178,6 +188,16 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       { calls: FORM, answers: [{}, DECLINED] },
     ),
   },
+  // An idempotent call runs again alone and throws: the first attempt may have had its effect.
+  'rerun-throws': {
+    source: CHANGED_SOURCE,
+    title: RERUN_THROWS,
+    setup: setup(
+      publish({ idempotent: true }),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: USED_KEY, answers: [{}] },
+    ),
+  },
   // An approved retry returns a form: declining it leaves the outcome unknown.
   'retry-form-declined': {
     title: DECLINED_FORM,
@@ -185,6 +205,16 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       publish(),
       { calls: PUBLISHED, kill: 'begin' },
       { calls: FORM, answers: [{}, APPROVED, DECLINED] },
+    ),
+  },
+  // An approved retry throws: the first attempt may have had its effect.
+  'retry-throws': {
+    source: CHANGED_SOURCE,
+    title: RERUN_THROWS,
+    setup: setup(
+      publish(),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: USED_KEY, answers: [{}, APPROVED] },
     ),
   },
   // The process died after the begin of an approved call; the next one no longer has the tool.
@@ -215,6 +245,31 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       publish(),
       { calls: PUBLISHED, kill: 'settle' },
       { calls: {}, tools: [], answers: [{}] },
+    ),
+  },
+  // A saved tool content, whose tool is now the end tool, is read as it is; a new call then ends.
+  'tool-now-end': {
+    source: CHANGED_SOURCE,
+    title: NOW_END,
+    setup: setup(
+      publish(),
+      { calls: { c1: { content: [{ type: 'text', text: 'Page 1' }], output: 1 } }, kill: 'settle' },
+      {
+        calls: { c2: { value: 'done' } },
+        endOn: 'publish',
+        turns: [toolTurn([['c2', 'publish', '{"post":"final"}']])],
+        answers: [{}],
+      },
+    ),
+  },
+  // The tool is now `read`: the approved retry still saves its begin (`final-record.json`).
+  'tool-now-read': {
+    source: CHANGED_SOURCE,
+    title: NOW_READ,
+    setup: setup(
+      publish(),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: PUBLISHED, tools: [{ ...publish(), effect: 'read' }], answers: [{}, APPROVED] },
     ),
   },
 }

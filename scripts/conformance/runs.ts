@@ -41,7 +41,7 @@ import { checkSchema } from './schema.ts'
 
 /**
  * One call's outcome in one process; with `abort`, it fires the run's signal as it starts. A
- * `content` outcome is tool content (ADR 0025 §4), used only by the media records (`media.ts`).
+ * `content` outcome is tool content (ADR 0025 §4).
  */
 export type RunCall = (
   | { readonly value: JsonValue }
@@ -103,6 +103,8 @@ export type RunSetup = {
     readonly beforeTool?: { readonly [callId: string]: Decision }
     /** The process's own tools, when a deployment changed them; else the case's. */
     readonly tools?: readonly RunTool[]
+    /** The process's end tool, when a deployment made one of its tools the end tool. */
+    readonly endOn?: string
   }
 }
 
@@ -178,12 +180,13 @@ function stubTools(
 
 /** The agent of one process. */
 function agentOf(setup: RunSetup, segment: Segment, tools: Tool[]) {
-  const decisions = segment === setup.resume ? setup.resume.beforeTool : undefined
+  const { beforeTool: decisions, endOn } = segment === setup.resume ? setup.resume : {}
   return defineAgent({
     ...setup.agent,
     ...(decisions && {
       middleware: [{ beforeTool: (_, call) => decisions[call.callId] ?? { kind: 'proceed' } }],
     }),
+    ...(endOn && { endOn }),
     model: scripted(setup.model, segment.turns),
     tools,
     clock: fixedClock(segment.clock.start, segment.clock.step),
