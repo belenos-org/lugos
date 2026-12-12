@@ -40,24 +40,25 @@ function early(folder: string): RecordStorage {
   }
 }
 
-/** The calls of a JSON storage that writes under the final name, in two steps. */
-const inPlace: Files = {
+/** A JSON storage that writes under the final name, in two steps, with `midway` between them. */
+const inPlace = (midway: () => void): Files => ({
   ...fs,
   linkSync(from, to) {
     const text = fs.readFileSync(from, 'utf8')
     const opened = fs.openSync(to, 'wx', 0o600)
     fs.writeSync(opened, text.slice(0, text.length / 2))
+    midway()
     wait(3)
     fs.writeSync(opened, text.slice(text.length / 2))
     fs.closeSync(opened)
   },
-}
+})
 
-/** Opens the storage `name` in `folder`. */
-export function storageOf(name: string, folder: string): RecordStorage {
+/** Opens the storage `name` in `folder`; the one that writes in place calls `midway` in a write. */
+export function storageOf(name: string, folder: string, midway = () => {}): RecordStorage {
   if (name === 'json') return jsonStorage(folder)
   if (name === 'json that answers before it writes') return early(folder)
-  if (name === 'json written in place') return jsonStorageOver(inPlace, folder)
+  if (name === 'json written in place') return jsonStorageOver(inPlace(midway), folder)
   const variant = FAULTS.find((fault) => fault === name)
   if (name === 'none' || name === 'doubtful') return fileStorage(folder, name)
   if (variant === undefined) throw new Error(`no storage named ${name}`)

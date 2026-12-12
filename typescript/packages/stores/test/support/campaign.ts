@@ -99,7 +99,8 @@ export type Result = { readonly count: number; readonly problems: readonly strin
 /**
  * FR-STO3: `count` processes killed, each in a run of its own that another process then finishes.
  * Half die at a chosen moment (before or after each change of the stores, and around the outside
- * effect), the others at a random one.
+ * effect), the others at a random one. A write in place lasts 3 ms, which a random moment can miss
+ * on a busy machine: that storage also dies in the middle of one.
  */
 export async function kills(storage: string, root: string, count: number): Promise<Result> {
   const random = seededRandom(7)
@@ -113,6 +114,7 @@ export async function kills(storage: string, root: string, count: number): Promi
   const points: Kill[] = Array.from({ length: changes }, (_, n) => n + 1).flatMap((at) => [
     { when: 'before', at },
     { when: 'after', at },
+    ...(storage === 'json written in place' ? [{ when: 'during', at } as const] : []),
   ])
   points.push({ when: 'before effect', at: 0 }, { when: 'after effect', at: 0 })
   const problems: string[] = []

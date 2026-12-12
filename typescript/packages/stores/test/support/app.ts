@@ -27,9 +27,12 @@ import { openStores, StoreBusy, StoreUnknownOutcome } from '../../src/index.ts'
 import type { Answer, Asked } from './linearizable.ts'
 import { storageOf } from './storages.ts'
 
-/** Where `drive` dies: before or after its n-th change, or around the outside effect. */
+/**
+ * Where `drive` dies: before or after its n-th change, in the first write in place from the n-th on,
+ * or around the outside effect.
+ */
 export type Kill = {
-  readonly when: 'before' | 'after' | 'before effect' | 'after effect'
+  readonly when: 'before' | 'after' | 'during' | 'before effect' | 'after effect'
   readonly at: number
 }
 export type Options = {
@@ -66,10 +69,12 @@ async function together(file: string, count: number): Promise<void> {
   }
 }
 
-const storage = storageOf(name, at('store'))
+let changes = 0
+const storage = storageOf(name, at('store'), () => {
+  if (options.kill?.when === 'during' && changes >= options.kill.at) die()
+})
 const stores = openStores(storage)
 
-let changes = 0
 /** Counts a change of the stores, and dies just before or just after the chosen one. */
 async function counted<Result>(change: () => Promise<Result>): Promise<Result> {
   if (changes++ === 0) say('began', '')
