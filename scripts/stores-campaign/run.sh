@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 # SPDX-License-Identifier: CECILL-C
-# The full campaign of M24 (FR-STO3 to FR-STO5) on one storage of @lugos/stores:
+# The full campaign of M24 (FR-STO3 to FR-STO5, FR-STO10) on one storage of @lugos/stores:
 # scripts/stores-campaign/run.sh [storage], json by default. It kills processes, races them, and
 # has Porcupine judge their histories beside our own check. Not a stage of ci-local.sh, which runs
 # a short version: building the checker needs the network (one Go module, pinned by go.sum). The
@@ -17,9 +17,10 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/bin" "$WORK/campaign"
 
-# A volume of the container, not a temporary file system in memory: flushes must reach a disk.
+# A volume of the container, not a temporary file system in memory: flushes must reach a disk. Only
+# the played pauses, some millions, run in memory.
 bun() {
-  "$CONTAINER" run --rm --init --network=none -v "$ROOT:/app:ro,z" -v "$WORK/campaign:/campaign:z" \
+  "$CONTAINER" run --rm --init --network=none --tmpfs /pauses:size=2g -v "$ROOT:/app:ro,z" -v "$WORK/campaign:/campaign:z" \
     -w /app "$BUN_IMAGE" bun scripts/stores-campaign/campaign.ts "$@"
 }
 

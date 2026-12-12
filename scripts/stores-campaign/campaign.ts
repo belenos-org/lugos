@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
 // SPDX-License-Identifier: CECILL-C
-// The full campaign of FR-STO3 to FR-STO5 on one shipped storage, then on storages broken on
+// The full campaign of FR-STO3 to FR-STO5 and FR-STO10 on one shipped storage, then on storages broken on
 // purpose, which it must catch. `campaign.ts run <folder> <storage>` runs it and prints one line
 // per part; `campaign.ts compare <folder>` reads the histories again beside Porcupine's verdicts,
 // `porcupine.jsonl`, and prints both. See scripts/stores-campaign/run.sh.
@@ -10,8 +10,10 @@ import {
   answers,
   histories,
   kills,
+  pauses,
   type Result,
   resumes,
+  sweeps,
 } from '../../typescript/packages/stores/test/support/campaign.ts'
 import { unexplained } from '../../typescript/packages/stores/test/support/linearizable.ts'
 import { SHIPPED } from '../../typescript/packages/stores/test/support/storages.ts'
@@ -21,6 +23,8 @@ const KILLS = 220
 const RESUMES = 100
 const REQUESTS = 40
 const HISTORIES = 120
+/** Each makes ten changes. */
+const ROUNDS = 1_000
 
 /** Right, though it sometimes cannot tell: no history of it may be refused. */
 const DOUBTFUL = 'doubtful'
@@ -64,6 +68,9 @@ async function run(root: string, storage: string): Promise<string[]> {
   await part('resumes', storage, false, (on, folder) => resumes(on, folder, RESUMES))
   await part('answers', storage, false, (on, folder) => answers(on, folder, REQUESTS))
   await part('histories', storage, false, (on, folder) => histories(on, folder, HISTORIES))
+  await part('sweeps', storage, false, (on, folder) => sweeps(on, folder, ROUNDS))
+  // What matters is the order of the calls: on a memory file system, for millions of cases.
+  if (storage === 'json') await part('pauses', storage, false, () => pauses('/pauses'))
   await part('histories', DOUBTFUL, false, (on, folder) => histories(on, folder, HISTORIES))
   for (const name of BROKEN.kills) await part('kills', name, true, (on, at) => kills(on, at, 40))
   for (const name of BROKEN.races) {
