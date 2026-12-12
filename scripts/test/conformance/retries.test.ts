@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+// SPDX-License-Identifier: CECILL-C
+// The retry fixtures of `conformance/fixtures/retries/` (ADR 0008 §4, amended on 12 December 2026),
+// which `lugos-hkn` and `lugos-8d1` share across the languages. The generator's own comparison
+// (`generate.ts --check`) keeps them up to date; this test states what each must hold, so that a
+// regenerated file cannot record a wrong behaviour.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { AgentEvent, RunRecord } from '@lugos/core'
+import { describe, expect, it } from 'vitest'
+import { RETRY_CASES } from '../../conformance/retries.ts'
+import { type RunSetup, resumeRecord } from '../../conformance/runs.ts'
+
+const root = join(import.meta.dirname, '../../..')
+const RETRIES = join(root, 'conformance/fixtures/retries')
+const EDIT = { post: 'édité', views: 1e21, weight: 0.5 }
+const EDIT_TEXT = '{"post":"édité","views":1e+21,"weight":0.5}'
+const DRAFT = '{"post":"draft"}'
+
+/** What one case gives once resumed: its questions, the inputs that ran and the last result. */
+async function resumed(name: string) {
+  const read = (file: string) => readFileSync(join(RETRIES, name, file), 'utf8')
+  const setup: RunSetup & { source: string; title: string } = JSON.parse(read('resume.json'))
+  const record: RunRecord = JSON.parse(read('record.json'))
+  const { lines, executions } = await resumeRecord(setup, record)
+  expect(`${lines.join('\n')}\n`, name).toBe(read('expected.jsonl'))
+  expect(readFileSync(join(root, 'typescript', setup.source), 'utf8')).toContain(setup.title)
+  const events: AgentEvent[] = lines.slice(0, -1).map((line) => JSON.parse(line))
+  return {
+    journal: record.journal,
+    questions: events.flatMap((event) =>
+      event.type === 'interrupt'
+        ? [
+            {
+              input: event.request.call?.input,
+              form: event.request.elicitation !== undefined,
+              unknown: event.request.outcomeUnknown !== undefined,
+            },
+          ]
+        : [],
+    ),
+    inputs: executions.map((execution) => execution.input),
+    output: events.flatMap((event) => (event.type === 'tool.result' ? [event.result.output] : [])),
+  }
+}
+
+describe('the retry fixtures', () => {
+  it('given the four retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
+    expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
+    const begun = [{ key: 'w-1:1:0' }]
+    expect(await resumed('edited-after-begin')).toEqual({
+      journal: begun,
+      questions: [{ input: EDIT_TEXT, form: false, unknown: true }],
+      inputs: [EDIT],
+      output: [{ editedInput: EDIT, output: { url: '/posts/1' } }],
+    })
+    const form = { input: EDIT_TEXT, form: true, unknown: false }
+    expect(await resumed('edited-then-form')).toEqual({
+      journal: [],
+      questions: [form, form],
+      inputs: [EDIT, EDIT],
+      output: [{ code: 'denied', message: 'declined' }],
+    })
+    const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
+    expect(await resumed('idempotent-form-declined')).toEqual({
+      journal: begun,
+      questions: [{ input: DRAFT, form: true, unknown: true }],
+      inputs: [{ post: 'draft' }],
+      output: unknown,
+    })
+    expect(await resumed('retry-form-declined')).toEqual({
+      journal: begun,
+      questions: [
+        { input: DRAFT, form: false, unknown: true },
+        { input: DRAFT, form: true, unknown: true },
+      ],
+      inputs: [{ post: 'draft' }],
+      output: unknown,
+    })
+  })
+})

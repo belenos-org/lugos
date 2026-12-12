@@ -4,7 +4,8 @@
 // spec suite and the fixtures (canonical JSON, seeded draws, wire types, event sequences, durable
 // runs, the wave-2 fixtures of `wave2/`, the wave-3 fixtures of `wave3/`, the wave-4 fixtures of
 // `wave4/`, M20's media records of `media.ts` and the port wave's media fixtures beside them,
-// M21 T2, and the URL fixture of the Rust protocol ports, `urls.ts`, M22 T2), as the reference
+// M21 T2, and the URL fixture of the Rust protocol ports, `urls.ts`, M22 T2, and the retry
+// fixtures of `retries.ts`, `lugos-hkn` and `lugos-8d1`), as the reference
 // generates them. `generate.ts` writes them or compares them. While the
 // pin window is open, the spec suite stays the pin's (ADR 0020 §1).
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -14,6 +15,7 @@ import { layoutOf, type Root } from '../lib/layout.ts'
 import { eventFixtures } from './events.ts'
 import { JCS_CASES } from './jcs.ts'
 import { mediaFixtures, mediaPortFixtures } from './media.ts'
+import { retryFixtures } from './retries.ts'
 import { runFixtures } from './runs.ts'
 import { SCENARIOS } from './scenarios/index.ts'
 import { RUN_SCENARIOS } from './scenarios/runs.ts'
@@ -69,6 +71,7 @@ export async function generateFiles(at: Root): Promise<Map<string, string>> {
     await readFile(join(root, 'conformance/schema/runs.schema.json'), 'utf8'),
   )
   for (const [path, text] of await runFixtures(RUN_SCENARIOS, PIN, runSchema)) files.set(path, text)
+  for (const [path, text] of await retryFixtures(PIN, runSchema)) files.set(path, text)
   for (const [path, text] of await wave2Fixtures()) files.set(path, text)
   for (const [path, text] of await wave3Fixtures(root, PIN)) files.set(path, text)
   for (const [path, text] of await wave4Fixtures(root, PIN)) files.set(path, text)
