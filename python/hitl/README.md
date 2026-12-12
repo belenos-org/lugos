@@ -124,7 +124,7 @@ Everything public is listed in `lugos.hitl.__all__`; the snapshot is [python/api
 
 ### Durable runs
 
-`durable_run()` gives the `SavePort` of one new run, to pass as `durable` to `agent.run`; its first save creates the run's record under a new lease, and every later save renews it. Once the lease has expired, `resume_options` acquires the run under a new lease and gives its port in `ResumeReady.durable`. A `write` or `external` tool call whose outcome is unknown becomes an approval request that keeps `outcome_unknown`: it runs again, with the same idempotency key and input, only once a human approves it. A run whose requests have no record yet reads `ResumeUnrecorded`, with the interrupt events to `record`; an ended run reads `ResumeEnded`.
+`durable_run()` gives the `SavePort` of one new run, to pass as `durable` to `agent.run`; its first save creates the run's record under a new lease, and every later save renews it. Once the lease has expired, `resume_options` acquires the run under a new lease and gives its port in `ResumeReady.durable`. A `write` or `external` tool call whose outcome is unknown becomes an approval request that keeps `outcome_unknown`: it runs again, with the same idempotency key and input, only once a human approves it. That input is the edited one when a human edited it, and the question shows it. **Finish the upgrade before a person approves such a retry**: a process on an earlier version, given a state saved by this one, shows the edited input and still runs the original. A run whose requests have no record yet reads `ResumeUnrecorded`, with the interrupt events to `record`; an ended run reads `ResumeEnded`.
 
 ## Non-goals
 
