@@ -361,7 +361,19 @@ export async function scanRust(
     }
   }
 
-  for (const file of await rustFiles(join(root, 'rust'))) {
+  const files = await rustFiles(join(root, 'rust'))
+  const functions = new Set<string>()
+  for (const file of files) {
+    const [, crate, folder] = relative(root, file).split('/')
+    if (folder !== 'src') continue
+    const { code } = lexRust(await readFile(file, 'utf8'))
+    for (const match of code.matchAll(/\bpub\s+fn\s+(lugos_[a-z0-9_]+)\b/g)) {
+      const name = match[1] ?? ''
+      if (!Object.hasOwn(graph, graphName(name))) functions.add(`${crate}:${name}`)
+    }
+  }
+
+  for (const file of files) {
     const path = relative(root, file)
     const content = await readFile(file, 'utf8')
     violations.push(...findStdNet(path, content))
@@ -375,6 +387,8 @@ export async function scanRust(
     if (/^rust\/[^/]+\/src\//.test(path)) violations.push(...checkArchitecture(path, code, rules))
     const seen = new Set<string>()
     for (const match of code.matchAll(/\blugos_([a-z0-9_]+)\b/g)) {
+      // A public function of the crate itself, named as no package is: `lugos_router` (ADR 0029 §5).
+      if (functions.has(`${crate}:${match[0]}`)) continue
       const target = graphName(`lugos_${match[1]}`)
       const line = lineAt(code, match.index)
       const key = `${line}:${target}`
