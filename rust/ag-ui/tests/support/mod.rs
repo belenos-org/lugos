@@ -5,6 +5,7 @@
 //! schema, scripted agents and tools, and a save port double.
 #![allow(dead_code)]
 
+pub mod router;
 pub mod schema;
 
 use futures::FutureExt;

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CECILL-C
 [package]
 name = "lugos-ag-ui"
-description = "lugos agents served to AG-UI 1.0 clients: the event mapping and a handler over plain HTTP requests, with no web framework and no async runtime."
+description = "lugos agents served to AG-UI 1.0 clients: the event mapping, a handler and a router with approvals over plain HTTP requests, with no web framework and no async runtime."
 version.workspace = true
 edition = "2024"
 rust-version = "1.85"
@@ -14,6 +14,7 @@ include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/
 
 [dependencies]
 lugos-core = { path = "../core", version = "0.2.0-dev" }
+lugos-hitl = { path = "../hitl", version = "0.2.0-dev" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 futures = { workspace = true }

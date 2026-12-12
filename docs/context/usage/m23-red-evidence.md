@@ -66,3 +66,23 @@ not driven, the claim not released, the response body driving the run, the work 
 future instead of `spawn`, a resumed run aborted as a new one, and a pump that stops once nobody
 reads. FR-PLG10's tests failed on each, but for the claim not released, which FR-FU6, FR-FU7 and
 the usage test of a refused resume caught.
+
+## The router of `lugos-ag-ui` (T5, `lugos-6dg.5`)
+
+Same command and image, over a stub `agui_router` that answered 404 `Not found.` to everything.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PLG11 | rust | `rust/ag-ui/tests/conformance_router.rs` (`FR-PLG11:`) | `agui_router` | `3f75cbe1` | `assert_eq!` on the answer to the recorded exchange "run": 404 `Not found.` against 200 and its recorded frames |
+
+Its two other tests failed on the same assertion: the reference's interrupted run resumed (404
+against 200) and the refused resume (404 against 403). The ported entries of `@lugos/elysia` ran
+against the same stub and failed too, but for the two of the pure `unit_resume.rs`.
+
+Eighteen planted faults in the router were then each caught: `can_answer` skipped; a refused resume
+that still records, or still claims; the claim kept after a refused start; an expired request
+accepted, or refused; `%2F` decoded, the path decoded before its route, a name that is not UTF-8
+read leniently, a malformed escape kept; the work outside `spawn`; the answers written before
+`start`; the asker not bound; another agent's run served; a conflict ignored; a contradiction not
+checked; a question answered by anyone; and `on_refusal` not awaited. The lenient name passed at
+first: the ported path test now serves agents under the names a lenient decoder would give.

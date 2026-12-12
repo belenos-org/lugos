@@ -29,14 +29,14 @@ use std::sync::{Arc, Weak};
 use std::task::{Context, Poll};
 
 /// A response whose body is one text.
-fn answer(status: u16, headers: &[(&str, &str)], body: Vec<u8>) -> HttpResponse {
+pub(super) fn answer(status: u16, headers: &[(&str, &str)], body: Vec<u8>) -> HttpResponse {
     let headers = headers.iter().map(|&(name, value)| (name.to_owned(), value.to_owned()));
     let body = stream::iter([Ok::<_, BoxError>(body)]).boxed();
     HttpResponse { status, headers: headers.collect(), body }
 }
 
 /// A refusal before the run: a status and a fixed text, never an event stream.
-fn refusal(status: u16, text: &str) -> HttpResponse {
+pub(super) fn refusal(status: u16, text: &str) -> HttpResponse {
     answer(status, &[("content-type", "text/plain; charset=utf-8")], text.as_bytes().to_vec())
 }
 

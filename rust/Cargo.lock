@@ -406,6 +406,7 @@ version = "0.2.0-dev"
 dependencies = [
  "futures",
  "lugos-core",
+ "lugos-hitl",
  "lugos-testing",
  "serde",
  "serde_json",

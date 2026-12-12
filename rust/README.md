@@ -1,6 +1,6 @@
 # lugos in Rust
 
-> **Status: pre-alpha, version 0.1.1 on crates.io; this repository's code is ahead of it (the images, files and tool content of milestone M21 are not released yet).** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-context`, `lugos-models` and `lugos-governance`, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) and wave 4 (milestone M22: `lugos-mcp` and `lugos-a2a`, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md), which install from this repository until their release) and, in progress, wave 5 (milestone M23: `lugos-ag-ui`, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md), without its router yet; it installs from this repository too). The eleven crates of waves 1 to 3 are published on crates.io since 0.1.1, under the names below (9 December 2026; 0.1.0 is yanked: it required a serde version that was itself yanked).
+> **Status: pre-alpha, version 0.1.1 on crates.io; this repository's code is ahead of it (the images, files and tool content of milestone M21 are not released yet).** The Rust implementation (milestone M15): wave 1 (`lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`) and wave 2 (`lugos-hitl`, `lugos-rag`, `lugos-evals`, `lugos-otel`, and the rest of `lugos-testing`), then wave 3 (milestone M18: `lugos-context`, `lugos-models` and `lugos-governance`, [ADR 0021](../docs/decisions/0021-models-context-governance-ports.md)) and wave 4 (milestone M22: `lugos-mcp` and `lugos-a2a`, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md), which install from this repository until their release) and, in progress, wave 5 (milestone M23: `lugos-ag-ui`, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md); it installs from this repository too). The eleven crates of waves 1 to 3 are published on crates.io since 0.1.1, under the names below (9 December 2026; 0.1.0 is yanked: it required a serde version that was itself yanked).
 
 lugos is a small SDK for AI agents that are predictable, testable and cheap to run. The TypeScript packages under [`typescript/packages/`](../typescript/packages/) are the reference; this folder is a hand-written, idiomatic Rust implementation of the same behaviour, checked against the reference's tests and fixtures ([`conformance/`](../conformance/), [ADR 0018](../docs/decisions/0018-multi-language-ports.md)).
 
@@ -21,7 +21,7 @@ lugos is a small SDK for AI agents that are predictable, testable and cheap to r
 | `lugos-governance` | [`governance/`](governance/README.md) | Scoped views of managed stores, erasure by subject, audit wrappers of stores, desks and agents, and stores sealed with AES-256-GCM under the caller's keys (wave 3) |
 | `lugos-mcp` | [`mcp/`](mcp/README.md) | Tools of a remote MCP server, over Streamable HTTP and the caller's transport (wave 4, milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md); not published yet) |
 | `lugos-a2a` | [`a2a/`](a2a/README.md) | A remote A2A 1.0 agent as one tool, over JSON-RPC and the caller's transport (wave 4, milestone M22, [ADR 0027](../docs/decisions/0027-rust-protocol-ports.md); not published yet) |
-| `lugos-ag-ui` | [`ag-ui/`](ag-ui/README.md) | A run as AG-UI 1.0 events, and a handler that serves an agent as Server-Sent Events from the caller's web server (wave 5, milestone M23, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md); its router is not written yet; not published yet) |
+| `lugos-ag-ui` | [`ag-ui/`](ag-ui/README.md) | A run as AG-UI 1.0 events, a handler that serves an agent as Server-Sent Events from the caller's web server, and a router that serves several with their approvals (wave 5, milestone M23, [ADR 0029](../docs/decisions/0029-web-framework-plugins.md); not published yet) |
 
 ## What is the same, and what is Rust's
 
@@ -52,7 +52,7 @@ Each crate's public API, one line per item, is in [`rust/api/`](api/), generated
 - No cancellation of a running tool on abort: the run ends at once, and the caller decides what happens to the tool calls in `RunHandle::residual()`.
 - No language binding or shared native core: this is a separate implementation of the same specification.
 - No Rust port of `@lugos/a2ui`: it keeps its `out-of-scope` row in the Rust parity map until a caller asks ([ADR 0027](../docs/decisions/0027-rust-protocol-ports.md)).
-- No web server: `lugos-ag-ui` speaks the `HttpRequest` and `HttpResponse` of `lugos-core`, and runs its work in the `spawn` the caller gives. The router of `@lugos/elysia` and a plugin for a Rust web framework are the next tasks of M23 ([ADR 0029](../docs/decisions/0029-web-framework-plugins.md)).
+- No web server: `lugos-ag-ui` speaks the `HttpRequest` and `HttpResponse` of `lugos-core`, and runs its work in the `spawn` the caller gives. A plugin for a Rust web framework is the next task of M23 ([ADR 0029](../docs/decisions/0029-web-framework-plugins.md)).
 
 ## Working on it
 

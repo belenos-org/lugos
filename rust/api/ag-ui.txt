@@ -2,15 +2,20 @@
 #[non_exhaustive] pub enum lugos_ag_ui::AguiResumed<C = ()>
 #[non_exhaustive] pub enum lugos_ag_ui::AguiStarted<C = ()>
 #[non_exhaustive] pub enum lugos_ag_ui::RunFinishedOutcome
+#[non_exhaustive] pub struct lugos_ag_ui::AguiApprovals { … }
 #[non_exhaustive] pub struct lugos_ag_ui::AguiHandlerOptions<C = ()> { … }
 #[non_exhaustive] pub struct lugos_ag_ui::AguiResume<C = ()> { … }
+#[non_exhaustive] pub struct lugos_ag_ui::AguiRouterOptions<C = ()> { … }
 #[non_exhaustive] pub struct lugos_ag_ui::AguiStart<C = ()> { … }
 impl Clone for AguiActivity
+impl Clone for AguiApprovals
+impl Clone for AguiAssignContext
 impl Clone for AguiEvent
 impl Clone for AguiInterrupt
 impl Clone for AguiMessage
 impl Clone for AguiPending
 impl Clone for AguiPendingRequest
+impl Clone for AguiRefusal
 impl Clone for AguiRequestContext
 impl Clone for AguiResumeEntry
 impl Clone for AguiResumeStatus
@@ -21,11 +26,13 @@ impl Clone for RunFinishedOutcome
 impl Clone for TokenUsage
 impl Copy for AguiResumeStatus
 impl Debug for AguiActivity
+impl Debug for AguiAssignContext
 impl Debug for AguiEvent
 impl Debug for AguiInterrupt
 impl Debug for AguiMessage
 impl Debug for AguiPending
 impl Debug for AguiPendingRequest
+impl Debug for AguiRefusal
 impl Debug for AguiRequestContext
 impl Debug for AguiResumeEntry
 impl Debug for AguiResumeStatus
@@ -34,16 +41,20 @@ impl Debug for AguiStartContext
 impl Debug for AguiUnrecorded
 impl Debug for RunFinishedOutcome
 impl Debug for TokenUsage
+impl Eq for AguiRefusal
 impl Eq for AguiResumeStatus
 impl Eq for TokenUsage
 impl From<AguiActivity> for AguiEvent
+impl From<HttpResponse> for AguiActor
 impl From<RunHandle> for AguiRun
+impl From<String> for AguiActor
 impl PartialEq for AguiActivity
 impl PartialEq for AguiEvent
 impl PartialEq for AguiInterrupt
 impl PartialEq for AguiMessage
 impl PartialEq for AguiPending
 impl PartialEq for AguiPendingRequest
+impl PartialEq for AguiRefusal
 impl PartialEq for AguiResumeEntry
 impl PartialEq for AguiResumeStatus
 impl PartialEq for AguiRunInput
@@ -64,6 +75,7 @@ impl StructuralPartialEq for AguiInterrupt
 impl StructuralPartialEq for AguiMessage
 impl StructuralPartialEq for AguiPending
 impl StructuralPartialEq for AguiPendingRequest
+impl StructuralPartialEq for AguiRefusal
 impl StructuralPartialEq for AguiResumeEntry
 impl StructuralPartialEq for AguiResumeStatus
 impl StructuralPartialEq for AguiRunInput
@@ -84,11 +96,19 @@ impl<C> From<AguiStart<C>> for AguiStarted<C>
 impl<C> From<AguiUnrecorded> for AguiResumed<C>
 impl<C> From<HttpResponse> for AguiResumed<C>
 impl<C> From<HttpResponse> for AguiStarted<C>
+pub enum lugos_ag_ui::AguiActor
 pub enum lugos_ag_ui::AguiResumeStatus
 pub field lugos_ag_ui::AguiActivity::activity_type: String
 pub field lugos_ag_ui::AguiActivity::content: Map<String, Value>
 pub field lugos_ag_ui::AguiActivity::message_id: String
 pub field lugos_ag_ui::AguiActivity::replace: Option<bool>
+pub field lugos_ag_ui::AguiApprovals::actor: Option<ActorFn>
+pub field lugos_ag_ui::AguiApprovals::assign: Option<AssignFn>
+pub field lugos_ag_ui::AguiApprovals::can_answer: Option<CanAnswerFn>
+pub field lugos_ag_ui::AguiApprovals::desk: Arc<dyn AguiDesk>
+pub field lugos_ag_ui::AguiApprovals::on_refusal: Option<OnRefusalFn>
+pub field lugos_ag_ui::AguiAssignContext::actor: String
+pub field lugos_ag_ui::AguiAssignContext::request: Arc<HttpRequest>
 pub field lugos_ag_ui::AguiHandlerOptions::activities: Option<ActivitiesFn>
 pub field lugos_ag_ui::AguiHandlerOptions::agent: Arc<dyn RunnableAgent<C>>
 pub field lugos_ag_ui::AguiHandlerOptions::conversations: Option<Arc<dyn ConversationStore>>
@@ -109,6 +129,10 @@ pub field lugos_ag_ui::AguiPending::pending: Vec<AguiPendingRequest>
 pub field lugos_ag_ui::AguiPending::run_id: Option<String>
 pub field lugos_ag_ui::AguiPendingRequest::expires_at: Option<String>
 pub field lugos_ag_ui::AguiPendingRequest::request: ApprovalRequest
+pub field lugos_ag_ui::AguiRefusal::actor: String
+pub field lugos_ag_ui::AguiRefusal::request_ids: Vec<String>
+pub field lugos_ag_ui::AguiRefusal::run_id: Option<String>
+pub field lugos_ag_ui::AguiRefusal::status: u16
 pub field lugos_ag_ui::AguiRequestContext::body: Arc<AguiRunInput>
 pub field lugos_ag_ui::AguiRequestContext::request: Arc<HttpRequest>
 pub field lugos_ag_ui::AguiResume::approvals: Approvals
@@ -121,6 +145,13 @@ pub field lugos_ag_ui::AguiResumeEntry::interrupt_id: String
 pub field lugos_ag_ui::AguiResumeEntry::payload: Option<Value>
 pub field lugos_ag_ui::AguiResumeEntry::rest: Map<String, Value>
 pub field lugos_ag_ui::AguiResumeEntry::status: AguiResumeStatus
+pub field lugos_ag_ui::AguiRouterOptions::activities: Option<ActivitiesFn>
+pub field lugos_ag_ui::AguiRouterOptions::agents: BTreeMap<String, Arc<dyn RunnableAgent<C>>>
+pub field lugos_ag_ui::AguiRouterOptions::approvals: Option<AguiApprovals>
+pub field lugos_ag_ui::AguiRouterOptions::conversations: Option<Arc<dyn ConversationStore>>
+pub field lugos_ag_ui::AguiRouterOptions::prefix: String
+pub field lugos_ag_ui::AguiRouterOptions::spawn: SpawnFn
+pub field lugos_ag_ui::AguiRouterOptions::start: StartFn<C>
 pub field lugos_ag_ui::AguiRun::events: BoxStream<'static, AgentEvent>
 pub field lugos_ag_ui::AguiRun::residual: BoxFuture<'static, ()>
 pub field lugos_ag_ui::AguiRunInput::messages: Vec<AguiMessage>
@@ -140,8 +171,17 @@ pub field lugos_ag_ui::AguiUnrecorded::run_id: String
 pub field lugos_ag_ui::AguiUnrecorded::unrecorded: Vec<AgentEvent>
 pub field lugos_ag_ui::TokenUsage::input_tokens: u64
 pub field lugos_ag_ui::TokenUsage::output_tokens: u64
+pub fn lugos_ag_ui::AguiApprovals::new(desk: Arc<dyn AguiDesk>) -> Self
+pub fn lugos_ag_ui::AguiDesk::answer<'a>(&'a self, request_id: &'a str, input: AnswerInput) -> BoxFuture<'a, Result<AnswerOutcome, BoxError>>
+pub fn lugos_ag_ui::AguiDesk::get<'a>(&'a self, request_id: &'a str) -> BoxFuture<'a, Result<Option<ApprovalRecord>, BoxError>>
+pub fn lugos_ag_ui::AguiDesk::queue<'a>(&'a self, assignee: &'a str) -> BoxFuture<'a, Result<Vec<ApprovalRecord>, BoxError>>
+pub fn lugos_ag_ui::AguiDesk::record<'a>(&'a self, events: &'a [AgentEvent], options: &'a RecordOptions) -> BoxFuture<'a, Result<Vec<ApprovalWrite>, BoxError>>
+pub fn lugos_ag_ui::AguiDesk::release<'a>(&'a self, run_id: &'a str, version: u64) -> BoxFuture<'a, Result<(), BoxError>>
+pub fn lugos_ag_ui::AguiDesk::resume_options<'a>(&'a self, run_id: &'a str, agent: &'a str) -> BoxFuture<'a, Result<ResumeReadiness, BoxError>>
+pub fn lugos_ag_ui::AguiDesk::run_agent<'a>(&'a self, run_id: &'a str) -> BoxFuture<'a, Result<Option<String>, BoxError>>
 pub fn lugos_ag_ui::AguiHandlerOptions::new(agent: impl RunnableAgent<C> + 'static, start: impl Fn(AguiStartContext) -> BoxFuture<'static, Result<AguiStarted<C>, BoxError>> + Send + Sync + 'static, spawn: impl Fn(BoxFuture<'static, ()>) + Send + Sync + 'static) -> Self
 pub fn lugos_ag_ui::AguiResume::new(resume: SerializedRunState, approvals: Approvals, context: impl Into<Arc<C>>) -> Self
+pub fn lugos_ag_ui::AguiRouterOptions::new(start: impl Fn(AguiStartContext) -> BoxFuture<'static, Result<AguiStarted<C>, BoxError>> + Send + Sync + 'static, spawn: impl Fn(BoxFuture<'static, ()>) + Send + Sync + 'static) -> Self
 pub fn lugos_ag_ui::AguiRun::new(events: BoxStream<'static, AgentEvent>) -> Self
 pub fn lugos_ag_ui::AguiStart::new(input: impl Into<String>, context: impl Into<Arc<C>>) -> Self
 pub fn lugos_ag_ui::RunnableAgent::name(&self) -> &str
@@ -149,11 +189,14 @@ pub fn lugos_ag_ui::RunnableAgent::resume(&self, state: &SerializedRunState, app
 pub fn lugos_ag_ui::RunnableAgent::run(&self, input: String, options: RunOptions<C>) -> Result<AguiRun, LugosError>
 pub fn lugos_ag_ui::agui_events<'a>(events: impl IntoIterator<Item = &'a AgentEvent>, thread_id: &str, run_id: &str, interrupts: &RecordedInterrupts) -> Vec<AguiEvent>
 pub fn lugos_ag_ui::agui_handler<C: Send + Sync + 'static>(options: AguiHandlerOptions<C>) -> Serve
+pub fn lugos_ag_ui::agui_router<C: Send + Sync + 'static>(options: AguiRouterOptions<C>) -> Result<Serve, LugosError>
 pub struct lugos_ag_ui::AguiActivity { … }
+pub struct lugos_ag_ui::AguiAssignContext { … }
 pub struct lugos_ag_ui::AguiInterrupt { … }
 pub struct lugos_ag_ui::AguiMessage { … }
 pub struct lugos_ag_ui::AguiPending { … }
 pub struct lugos_ag_ui::AguiPendingRequest { … }
+pub struct lugos_ag_ui::AguiRefusal { … }
 pub struct lugos_ag_ui::AguiRequestContext { … }
 pub struct lugos_ag_ui::AguiResumeEntry { … }
 pub struct lugos_ag_ui::AguiRun { … }
@@ -161,15 +204,22 @@ pub struct lugos_ag_ui::AguiRunInput { … }
 pub struct lugos_ag_ui::AguiStartContext { … }
 pub struct lugos_ag_ui::AguiUnrecorded { … }
 pub struct lugos_ag_ui::TokenUsage { … }
+pub trait lugos_ag_ui::AguiDesk: Send + Sync
 pub trait lugos_ag_ui::RunnableAgent<C>: Send + Sync
 pub type lugos_ag_ui::ActivitiesFn = Arc<dyn Fn(&AgentEvent) -> Option<AguiActivity> + Send + Sync>
+pub type lugos_ag_ui::ActorFn = Arc<dyn Fn(Arc<HttpRequest>) -> BoxFuture<'static, Result<AguiActor, BoxError>> + Send + Sync>
+pub type lugos_ag_ui::AssignFn = Arc<dyn Fn(Vec<AgentEvent>, AguiAssignContext) -> BoxFuture<'static, Result<RecordOptions, BoxError>> + Send + Sync>
+pub type lugos_ag_ui::CanAnswerFn = Arc<dyn Fn(String, ApprovalRecord, ApprovalAnswer) -> BoxFuture<'static, Result<bool, BoxError>> + Send + Sync>
 pub type lugos_ag_ui::InterruptsFn = Arc<dyn Fn(Vec<AgentEvent>, AguiRequestContext) -> BoxFuture<'static, Result<RecordedInterrupts, BoxError>> + Send + Sync>
+pub type lugos_ag_ui::OnRefusalFn = Arc<dyn Fn(AguiRefusal) -> BoxFuture<'static, Result<(), BoxError>> + Send + Sync>
 pub type lugos_ag_ui::RecordedInterrupts = BTreeMap<String, String>
 pub type lugos_ag_ui::ReleaseFn = Box<dyn FnOnce() -> BoxFuture<'static, Result<(), BoxError>> + Send>
 pub type lugos_ag_ui::ResumeFn<C> = Arc<dyn Fn(AguiRequestContext) -> BoxFuture<'static, Result<AguiResumed<C>, BoxError>> + Send + Sync>
 pub type lugos_ag_ui::Serve = Arc<dyn Fn(HttpRequest, AbortSignal) -> BoxFuture<'static, HttpResponse> + Send + Sync>
 pub type lugos_ag_ui::SpawnFn = Arc<dyn Fn(BoxFuture<'static, ()>) + Send + Sync>
 pub type lugos_ag_ui::StartFn<C> = Arc<dyn Fn(AguiStartContext) -> BoxFuture<'static, Result<AguiStarted<C>, BoxError>> + Send + Sync>
+pub variant lugos_ag_ui::AguiActor::Is(String)
+pub variant lugos_ag_ui::AguiActor::Respond(HttpResponse)
 pub variant lugos_ag_ui::AguiEvent::ActivitySnapshot { message_id: String, activity_type: String, content: Map<String, Value>, replace: Option<bool> }
 pub variant lugos_ag_ui::AguiEvent::Custom { name: String, value: Value }
 pub variant lugos_ag_ui::AguiEvent::RunError { message: String, code: Option<String>, usage: Option<Vec<TokenUsage>> }
