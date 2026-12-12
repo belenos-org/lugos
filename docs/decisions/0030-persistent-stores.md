@@ -374,6 +374,8 @@ const stores = openStores(myStorage)                   // anything that implemen
 | Empty or malformed ids, and ids of 128 bytes or more in JSON | The first are refused; long ones are stored under a hash, with the id inside the file |
 | Keeping a single revision: a read once found nothing | The number kept is a constant of lugos, never an option |
 
+*(2026-12-12, later the same day: the review of the M24 specification showed that this port is too small for tenants, labels, pages and purge, and that SQLite without WAL needs `synchronous=EXTRA`, not `FULL`, to survive a power cut. [M24](../context/plan.md#m24--specification) holds the port and the settings that prevail.)*
+
 It also found that only one case of the shipped contract catches a `replace` that is not atomic. The contract of `RecordStorage` therefore includes raced answers and checked histories. Still to specify: leftover temporary files, partial writes, a bound on repeated attempts, and the check for hard links.
 
 **Not verified:** Windows, macOS, file systems other than btrfs, a power cut, a real loss of connection to PostgreSQL, and histories with releases and state.

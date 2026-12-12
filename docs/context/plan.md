@@ -2624,7 +2624,7 @@ Test first, each criterion red on its assertion before its code (FR-PLG14). T2 s
 
 ## M24 — specification
 
-**Status:** proposed (2026-12-12, by the agent). The maintainer approves it; no product code before. Two questions at the end.
+**Status:** proposed (2026-12-12, by the agent; revised the same day after an independent review, which asked for a revision: four blocking points and twelve important ones, all applied). The maintainer approves it; no product code before. Two questions at the end.
 
 **Implementations:** typescript, python, rust
 
@@ -2660,61 +2660,73 @@ A run that waits for a human, or that a crash stops, resumes only if its record 
 ### The port
 
 ```ts
+type Key = { kind: string; tenant?: string; id: string }        // no tenant: the partition without tenant, never "all"
+type Index = { status: string; group?: string; labels: Labels; createdAt: number; updatedAt: number }
+type Found = { key: Key; revision: number; index: Index; body?: string }
+
 interface RecordStorage {
-  read(kind, id): Promise<{ revision, body } | undefined>
-  replace(kind, id, revision, body, index): Promise<boolean>  // revision 0: must not exist. false: the record moved
-  find(kind, { status?, group?, tenant? }): Promise<body[]>   // ordered by creation, then id
-  delete(kind, id, revision): Promise<boolean>                // leaves a mark without content
+  read(key): Promise<{ revision; body } | { revision; deleted: true } | undefined>
+  replace(key, revision, body, index): Promise<'ok' | 'moved' | 'unknown'>   // revision 0: never existed
+  delete(key, revision, at): Promise<'ok' | 'moved' | 'unknown'>             // leaves a mark without content
+  find(kind, { tenant?, status?, group?, labels?, updatedBefore?, deleted? },
+       { limit, cursor?, bodies? }): Promise<{ found: Found[]; cursor?: string; damaged: string[] }>
+  purgeMarks(kind, before): Promise<number>
 }
 ```
 
-A storage knows no rule of lugos. `replace` is atomic, and `true` means that the change is durable. A failure whose result is unknown **throws**; it never returns `false`.
+A storage knows no rule of lugos. `replace` is atomic, and `ok` means that the change is durable. A creation over a mark gives the mark's revision, so an id can be used again after a purge while a late save of the old record is refused. `find` is ordered by creation, then id. `openStores(storage, { clock, ids })` has defaults for both; they are the only ambient parts, in one named file, with the folder lookup of the short form.
 
 ### Criteria
 
 | ID | Story | Given | When | Then | Task |
 |---|---|---|---|---|---|
 | FR-STO0 | S6 | The tree at each M24 commit | The gates run | `@lugos/stores` has no dependency outside lugos; the core gains none; test clients are those of ADR 0030 Q7 and appear in no published manifest | T1 |
-| FR-STO1 | S3 | Storages broken on purpose: look-then-write, revision ignored, index not updated, order lost, read before the latest change, accepted change reported as refused, purged record that comes back | The `RecordStorage` contract runs, with several processes | Each is refused and the broken rule is named; the memory storage passes | T1 |
-| FR-STO2 | S1, S2 | Each shipped storage | The contracts of `RunStore` and `ApprovalStore` run over it | All cases pass, unchanged | T2, T3 |
+| FR-STO1 | S3 | Storages broken on purpose, kept in files so that processes can share them: look-then-write, revision ignored, index not updated, order lost, stale read, accepted change reported as refused, purged record that comes back | The two parts of the `RecordStorage` contract run: rules in one process, races in several | Each is refused and the broken rule is named; the memory storage passes the first part, the JSON storage both | T1, T2 |
+| FR-STO2 | S1, S2 | Each shipped storage | The contracts of `RunStore` and `ApprovalStore` run over it | The existing cases pass unchanged, and the new ones, which check that each new field survives every write and read | T2, T3 |
 | FR-STO3 | S1, S2 | A run with an approval and an outside effect, processes killed at random moments | 220 kills for each storage | No effect doubled, no approval lost, no record unreadable | T2, T3 |
 | FR-STO4 | S2 | Eight processes resume one run, 100 times; six processes answer one request, 40 times | For each storage | One winner and one answer kept, each time | T2, T3 |
 | FR-STO5 | S2 | 120 random histories for each storage, with releases, states and answers | Porcupine checks them | All linearizable; the broken storages of FR-STO1 that race are refused | T2, T3 |
 | FR-STO6 | S1 | `XDG_STATE_HOME` set, unset, empty, relative; no home directory; an `app` that is empty, `.`, `..` or holds a separator | `openStores({ app })` | The folder of ADR 0030 §12, mode 0700, files 0600; the last two groups fail before any write, and the message asks for a folder or a name | T2 |
 | FR-STO7 | S1 | An application that imports the package, or builds an agent without a store | It runs | No file is created and no variable is read | T2 |
 | FR-STO8 | S1 | Ids that are empty, malformed, differ only by case, or have 1,000 bytes | They are stored in JSON | The first two are refused; the others stay distinct and readable | T2 |
-| FR-STO9 | S1 | A file system that refuses hard links; a process killed between each step of a save; a truncated file | The store opens, reads and writes | Refused at opening; the latest complete revision is read; leftovers are removed by a later save; a truncated *latest* revision is an error, never an older state in silence | T2 |
-| FR-STO10 | S1, S2 | A writer paused after its change, while others add more revisions than are kept; a connection lost after the commit | The writer continues | Its change is recognised, or the call throws; it is never reported refused and an older state never replaces a newer one | T2, T3 |
-| FR-STO11 | S1 | SQLite inside an open transaction; a long read during a save; WAL on an affected version | The store writes | Refused before any change; waits up to the busy timeout, then throws; refused at opening, and the message names the fixed versions | T3 |
-| FR-STO12 | S2 | PostgreSQL through a pooler in transaction mode; a stricter isolation level | The store writes | Works; refused or correct, never a false answer | T3 |
-| FR-STO13 | S5 | Two tenants using the same ids; `prune`, `delete` and `forget`; a late save after a purge | Managed stores run their contracts | No record crosses tenants; purged content is absent from files and rows; the late save is refused | T2, T3 |
+| FR-STO9 | S1 | A file system that refuses hard links; a short write; a process killed between each step of a save, temporary files left behind | The store opens, reads and writes | Refused at opening; a short write is completed or fails; the latest complete revision is read; leftovers are removed by a later save | T2 |
+| FR-STO10 | S1, S2 | A writer paused after its change while others add more revisions than are kept, or while the record is purged and its mark removed; a connection lost after the commit; a plain late writer after 20 changes | Each continues | The change is recognised, or the call throws; purged content does not come back; the plain late writer gets an ordinary *conflict* | T2, T3 |
+| FR-STO11 | S1 | SQLite inside an open transaction, the implicit one of Python included; a long read during a save; WAL on an affected version; a `synchronous` level below the one required | The store opens or writes | Refused before any change; waits up to the busy timeout, then throws; the last two are refused at opening, and the message says what to change | T3 |
+| FR-STO12 | S2 | PostgreSQL through a pooler in transaction mode; a stricter isolation level; a surrounding transaction; `synchronous_commit=off`; the server killed under load; two `migrate()` at once | The store opens or writes | Works with the pooler; the next three are refused when the session shows them; no acknowledged write is lost; the schema is created once. The guide lists what cannot be seen from a session, such as a read sent to a replica | T3 |
+| FR-STO13 | S5 | Two tenants, and no tenant, using the same ids | Every operation of the managed stores | No record crosses a partition; the managed contracts pass, an id used again after `delete` included | T2b, T3 |
 | FR-STO14 | S5 | The encryption wrappers over each storage, a planted text in the state, the input and the answer | The files and rows are read raw | The text is absent; ids, status and dates are readable, as documented | T2, T3 |
-| FR-STO15 | S5 | Records written by the former version; a process of the former version beside a new one; a schema newer than the code | `migrate`, then both run | Pending approvals resume; an unknown field survives a rewrite; the too old or too new one refuses to write | T2, T3 |
-| FR-STO16 | S4 | A run with `parties`, an answer with `approver` and `authorization` | It is stored, reloaded, resumed and audited | All three arrive in the tool as `ctx.approval` and in the audit; a value shaped like a signed token is refused | T4 |
+| FR-STO15 | S5 | An invented next format, beside the present one, in the same folder or database | Processes of both work, then the oldest version allowed to write is raised | Pending approvals resume in both; unknown fields of a record survive a rewrite; the version now too old refuses to write | T2b, T3 |
+| FR-STO16 | S4 | A run with `parties`, an answer with `approver` and `authorization` | It is stored, reloaded, resumed and audited | All three arrive in the tool as `ctx.approval` and in the audit. `parties` sits on the run record, beside the state, because the present core drops a field it does not know inside the state. A value shaped like a signed token is refused | T4 |
 | FR-STO17 | S4 | Each row of the table of ADR 0030 §5 | The approved run resumes with `authorize` | The result of the row. First: effect done, process killed, right withdrawn: the human is asked and the model never reads "denied" | T4 |
 | FR-STO18 | S2, S6 | Records written by each language | The two others read and resume them, for each storage | Same records, same decisions, same effects | T5, T6 |
 | FR-STO19 | S1, S3 | The public items, the README and the guides | The usage, API, README, coverage and size gates | Each item has a usage test; the README runs offline; target of 700 lines in TypeScript | T2 to T7 |
 | FR-STO20 | S6 | `docs/context/usage/m24-red-evidence.md` | `m24-evidence.test.ts` | One row per criterion, naming a test seen red on its assertion before its code | T1, T8 |
+| FR-STO21 | S1 | One damaged record among others | It is loaded, and the records are listed | Loading fails and names the file, never an older state in silence; the list returns the others and names the damaged one | T2 |
+| FR-STO22 | S1 | A record that moves at each attempt; a listing that shows a folder without its revisions, once | The store writes and reads | `StoreBusy` after the bound, nothing changed; the listing is tried again | T2 |
+| FR-STO23 | S5 | Records with a planted text; `delete`, `prune`, `forget`; the process killed between two steps; a late save afterwards | The purge runs, and is repeated after a kill | The text is absent from every JSON file, temporary ones included, and from every SQL row; requests go before their run, so a repeat finishes the work; the late save is refused | T2b, T3 |
 
-The counts of FR-STO3 to FR-STO5 are the exit campaign. The local gate runs a short version of each (seeds fixed, under one minute for each storage).
+The counts of FR-STO3 to FR-STO5 are the exit campaign, run in full for each language. The local gate runs a short version of each (seeds fixed, under one minute for each storage).
 
 ### Decisions this specification takes
 
 | Point left open by ADR 0030 | Decision |
 |---|---|
-| Change reported as refused | Each record keeps the ids of its last 16 changes. Before answering *conflict*, the rules look for their own. If they cannot tell, they throw `StoreUnknownOutcome`, and the run is recovered as after a crash |
+| Change reported as refused | A storage that doubts its own change answers `unknown`. Only then do the rules look for the change among the ids of the last 16, kept in the record. If it is not there, they throw `StoreUnknownOutcome`, and the run is recovered as after a crash. `moved` stays an ordinary conflict |
+| Doubt in JSON | After taking its name, a writer checks that the revision it started from is still visible. If not, the answer is `unknown` and its file is removed |
 | Revisions kept in JSON | 8, a constant. At most eight copies of a record on disk, so the guide gives the space needed |
-| Attempts on a busy record | 50, with a growing random wait, then `StoreBusy`. No endless loop |
-| Temporary files | Written in the record's folder under a name that no read accepts; a save removes those older than one hour |
-| Visibility before the flush | A revision is read only once its file is flushed. The folder is flushed before `true` is returned |
-| Purge | The mark keeps the id, the date and no content; `prune` removes marks older than a date the application gives, longer than its longest lease |
-| SQLite journal mode | The application's. lugos never changes it, sets `busy_timeout` when it is 0, and requires `synchronous=FULL` |
-| Schema | One table and its indexes, created by `migrate()`, which the application calls. JSON has a format number in each file |
+| Attempts on a busy record | 50, with a growing random wait, then `StoreBusy` |
+| Temporary files | In the record's folder, under a name that no read accepts. A save removes those older than one hour; `delete` removes them all |
+| Flush in JSON | The file is flushed, then named, then its folder is flushed, and the parents of a new folder. A reader that is about to change a record flushes the folder first, so no decision rests on a name that a power cut could erase |
+| Purge | The mark holds the id, the date and no content. Only `purgeMarks` removes marks, before a date the application gives |
+| Transactions in SQLite | Each change runs in `BEGIN IMMEDIATE … COMMIT` on the store's connection, which fails before any change when a transaction is already open, in every supported version of Node, Bun and Python |
+| Durability in SQLite | The journal mode is the application's. `synchronous` must be at least FULL with WAL and EXTRA with a rollback journal ([SQLite](https://www.sqlite.org/pragma.html#pragma_synchronous)). The timeout is set when it is 0 |
+| Purge in SQL | The rows are gone; the file can keep old pages. The guide gives `secure_delete` and `VACUUM` |
+| Schema | SQL: one table and its indexes, created by `migrate()`, which the application calls. JSON: a `format` file at the root. Both hold the version and the oldest one allowed to write |
 
 ### Non-functional requirements
 
 - **NFR-STO1.** No network in the gates but a PostgreSQL container on a private network without outside access.
-- **NFR-STO2.** One save of 20 KB takes at most 10 ms at p99 and one of 1 MB at most 50 ms, on the reference machine, for each storage. The prototype took 3.4 and 10.1 ms at worst.
+- **NFR-STO2.** One save of 20 KB takes at most 10 ms at p99 and one of 1 MB at most 50 ms, for each storage. Measured at exit on the quiet development machine, never in the gate. The prototype took 3.4 and 10.1 ms at worst, with a weaker SQLite setting than the one now required.
 - **NFR-STO3.** 1,000 saves of a 1 MB state: the space used on disk is reported for each storage, and the guide says how to recover it.
 - **NFR-STO4.** Contracts pass on Node 22, 24 and 26 and on Bun. Windows and macOS are tried if a machine is available; otherwise the README says that they are not tested.
 
@@ -2724,17 +2736,20 @@ Test first. T1 starts with the contract and the storages broken on purpose, so t
 
 ### Assumptions
 
-- **A1.** The managed types of `@lugos/governance` can be implemented with a type-only import, or move to the core without a break. T1 checks it; otherwise it proposes an amendment.
+- **A1.** In TypeScript, the package copies the shape of the managed types, as `@lugos/hitl` and `@lugos/testing` do, so it depends on the core only. In Python and Rust it depends on `hitl`. In Rust the conversation trait lives in `governance`, which brings a cryptography crate: it moves first if M24-Q1 is yes.
 - **A2.** One SQL text serves SQLite and PostgreSQL, as in the prototype, once tenants and labels are added.
 - **A3.** `authorize` can save the run as interrupted with the same request when the rights service is down. It was never prototyped: T4 starts with it and returns to the maintainer if it needs another state.
 
 ### Tasks
 
-- **T1** contract of `RecordStorage`, broken storages, evidence and graph gates.
-- **T2** rules, JSON storage, `openStores`, managed stores (after T1). **S1 is usable here.**
-- **T3** SQLite and PostgreSQL storages, `migrate`, the container in the gate (after T2).
-- **T4** parties, approver, `authorize`, `ctx.approval` (after T1). The READMEs say at once that `beforeTool` is not asked again at resume.
-- **T5** Python, **T6** Rust: T1 to T4, with the recorded cases; in Rust, SQL goes through the caller's trait (after T3 and T4).
+- **T0** prototype of `authorize` when the rights service is down (A3), thrown away after. It starts first, because it can change the design.
+- **T1** the port, the contract in two parts, the storages broken on purpose, the Porcupine model, the evidence and graph gates; an early trial of `find` and `purgeMarks` in SQL, before the port is fixed.
+- **T2** rules, JSON storage, `openStores`, kills and races (after T1). **S1 is usable here.**
+- **T2b** managed stores, encryption, format (after T2).
+- **T3** SQLite and PostgreSQL storages, `migrate`, the container in the gate (after T2b).
+- **T3b** conversations, if M24-Q1 is yes (after T3).
+- **T4** parties, approver, `authorize`, `ctx.approval` (after T0 and T1). The READMEs say at once that `beforeTool` is not asked again at resume.
+- **T5** Python, **T6** Rust: T1 to T4, with the recorded cases; in Rust, SQL goes through the caller's trait (after T3, T3b and T4).
 - **T7** guides: one machine, several machines, gateway, backup and restore; offline example; glossary (after T3 and T4).
 - **T8** exit evidence and campaign (after T5 to T7).
 - **T9** independent judgment, then the maintainer's acceptance.
@@ -2743,7 +2758,7 @@ Test first. T1 starts with the contract and the storages broken on purpose, so t
 
 | # | Question | Recommendation |
 |---|---|---|
-| M24-Q1 | Do conversations enter the same store? lugos has a third port, `ConversationStore`, also in memory only. With `openStores`, a user would expect the history to stay too | Yes, one record per exchange, inside T2 and T3, with its shipped contract. It was not in ADR 0030 and was not measured |
+| M24-Q1 | Do conversations enter the same store? lugos has a third port, `ConversationStore`, also in memory only. With `openStores`, a user would expect the history to stay too | Yes, as its own task (T3b): one head record that holds the order, and one record per exchange. Its criteria, added on his yes: order kept for ids out of alphabetical order, concurrent appends, last exchanges read without loading the rest, a kill between two steps, `forget`. Not in ADR 0030 and not measured |
 | M24-Q2 | This specification | Approve |
 
 ## Way of working
