@@ -56,7 +56,9 @@ export type PinWindow = Readonly<Record<string, readonly WindowChange[]>>
  * test, whose usage counts rise with the ports of the window's reference tests at its pin move
  * (11 Dec, "Maintainer: lugos-9tm reference window", `lugos-9tm.19`), and the JSON-only runs of
  * the AG-UI handler with the router without Elysia (12 Dec, "Maintainer: lugos-38i, the three
- * service proposals and their reference window", `lugos-966`, `lugos-e8m`).
+ * service proposals and their reference window", `lugos-966`, `lugos-e8m`), and the planted test of
+ * the crate names `check-deps` reads (12 Dec, "Maintainer: M23 Q7's exception replaced by a detector",
+ * `lugos-126`).
  */
 export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
   'scripts/test/m15-evidence.test.ts': 'Maintainer: documents may name other frameworks',
@@ -158,6 +160,8 @@ export const OUTSIDE_MILESTONES: Readonly<Record<string, string>> = {
     'Maintainer: lugos-38i, the three service proposals and their reference window',
   'scripts/test/aliases.test.ts':
     'Maintainer: lugos-38i, the three service proposals and their reference window',
+  'scripts/test/deps-rust-functions.test.ts':
+    "Maintainer: M23 Q7's exception replaced by a detector",
 }
 
 /** Whether `change` to `id` is one of the entries `OUTSIDE_MILESTONES` allows. */

@@ -7,8 +7,9 @@
 //   is imported; this text scan is the second line ADR 0018 asks for.
 // - FR-LANG19, graph part: each crate folder `rust/<name>` has the entry `@lugos/<name>` of
 //   dependency-graph.json; its `lugos-*` dependencies and `lugos_*` paths are edges of that entry
-//   (`lugos`, plus `test` in dev-dependencies and test files); its other dependencies are listed in
-//   the entry's `rust` key; the deny-list of async runtimes and network crates holds everywhere.
+//   (`lugos`, plus `test` in dev-dependencies and test files), a `lugos_*` name being a crate where
+//   Rust reads one, not by its prefix (ADR 0029, Q7 as amended); its other dependencies are listed
+//   in the entry's `rust` key; the deny-list of async runtimes and network crates holds everywhere.
 // - The in-crate architecture of ADR 0003 (section 1), as for TypeScript (ADR 0018, section 8),
 //   from the entry's `layers`, `pure` and `ambient` keys: a file directly under `src/` is `lib.rs`
 //   and every other is in a layer folder; a layer file names only its own or inner layers through
@@ -292,6 +293,41 @@ function manifestDependencies(manifest: string): Dependency[] {
 const graphName = (crate: string): string =>
   `@lugos/${crate.replace(/^lugos[-_]/, '').replaceAll('_', '-')}`
 
+/**
+ * The `lugos_*` names Rust reads as crates: first in a path or in a `use` tree, or after
+ * `extern crate`. A function, a macro, a type or a variable may bear such a name and is none. A
+ * local module at the start of a path is taken for a crate: telling them apart needs the compiler.
+ */
+function lugosCrates(code: string): Use[] {
+  const uses: Use[] = []
+  let rest = code
+  for (const statement of code.matchAll(/\buse\b(?!\s*<)[^;]*;/g)) {
+    const { index: start, 0: text } = statement
+    rest = rest.slice(0, start) + ' '.repeat(text.length) + rest.slice(start + text.length)
+    // Whether the next name starts a path, and whether one did where each open group began.
+    let first = true
+    const groups: boolean[] = []
+    for (const { index, 0: token } of text.slice(3).matchAll(/[{},]|\w+/g)) {
+      if (token === '{') groups.push(first)
+      else if (token === '}') groups.pop()
+      else if (token === ',') first = groups.at(-1) ?? true
+      else {
+        if (first && token.startsWith('lugos_'))
+          uses.push({ index: start + 3 + index, name: token })
+        first = false
+      }
+    }
+  }
+  for (const { index, 0: name } of rest.matchAll(/\blugos_[a-z0-9_]+\b/g)) {
+    const before = rest.slice(Math.max(0, index - 80), index)
+    const after = rest.slice(index + name.length, index + name.length + 80)
+    // `name::<` gives a function its type arguments; `::` touching a name or `>` continues a path.
+    const startsPath = /^\s*::(?!\s*<)/.test(after) && !/[\w>]::\s*$/.test(before)
+    if (startsPath || /\bextern\s+crate\s+$/.test(before)) uses.push({ index, name })
+  }
+  return uses.sort((a, b) => a.index - b.index)
+}
+
 const edgeReason = (from: string, to: string) =>
   `${from} may not depend on ${to} (dependency-graph.json)`
 
@@ -362,17 +398,6 @@ export async function scanRust(
   }
 
   const files = await rustFiles(join(root, 'rust'))
-  const functions = new Set<string>()
-  for (const file of files) {
-    const [, crate, folder] = relative(root, file).split('/')
-    if (folder !== 'src') continue
-    const { code } = lexRust(await readFile(file, 'utf8'))
-    for (const match of code.matchAll(/\bpub\s+fn\s+(lugos_[a-z0-9_]+)\b/g)) {
-      const name = match[1] ?? ''
-      if (!Object.hasOwn(graph, graphName(name))) functions.add(`${crate}:${name}`)
-    }
-  }
-
   for (const file of files) {
     const path = relative(root, file)
     const content = await readFile(file, 'utf8')
@@ -386,18 +411,16 @@ export async function scanRust(
     const { code } = lexRust(content)
     if (/^rust\/[^/]+\/src\//.test(path)) violations.push(...checkArchitecture(path, code, rules))
     const seen = new Set<string>()
-    for (const match of code.matchAll(/\blugos_([a-z0-9_]+)\b/g)) {
-      // A public function of the crate itself, named as no package is: `lugos_router` (ADR 0029 §5).
-      if (functions.has(`${crate}:${match[0]}`)) continue
-      const target = graphName(`lugos_${match[1]}`)
-      const line = lineAt(code, match.index)
+    for (const { index, name } of lugosCrates(code)) {
+      const target = graphName(name)
+      const line = lineAt(code, index)
       const key = `${line}:${target}`
       if (target === self || seen.has(key)) continue
       seen.add(key)
       if (edges(rules).includes(target) || (isTest && rules.test.includes(target))) continue
       violations.push({
         path,
-        reason: `line ${line}: uses lugos_${match[1]}: ${edgeReason(self, target)}`,
+        reason: `line ${line}: uses ${name}: ${edgeReason(self, target)}`,
       })
     }
   }
