@@ -940,7 +940,9 @@ function settle(state: RunState, settled: Settled): Transition {
   }
   if (outcome.type === 'unknown') {
     if (grant?.answer.lapsed) {
-      return ask(outcome, `the authorization of ${name} has lapsed`, grant.request)
+      // A tool declared `read` since then does not hide the effect its call may have had.
+      const { effect } = outcome.effect === 'read' ? { ...outcome, ...grant.request } : outcome
+      return ask({ ...outcome, effect }, `the authorization of ${name} has lapsed`, grant.request)
     }
     if (!outcome.idempotent) return ask(outcome, `${name} may have run: its outcome is unknown`, {})
     // An idempotent tool runs again with the same key, as part of the attempt that began; any

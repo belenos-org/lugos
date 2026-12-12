@@ -165,7 +165,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
     decision: `${M20_T2}; then ${M24_T4}`,
   },
   'packages/core/src/domain/transition.ts': {
-    sha256: '1fd88cd44420a8f6683da22974cea1b807a40e73a19ab387c8f78317a78b0dbf',
+    sha256: '7d0bceb1ce64ec16a8a44f4fb727007bb81c0e7edb277500c71f2e6c961f8ec7',
     decision: `M16 T2, FR-FU4 (ADR 0020 §3): a failed save reports its held usage; then FR-FU3 (ADR 0020 §2), applied at the pin move (T12): tool-phase requests in call order; decisions, 7 Dec, "(agent) M16 T2 stop resolved"; then the J-1 correction (N-6, N-7): no empty id, comments; decisions, 7 Dec, "(agent) M16 J-1 correction"; then ${M20_T2}; then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
   },
   'packages/core/src/runtime/loop.ts': {
@@ -199,7 +199,7 @@ const CORE_AMENDED: Readonly<Record<string, Amendment>> = {
 }
 /** The core's exact non-test line count: 2,201 at `badfabc`, then after each listed change. */
 const CORE_LINES: CoreLines = {
-  lines: 2629,
+  lines: 2630,
   decision: `the M16 changes CORE_AMENDED lists (decisions, 7 Dec, "(agent) M16 J-1 correction"), then ${M20_T2}, then ${RETRIED_CALLS}; then ${HOOK_AT_RECOVERY}; then ${M24_T4}; then ${MISSING_TOOL}`,
 }
 /** The count before M20; it moves only under the row that amends FR-GOV1 for M20 (ADR 0025 §10). */

@@ -433,19 +433,22 @@ describe('authorize', () => {
     }
   })
 
-  it('given a form a running tool returned, when the application rewrites the reason of its request, or a later deployment makes the tool ask a form before it starts, then a refused start, after an outage and after a lapse too, still reads tool_outcome_unknown', async () => {
+  it('given a form a running tool returned, when the application rewrites the reason of its request, or a later deployment makes the tool ask a form before it starts or declares it `read`, then a refused start, after an outage and after a lapse too, still reads tool_outcome_unknown', async () => {
     for (const durable of [true, false]) {
       for (const before of ['nothing', 'outage', 'lapse'] as const) {
-        for (const [tool, reworded] of [
-          ['twice', true],
-          ['ask', false],
+        for (const [tool, reworded, later] of [
+          ['twice', true, {}],
+          ['ask', false, { elicitation: () => FORM }],
+          ['twice', false, { effect: 'read' }],
+          ['ask', false, { effect: 'read' }],
         ] as const) {
           const lab = rightsLab({ calls: [['c1', tool]], durable, reworded })
           await lab.start()
           if (tool === 'twice') {
             await lab.answer()
             await lab.resume()
-          } else lab.deployed.ask = { elicitation: () => FORM }
+          }
+          lab.deployed[tool] = later
           expect(lab.forms).toEqual(['c1'])
           await lab.answer({
             answer: 'approved',
@@ -459,7 +462,10 @@ describe('authorize', () => {
           }
           lab.rights.all = 'refuse'
           await lab.resume()
-          expect(lab.read, `${tool}, ${before}, run store: ${durable}`).toEqual([[UNKNOWN]])
+          expect(
+            lab.read,
+            `${tool}, ${before}, ${JSON.stringify(later)}, run store: ${durable}`,
+          ).toEqual([[UNKNOWN]])
         }
       }
     }
