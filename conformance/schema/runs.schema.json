@@ -170,7 +170,7 @@
         "ids": { "$ref": "#/$defs/ids" },
         "lease": { "$ref": "#/$defs/processLease" },
         "input": { "type": "string" },
-        "kill": { "enum": ["created", "model", "reply", "begin"] }
+        "kill": { "enum": ["created", "model", "reply", "begin", "settle"] }
       }
     },
     "resumeSegment": {
@@ -184,6 +184,11 @@
         "clock": { "$ref": "#/$defs/clock" },
         "ids": { "$ref": "#/$defs/ids" },
         "lease": { "$ref": "#/$defs/processLease" },
+        "beforeTool": {
+          "description": "The decisions of this process's beforeTool hook, by tool call id; any other call proceeds. Without it, the process has no hook.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/decision" }
+        },
         "answers": {
           "type": "array",
           "minItems": 1,
@@ -192,6 +197,17 @@
             "additionalProperties": { "$ref": "#/$defs/approvalAnswer" }
           }
         }
+      }
+    },
+    "decision": {
+      "description": "A middleware decision other than proceed, in its JSON form.",
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["guide", "deny", "interrupt"] },
+        "reason": { "type": "string" },
+        "feedback": { "type": "string" }
       }
     },
     "runCall": {

@@ -47,7 +47,7 @@ async function resumed(name: string) {
 }
 
 describe('the retry fixtures', () => {
-  it('given the five retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
+  it('given the eight retry cases, when the reference resumes each record, then an edited input reaches every question and attempt, and a declined form gives tool_outcome_unknown only after a possible earlier effect', async () => {
     expect(readdirSync(RETRIES).sort()).toEqual(Object.keys(RETRY_CASES))
     const begun = [{ key: 'w-1:1:0' }]
     expect(await resumed('edited-after-begin')).toEqual({
@@ -64,6 +64,25 @@ describe('the retry fixtures', () => {
       output: [{ code: 'denied', message: 'declined' }],
     })
     const unknown = [{ code: 'tool_outcome_unknown', message: 'declined' }]
+    expect(await resumed('hook-asks-begun')).toEqual({
+      journal: begun,
+      questions: [{ input: DRAFT, form: false, unknown: true }],
+      inputs: [],
+      output: [{ code: 'tool_outcome_unknown', message: 'quota' }],
+    })
+    expect(await resumed('hook-denies-begun')).toEqual({
+      journal: begun,
+      questions: [],
+      inputs: [],
+      output: [{ code: 'tool_outcome_unknown', message: 'quota' }],
+    })
+    const published = { url: '/posts/1' }
+    expect(await resumed('hook-denies-settled')).toEqual({
+      journal: [{ key: 'w-1:1:0', outcome: { type: 'returned', value: published } }],
+      questions: [],
+      inputs: [],
+      output: [published],
+    })
     const again = [{ key: 'w-1:1:0', attempt: 'w-3' }]
     expect(await resumed('idempotent-form-answered')).toEqual({
       journal: again,

@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: CECILL-C
 // The retry fixtures (ADR 0008 §4, amended on 12 December 2026; `lugos-hkn`, `lugos-8d1`): durable
 // runs whose tool call runs again, under `conformance/fixtures/retries/<case>/` in the form of the
-// run fixtures. They are outside the closed list of `fixtures/runs/`, whose cases run each write
+// run fixtures, with those whose `beforeTool` hook is asked again at recovery (§5; `lugos-hlq`).
+// They are outside the closed list of `fixtures/runs/`, whose cases run each write
 // call at most once per key. `edited-after-begin` starts from a record that no writing process of
 // `runs.ts` leaves: the one of a process killed after it resumed and saved its begin.
-import type { RunRecord } from '@lugos/core'
+import type { Decision, RunRecord } from '@lugos/core'
 import { memoryRunStore } from '@lugos/hitl'
 import { canonicalize } from './canonical.ts'
 import { type RunSetup, type RunTool, resumeRecord, writeRecord } from './runs.ts'
@@ -14,6 +15,7 @@ import { checkSchema } from './schema.ts'
 
 const RETRIES = 'conformance/fixtures/retries'
 const SOURCE = 'packages/hitl/test/acceptance/retried-calls.test.ts'
+const HOOK_SOURCE = 'packages/hitl/test/acceptance/before-tool-after-crash.test.ts'
 
 const publish = (options: Pick<RunTool, 'idempotent' | 'needsApproval'> = {}): RunTool => ({
   name: 'publish',
@@ -38,13 +40,15 @@ const EDIT = { post: 'édité', views: 1e21, weight: 0.5 }
 const EDITED = { c1: { answer: 'approved', input: EDIT } } as const
 const APPROVED = { c1: { answer: 'approved' } } as const
 const FILLED = { c1: { answer: 'approved', content: { front: true } } } as const
+const DENY: Decision = { kind: 'deny', reason: 'quota' }
+const ASK: Decision = { kind: 'interrupt', reason: 'quota' }
 const DECLINED = { c1: { answer: 'denied', action: 'decline', reason: 'declined' } } as const
 
 /** The two processes' fixed parts, as `scenarios/runs.ts` has them. */
 function setup(
   tool: RunTool,
   write: Pick<RunSetup['write'], 'calls' | 'kill'>,
-  resume: Pick<RunSetup['resume'], 'calls' | 'answers'>,
+  resume: Pick<RunSetup['resume'], 'calls' | 'answers' | 'beforeTool'>,
 ): RunSetup {
   return {
     agent: { name: 'publisher', budget: { maxSteps: 4 } },
@@ -71,6 +75,7 @@ function setup(
 
 /** A retry case: the reference test it reproduces an entry of, and whether a resume died first. */
 export type RetryCase = {
+  readonly source?: string
   readonly title: string
   readonly setup: RunSetup
   readonly diedResuming?: true
@@ -84,6 +89,13 @@ const DECLINED_FORM =
   'given a call that may have run and runs again, after an approved question or because it is idempotent, when it returns a form and the human declines it, then the model reads tool_outcome_unknown'
 const CRASHED_TWICE =
   'given an idempotent call whose form was answered, when its rerun dies, then its recovery, and the next attempt returns a form that the human declines, then the model reads tool_outcome_unknown'
+
+const HOOK_DENIES =
+  'given a call that had begun, idempotent or not, when the hook denies it or answers in its place, then the model reads tool_outcome_unknown with its words and the call does not run'
+const HOOK_ASKS =
+  'given a call that had begun, idempotent or not, when the hook interrupts, then its question carries outcomeUnknown and takes no edited input, a denial gives tool_outcome_unknown and an approval runs the call once with its input'
+const HOOK_SETTLED =
+  'given a call whose outcome was saved, when the hook denies it, answers in its place or interrupts, then the saved outcome is used, with no question and no second run'
 
 /** The retry cases, by folder name. */
 export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
@@ -104,6 +116,40 @@ export const RETRY_CASES: Readonly<Record<string, RetryCase>> = {
       publish({ needsApproval: true }),
       { calls: {} },
       { calls: FORM, answers: [EDITED, FILLED, DECLINED] },
+    ),
+  },
+  // The hook, asked again, interrupts a call that had begun: a denial leaves its outcome unknown.
+  'hook-asks-begun': {
+    source: HOOK_SOURCE,
+    title: HOOK_ASKS,
+    setup: setup(
+      publish(),
+      { calls: PUBLISHED, kill: 'begin' },
+      {
+        calls: PUBLISHED,
+        beforeTool: { c1: ASK },
+        answers: [{}, { c1: { answer: 'denied', reason: 'quota' } }],
+      },
+    ),
+  },
+  // The hook denies a call that had begun.
+  'hook-denies-begun': {
+    source: HOOK_SOURCE,
+    title: HOOK_DENIES,
+    setup: setup(
+      publish({ idempotent: true }),
+      { calls: PUBLISHED, kill: 'begin' },
+      { calls: PUBLISHED, beforeTool: { c1: DENY }, answers: [{}] },
+    ),
+  },
+  // The hook denies a call whose outcome was saved: the outcome stands.
+  'hook-denies-settled': {
+    source: HOOK_SOURCE,
+    title: HOOK_SETTLED,
+    setup: setup(
+      publish(),
+      { calls: PUBLISHED, kill: 'settle' },
+      { calls: {}, beforeTool: { c1: DENY }, answers: [{}] },
     ),
   },
   // The rerun that followed an answered form died: its recovery keeps the attempt in the begin it
@@ -171,7 +217,13 @@ export async function retryFixtures(
   for (const [name, retry] of Object.entries(RETRY_CASES)) {
     const record = await retryRecord(retry)
     const resumed = await resumeRecord(retry.setup, record)
-    const fixture = { fixture: 'run', version: 1, pin, source: SOURCE, title: retry.title }
+    const fixture = {
+      fixture: 'run',
+      version: 1,
+      pin,
+      source: retry.source ?? SOURCE,
+      title: retry.title,
+    }
     const header = { ...fixture, order: 'exact', ...retry.setup }
     const problems = checkSchema(schema, JSON.parse(canonicalize(header)))
     if (problems.length > 0) throw new Error(`retries/${name}: ${problems.join('; ')}`)

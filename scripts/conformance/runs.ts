@@ -13,6 +13,7 @@ import {
   type Budget,
   type ContentPart,
   type ConversationExchange,
+  type Decision,
   defineAgent,
   type Effect,
   type JournalEntry,
@@ -78,7 +79,7 @@ type Segment = {
 }
 
 /** The save points after which the writing process can die. */
-export type KillPoint = 'created' | 'model' | 'reply' | 'begin'
+export type KillPoint = 'created' | 'model' | 'reply' | 'begin' | 'settle'
 
 /** A whole run case, in the closed vocabulary of `conformance/schema/runs.schema.json`. */
 export type RunSetup = {
@@ -98,6 +99,8 @@ export type RunSetup = {
   readonly write: Segment & { readonly input: RunInput; readonly kill?: KillPoint }
   readonly resume: Segment & {
     readonly answers: readonly { readonly [callId: string]: ApprovalAnswer }[]
+    /** What the process's `beforeTool` hook decides, by tool call id; any other call proceeds. */
+    readonly beforeTool?: { readonly [callId: string]: Decision }
   }
 }
 
@@ -172,8 +175,12 @@ function stubTools(
 
 /** The agent of one process. */
 function agentOf(setup: RunSetup, segment: Segment, tools: Tool[]) {
+  const decisions = segment === setup.resume ? setup.resume.beforeTool : undefined
   return defineAgent({
     ...setup.agent,
+    ...(decisions && {
+      middleware: [{ beforeTool: (_, call) => decisions[call.callId] ?? { kind: 'proceed' } }],
+    }),
     model: scripted(setup.model, segment.turns),
     tools,
     clock: fixedClock(segment.clock.start, segment.clock.step),
