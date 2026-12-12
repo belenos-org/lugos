@@ -904,30 +904,33 @@ fn decide(
                 _ => finish(reset, StopReason::Denied, None, None),
             }
         }
-        Consulted::BeforeTool { index, call } => match decision {
-            Decision::Proceed => {
-                let mut next = state;
-                next.cleared.push(index);
-                gate(next, None, None)
-            }
-            Decision::Interrupt { reason } => {
-                let mut next = state;
-                next.requests.push(ApprovalRequest {
+        Consulted::BeforeTool { index, call } => {
+            // A recovery asks the hook again: its answer changes no saved outcome, and what it
+            // refuses of a begun call may have run (ADR 0008, section 5).
+            let entry = entry_of(&state, index).cloned();
+            let saved = entry.as_ref().is_some_and(|entry| entry.outcome.is_some());
+            let mut next = state;
+            match decision {
+                decision if saved || decision == Decision::Proceed => next.cleared.push(index),
+                Decision::Interrupt { reason } => next.requests.push(ApprovalRequest {
                     request_id,
                     reason,
                     call: Some(call),
                     effect,
                     elicitation: None,
                     carry: None,
-                    outcome_unknown: None,
-                });
-                gate(next, None, None)
+                    outcome_unknown: entry.map(|entry| OutcomeUnknown { key: entry.key }),
+                }),
+                Decision::Deny { reason: text } | Decision::Guide { feedback: text }
+                    if entry.is_some() =>
+                {
+                    let result = error_result(&call, ToolErrorCode::ToolOutcomeUnknown, text);
+                    next = with_result(next, index, result);
+                }
+                decision => next = with_result(next, index, decided_result(&call, &decision)),
             }
-            decision => {
-                let result = decided_result(&call, &decision);
-                gate(with_result(state, index, result), None, None)
-            }
-        },
+            gate(next, None, None)
+        }
         Consulted::AfterTool { index, call, result, end } => {
             let proceed = decision == Decision::Proceed;
             let result = if proceed { result } else { decided_result(&call, &decision) };
@@ -1053,8 +1056,7 @@ fn gate(
         if !state.cleared.contains(&index) {
             continue;
         }
-        let key = key_of(&state, index);
-        let entry = state.journal.iter().find(|entry| entry.key == key);
+        let entry = entry_of(&state, index);
         if let Some(outcome) = entry.and_then(|entry| entry.outcome.clone()) {
             journaled.push((index, ToolOutcome::Settled(outcome)));
             continue;
@@ -1109,6 +1111,12 @@ fn runnable(state: &RunState, index: usize, call: &ToolCall) -> RunnableToolCall
     }
 }
 
+/// What the journal held of a tool call of the current batch when this execution started.
+fn entry_of(state: &RunState, index: usize) -> Option<&JournalEntry> {
+    let key = key_of(state, index);
+    state.journal.iter().find(|entry| entry.key == key)
+}
+
 /// Saves the begin of a checked `write` or `external` tool call, then has the shell execute it.
 fn begin(state: RunState, call: RunnableToolCall) -> Transition {
     let entry =
@@ -1149,8 +1157,8 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
     else {
         return stay(state);
     };
-    let key = key_of(&state, index);
-    let entry = state.journal.iter().find(|entry| entry.key == key);
+    let entry = entry_of(&state, index);
+    let outcome_unknown = entry.map(|entry| OutcomeUnknown { key: entry.key.clone() });
     let result = match outcome {
         ToolOutcome::Approval { request_id, effect, elicitation, carry, .. } => {
             let asks = if elicitation.is_some() { "an answer" } else { "approval" };
@@ -1162,7 +1170,7 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
                 elicitation,
                 carry,
                 // A begin loaded from the journal may have run, whatever this attempt asks.
-                outcome_unknown: entry.map(|_| OutcomeUnknown { key }),
+                outcome_unknown,
             };
             return ask(state, call, request);
         }
@@ -1181,7 +1189,7 @@ fn settle(state: RunState, index: usize, outcome: ToolOutcome) -> Transition {
                 effect: Some(effect),
                 elicitation: None,
                 carry: None,
-                outcome_unknown: Some(OutcomeUnknown { key }),
+                outcome_unknown,
             };
             return ask(state, call, request);
         }

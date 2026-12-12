@@ -12,7 +12,7 @@ mod support;
 use lugos_testing::canonical;
 use support::runs;
 
-/// given the five retry cases, when Rust resumes each record with resume.json, then the events
+/// given the eight retry cases, when Rust resumes each record with resume.json, then the events
 /// equal expected.jsonl and the record final-record.json canonically
 #[test]
 fn each_retried_call_resumes_in_rust() {
@@ -23,6 +23,9 @@ fn each_retried_call_resumes_in_rust() {
         [
             "edited-after-begin",
             "edited-then-form",
+            "hook-asks-begun",
+            "hook-denies-begun",
+            "hook-denies-settled",
             "idempotent-form-answered",
             "idempotent-form-declined",
             "retry-form-declined"

@@ -391,8 +391,8 @@
     "id": "before-tool-deny-asks-approval",
     "translates": "before-tool-deny-asks-approval",
     "file": "rust/core/src/domain/transition.rs",
-    "find": "            Decision::Interrupt { reason } => {\n                let mut next = state;",
-    "replace": "            Decision::Interrupt { reason } | Decision::Deny { reason } => {\n                let mut next = state;",
+    "find": "Decision::Interrupt { reason } => next.requests.push(",
+    "replace": "Decision::Interrupt { reason } | Decision::Deny { reason } => next.requests.push(",
     "guarantee": "before_tool deny gives a denied result to the model without running the tool, not an approval request."
   },
   {

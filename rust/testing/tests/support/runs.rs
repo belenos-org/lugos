@@ -11,10 +11,10 @@ use futures::{FutureExt, StreamExt};
 use lugos_core::{
     AbortController, Acquired, AgentEvent, AgentOptions, ApprovalAnswer, Approvals, BoxError,
     Budget, CheckpointPoint, Conversation, ConversationExchange, ConversationStore, Created,
-    Effect, JournalEntry, Lease, ModelPort, ModelRequest, ModelStreamPart, RecordLease, RunHandle,
-    RunInput, RunOptions, RunRecord, RunResult, RunStatus, RunStore, RunWrite, Save, SavePort,
-    Tool, ToolContext, ToolElicitation, ToolError, ToolOutput, ToolSpec, Written as Saved,
-    define_agent, tool_content,
+    Decision, Effect, JournalEntry, Lease, Middleware, ModelPort, ModelRequest, ModelStreamPart,
+    RecordLease, RunHandle, RunInput, RunOptions, RunRecord, RunResult, RunStatus, RunStore,
+    RunWrite, Save, SavePort, Tool, ToolContext, ToolElicitation, ToolError, ToolOutput, ToolSpec,
+    Written as Saved, define_agent, tool_content,
 };
 use lugos_testing::{FixedClock, canonical, fixed_clock, sequential_ids};
 use serde_json::{Value, json};
@@ -419,6 +419,15 @@ fn agent_of(setup: &Value, segment: &Value, hooks: &Arc<Hooks>) -> lugos_core::A
                 as Arc<dyn Tool>
         })
         .collect();
+    if let Some(decisions) = segment.get("beforeTool").cloned() {
+        let mut hook = Middleware::default();
+        hook.before_tool = Some(Arc::new(move |_, call| {
+            let decision = decisions.get(&call.call_id).cloned();
+            let decision = decision.map_or(Ok(Decision::Proceed), serde_json::from_value);
+            future::ready(decision.map_err(BoxError::from)).boxed()
+        }));
+        options.middleware = vec![hook];
+    }
     let turns = serde_json::from_value(segment["turns"].clone()).expect("turns of parts");
     let model = setup["model"].as_str().expect("a model id").to_owned();
     let model = Arc::new(Scripted { id: model, turns, calls: AtomicUsize::new(0) });
