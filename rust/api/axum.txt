@@ -1,0 +1,1 @@
+pub fn lugos_axum::lugos_router<C: Send + Sync + 'static>(options: AguiRouterOptions<C>) -> Result<Router, LugosError>

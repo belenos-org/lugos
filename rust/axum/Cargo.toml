@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Jonathan Mercier and the lugos contributors
+# SPDX-License-Identifier: CECILL-C
+[package]
+name = "lugos-axum"
+description = "lugos agents as an axum Router: AG-UI runs, approvals and their queue, behind the application's own layers, with no async runtime of its own."
+version.workspace = true
+edition = "2024"
+rust-version = "1.85"
+license = "CECILL-C"
+repository.workspace = true
+# What the crate ships: its sources, tests, licences, README, and the SBOM rs-pack writes, which
+# git ignores (ADR 0018, amendment of 2026-12-08).
+include = ["/Cargo.toml", "/LICENSE", "/LICENSE.fr", "/README.md", "/src/**", "/tests/**", "/sbom.cdx.json"]
+
+[dependencies]
+lugos-core = { path = "../core", version = "0.2.0-dev" }
+lugos-ag-ui = { path = "../ag-ui", version = "0.2.0-dev" }
+# Without its default features, which bring tokio: the application chooses its server (ADR 0029,
+# section 3).
+axum = { version = "0.8.9", default-features = false }
+
+[dev-dependencies]
+lugos-hitl = { path = "../hitl", version = "0.2.0-dev" }
+lugos-testing = { path = "../testing", version = "0.2.0-dev" }
+futures = { workspace = true, features = ["executor"] }
+# To call a router in process.
+tower-service = "0.3.3"
+
+# The conformance pin this crate follows (ADR 0023); `bun scripts/compatibility.ts --write` moves it
+# with the pin.
+[package.metadata.lugos]
+reference = "7d504734"

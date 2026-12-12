@@ -27,6 +27,7 @@ export const RS_COVERED: readonly string[] = [
   'mcp',
   'a2a',
   'ag-ui',
+  'axum',
 ]
 
 export type RustCoverage = { lines: number; regions: number }

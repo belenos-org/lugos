@@ -168,7 +168,7 @@ The rule gives 15 of the 16 Python distributions, in publication order: `lugos-c
 The crates (`lugos-<name>`, under `rust/`) that [the rule](#which-python-and-rust-packages-a-release-publishes) gives are published to crates.io by the maintainer, from his machine. CI never publishes. They are versioned together, through `[workspace.package]`, on their own 0.y line until parity (ADR 0018, D6). Each crate requires the other lugos crates at its own version, every other crate with a semver bound and never one exact version (`=`), and names `README.md` and the repository. `rs-pack` checks all three in every archive (`scripts/lib/rs-publish.ts`, `lugos-6g4`). The maintainer kept the names `lugos-<name>` and chose 0.1.0 as the first version on 9 December 2026 (decisions, 9 Dec, "Maintainer: crates.io names and version"); that day the eleven names and `lugos` were free.
 
 <!-- release-set:rust-list -->
-The rule gives 14 of the 14 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`, `lugos-ag-ui`. None is held back.
+The rule gives 14 of the 15 crates, in publication order: `lugos-core`, `lugos-testing`, `lugos-provider-http`, `lugos-tools`, `lugos-evals`, `lugos-hitl`, `lugos-otel`, `lugos-rag`, `lugos-context`, `lugos-models`, `lugos-governance`, `lugos-mcp`, `lugos-a2a`, `lugos-ag-ui`. Held back: `lugos-axum` (the parity map has no row of packages/axum).
 <!-- /release-set:rust-list -->
 
 1. **Version.** Set `version` in `[workspace.package]` of `rust/Cargo.toml` to the release's, dropping the pre-release suffix (`0.2.0-dev` becomes `0.2.0`), and the `version` of every `lugos-*` requirement in `rust/*/Cargo.toml` likewise; date the version's section of [rust/CHANGELOG.md](../rust/CHANGELOG.md). Run the preflight (`… bun scripts/release-preflight.ts rust`, checklist item 9) and `scripts/ci-local.sh all` (it must print `0`), then commit with `git commit -s`. `rs-pack` writes each crate's SBOM, `rust/<dir>/sbom.cdx.json`, which the crate's `include` lists.
@@ -179,7 +179,7 @@ The rule gives 14 of the 14 crates, in publication order: `lugos-core`, `lugos-t
    test -z "$(git status --porcelain rust)" || { echo "rust/ has uncommitted changes"; exit 1; }
    RUST_IMAGE=$(podman images --format '{{.Repository}}:{{.Tag}}' | grep '^localhost/lugos-rust:1.100' | head -1)
    podman run --rm -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" \
-     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty --dry-run
+     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --exclude lugos-axum --locked --allow-dirty --dry-run
    ```
    <!-- /release-set:rust-dry-run -->
 
@@ -197,7 +197,7 @@ The rule gives 14 of the 14 crates, in publication order: `lugos-core`, `lugos-t
    CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) sh -c \
      'curl -s -H "Authorization: $CARGO_REGISTRY_TOKEN" https://crates.io/api/v1/me' | jq -r .user.login
    CARGO_REGISTRY_TOKEN=$(cat ~/.config/lugos/crates-token) podman run --rm -e CARGO_REGISTRY_TOKEN -e CARGO_HOME=/app/.cache/cargo -e CARGO_TARGET_DIR=/app/.cache/publish -v "$PWD:/app:Z" \
-     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --locked --allow-dirty
+     -w /app/rust "$RUST_IMAGE" cargo publish --workspace --exclude lugos-axum --locked --allow-dirty
    ```
    <!-- /release-set:rust-publish -->
 

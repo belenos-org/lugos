@@ -296,7 +296,7 @@ One row per reference test file of the waves at the spec pin, and one per packag
 | `packages/elysia/test/acceptance/plugin.test.ts` | 5 / 5 | — |
 | `packages/elysia/test/acceptance/refusals.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/acceptance/release.test.ts` | 1 / 1 | — |
-| `packages/elysia/test/acceptance/router.test.ts` | 4 / 6 | "given the same runs, resumes, refusals and queue reads sent to the Elysia plugin and to the router, when each answers, then the statuses, content types and bodies are equal and the approved tool runs once": pending T6<br>"given the router entry point, when its modules are followed through their imports, then none imports elysia": pending T6 |
+| `packages/elysia/test/acceptance/router.test.ts` | 6 / 6 | — |
 | `packages/elysia/test/unit/resume.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/approve-edit-or-deny-a-tool-call.test.ts` | 2 / 2 | — |
 | `packages/elysia/test/usage/ask-the-user-through-a-form.test.ts` | 1 / 1 | — |

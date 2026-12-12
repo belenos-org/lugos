@@ -86,3 +86,24 @@ read leniently, a malformed escape kept; the work outside `spawn`; the answers w
 `start`; the asker not bound; another agent's run served; a conflict ignored; a contradiction not
 checked; a question answered by anyone; and `on_refusal` not awaited. The lenient name passed at
 first: the ported path test now serves agents under the names a lenient decoder would give.
+
+## `lugos-axum` (T6, `lugos-6dg.6`)
+
+`cargo test -p lugos-axum --offline --locked` in the pinned Rust 1.85.1 image, over a stub
+`lugos_router` that returned an empty `axum::Router`. FR-PLG13's test ran against a README that held
+its title alone.
+
+| Criterion | Language | First test | What was missing | Base | First failing assertion |
+|---|---|---|---|---|---|
+| FR-PLG12 | rust | `rust/axum/tests/conformance_router.rs` (`FR-PLG12:`) | the routes of `lugos_router` | `8507714d` | `assert_eq!` on the answer to the recorded exchange "run": axum's empty 404 against 200 and its recorded frames |
+| FR-PLG13 | rust | `rust/axum/tests/unit_readme.rs` (`FR-PLG13:`) | the README | `8507714d` | `assert!` on the status line saying "not published": `status line: ""` |
+
+The eleven acceptance tests of the crate and the ported comparison with `agui_router` failed on the
+same stub. The other ported entry, that no module of `lugos-ag-ui` names axum, held from the start:
+it was seen red with a planted `use axum::Router;` in that crate.
+
+Sixteen planted faults were then each caught: the decoded name used; the body dropped without
+reaching the handler's; the limit ignored; the headers lost, a repeated one read or written once,
+one that is not UTF-8 dropped; the prefix left in the URL, the query dropped; `spawn` bypassed; a
+`Host` read as a path; `HEAD` not served as `GET`; a queue without approvals; a `prefix` ignored; a
+header that HTTP cannot carry dropped in silence; and axum named in `lugos-ag-ui`.

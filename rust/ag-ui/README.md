@@ -108,7 +108,7 @@ assert!(text.contains("TEXT_MESSAGE_CONTENT") && text.contains("RUN_FINISHED"));
 
 ## Non-goals
 
-- No server and no framework: an adapter calls the handler or the router, whose two routes are plain functions of a request.
+- No server and no framework: an adapter calls the handler or the router, whose two routes are plain functions of a request. `lugos-axum` is the adapter for axum.
 - No authentication, no quota and no CORS: `start`, your hooks and your server decide.
 - No AG-UI client, and no protocol version other than 1.0.
 - No store: the approval, run and conversation stores are yours.
